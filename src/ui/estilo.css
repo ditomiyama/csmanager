@@ -1,0 +1,39 @@
+:root {
+  color-scheme: dark;
+  --fundo: #10151c;
+  --painel: #1a222d;
+  --linha: #35445a;
+  --texto: #eef2f6;
+  --suave: #a9b7c7;
+  --tr: #f2b134;
+  --ct: #5cb3ff;
+  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); }
+button {
+  min-height: 48px; padding: 0 20px; border: 0; border-radius: 6px;
+  background: var(--linha); color: var(--texto); font: inherit; font-weight: 700; cursor: pointer;
+}
+button:focus-visible { outline: 3px solid var(--ct); outline-offset: 2px; }
+.principal { width: 100%; background: var(--tr); color: #1b1404; }
+.inicio {
+  min-height: 100dvh; max-width: 560px; margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 28px;
+}
+.planta { display: block; width: calc(100% + 40px); margin: 0 -20px 12px; }
+.parede { fill: none; stroke: var(--linha); stroke-width: 9; stroke-linejoin: round; }
+.rota { fill: none; stroke: var(--tr); stroke-width: 4; stroke-dasharray: 11 9; stroke-linecap: round; }
+.bomb { fill: var(--fundo); stroke: var(--tr); stroke-width: 3; }
+.planta text { fill: var(--tr); font: 700 17px system-ui, sans-serif; }
+h1 { margin: 0; font-size: clamp(44px, 14vw, 68px); line-height: 1; letter-spacing: -0.03em; font-weight: 900; }
+.lema { margin: 12px 0 0; font-size: 20px; color: var(--suave); }
+.estado p { margin: 0 0 16px; }
+.estado .sinal { color: var(--ct); font-weight: 600; }
+footer { margin-top: auto; color: var(--suave); font-size: 14px; }
+footer p { margin: 0; }
+.aviso {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--painel); border: 1px solid var(--tr); border-radius: 8px; padding: 10px 10px 10px 16px;
+}

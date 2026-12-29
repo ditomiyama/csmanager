@@ -1,3 +1,10 @@
 # credenciais e notas de infra — nunca versionar
 segredos/
 
+
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.local
+.env*
