@@ -8,3 +8,9 @@ test-results/
 playwright-report/
 *.local
 .env*
+
+# arquivos do CS2: uso particular, nunca versionar nem publicar
+pacote-cs2/
+pacote-cs2.zip
+*.nav
+*.tri
