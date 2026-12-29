@@ -1,10 +1,10 @@
 // Mostra o que se vê de cada posição e narra um round. Uso: node scripts/rodar.mjs scripts/diagnostico.ts [mapa] [semente] [tr] [ct]
-import { readFileSync } from 'node:fs';
-import { Mapa, type MapaJson, type Ponto } from '../src/motor/mapa';
+import { lerMapa } from './ler-mapa';
+import { Mapa, type Ponto } from '../src/motor/mapa';
 import { Round } from '../src/motor/round';
 import type { Combatente, Granada, TaticaCT, TaticaTR } from '../src/motor/tipos';
 const [nome = 'miragem', semente = '1', tr = 'executeA', ct = '212'] = process.argv.slice(2);
-const m = new Mapa(JSON.parse(readFileSync(`mapas/${nome}.json`, 'utf8')) as MapaJson), j = m.json;
+const m = new Mapa(lerMapa(nome)), j = m.json;
 const v = (a: Ponto, b: Ponto) => (m.ve(...a, ...b) ? 'v' : '.');
 for (const z of ['A', 'B'] as const) {
   const a = j.ataque[z], c = j.bombs[z].centro;

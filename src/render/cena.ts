@@ -1,7 +1,7 @@
 import { contorno, type MapaJson, type Ponto } from '../motor/mapa';
 import type { Quadro } from '../motor/quadro';
 import type { Evento } from '../motor/tipos';
-import { projecao, type Projecao } from './projecao';
+import { projecao, projecaoPlana, type Projecao } from './projecao';
 import { retrato } from './retrato';
 
 export interface Visual { cores: string[]; nicks: string[]; ids: string[]; meu: number[]; soMeuTime: boolean }
@@ -12,15 +12,15 @@ const FONTE = "system-ui, 'Segoe UI', Roboto, sans-serif";
 /** TR sempre laranja e CT sempre azul no mapa; a cor do time fica na camisa. */
 export const COR_LADO = ['#f07d1c', '#2f7fe0'] as const;
 
-export function carregarFundo(j: MapaJson): Fundo {
-  const f: Fundo = { img: new Image(), pronta: false, pr: projecao(j.largura, j.altura), j };
+export function carregarFundo(j: MapaJson, url: string): Fundo {
+  const f: Fundo = { img: new Image(), pronta: false, pr: (j.real ? projecaoPlana : projecao)(j.largura, j.altura), j };
   f.img.onload = () => { f.pronta = true; };
-  f.img.src = `${import.meta.env.BASE_URL}mapas/${j.id}.webp`;
+  f.img.src = url;
   return f;
 }
 export const cameraInicial = (f: Fundo): Camera => ({ x: f.pr.largura / 2, y: f.pr.altura / 2 + 0.5, z: 1, auto: true });
 /** Zoom 1 mostra o mapa jogável inteiro. */
-export const escalaBase = (f: Fundo, larg: number, alt: number) => Math.min(larg / (f.j.largura + 13), alt / (f.j.altura + 13));
+export const escalaBase = (f: Fundo, larg: number, alt: number) => (f.j.real ? Math.min(larg / f.pr.largura, alt / f.pr.altura) : Math.min(larg / (f.j.largura + 13), alt / (f.j.altura + 13)));
 /** Impede a vista de sair da imagem. */
 export function prender(cam: Camera, f: Fundo, larg: number, alt: number): void {
   const e = escalaBase(f, larg, alt) * cam.z, mx = larg / 2 / e, my = alt / 2 / e, L = f.pr.largura, A = f.pr.altura;
@@ -35,6 +35,8 @@ function planta(g: CanvasRenderingContext2D, f: Fundo): void {
     for (const [u, v] of pts) { const p = f.pr.ponto(u, v); g.lineTo(p.x, p.y); }
     g.fill();
   };
+  const real = f.j.real;
+  if (real) { g.fillStyle = '#5b6066'; for (const i of real.idx) { const p = f.pr.ponto(i % f.j.largura, Math.floor(i / f.j.largura)); g.fillRect(p.x, p.y, 1.05, 1.05); } return; }
   g.fillStyle = '#a8926d'; g.fillRect(0, 0, f.pr.largura, f.pr.altura);
   for (const a of f.j.areas) forma(contorno(a), '#5d584f');
   for (const b of f.j.blocos ?? []) forma(b, '#a8926d');
@@ -58,6 +60,15 @@ function fumaca(): HTMLCanvasElement {
 const centros = new WeakMap<MapaJson, { nome: string; p: Ponto; t: number; l: number }[]>();
 function areasDoMapa(j: MapaJson) {
   let l = centros.get(j);
+  const real = j.real;
+  if (!l && real) {
+    // Cada lugar pelo nome: o rótulo vai na célula mais perto do meio dele.
+    centros.set(j, l = real.nomes.map((nome, k) => {
+      const c = real.idx.filter((_, i) => real.nome[i] === k).map((i): Ponto => [(i % j.largura) + 0.5, Math.floor(i / j.largura) + 0.5]);
+      const mx = c.reduce((s, q) => s + q[0], 0) / c.length, my = c.reduce((s, q) => s + q[1], 0) / c.length, perto = (q: Ponto) => (q[0] - mx) ** 2 + (q[1] - my) ** 2;
+      return { nome, p: c.length ? c.reduce((a, b) => (perto(b) < perto(a) ? b : a)) : [0, 0] as Ponto, t: c.length, l: c.length ? Math.max(...c.map((q) => q[0])) - Math.min(...c.map((q) => q[0])) : 0 };
+    }).filter((a) => a.nome && a.t > 0).sort((a, b) => b.t - a.t));
+  }
   if (!l) centros.set(j, l = j.areas.map((a) => {
     const c = contorno(a); let s = 0, x = 0, y = 0;
     c.forEach(([x1, y1], i) => { const [x2, y2] = c[(i + 1) % c.length]!, k = x1 * y2 - x2 * y1; s += k; x += (x1 + x2) * k; y += (y1 + y2) * k; });
@@ -70,7 +81,7 @@ function areasDoMapa(j: MapaJson) {
 }
 /** Nomes das áreas em tamanho fixo na tela; só entram os que cabem sem encostar em outro. */
 function nomes(g: CanvasRenderingContext2D, f: Fundo, esc: number): void {
-  const px = 1 / esc, postos: number[][] = Object.values(f.j.bombs).map((b) => { const p = f.pr.ponto(...b.centro); return [p.x - 3, p.y - 3, p.x + 3, p.y + 3]; });
+  const px = 1 / esc, postos: number[][] = f.j.real ? [] : Object.values(f.j.bombs).map((b) => { const p = f.pr.ponto(...b.centro); return [p.x - 3, p.y - 3, p.x + 3, p.y + 3]; });
   g.font = `700 ${14 * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   for (const a of areasDoMapa(f.j)) {
     const p = f.pr.ponto(...a.p), l = g.measureText(a.nome).width / 2 + 5 * px, h = 11 * px, c = [p.x - l, p.y - h, p.x + l, p.y + h];
@@ -89,10 +100,12 @@ export function desenharQuadro(
   const { pr, j } = fundo, esc = escalaBase(fundo, larg, alt) * cam.z, t = q0.t + f, px = 1 / esc;
   const P = pr.ponto;
   g.save();
-  g.fillStyle = '#3d3222'; g.fillRect(0, 0, larg, alt);
+  g.fillStyle = j.real ? '#15181c' : '#3d3222'; g.fillRect(0, 0, larg, alt);
   g.translate(larg / 2, alt / 2); g.scale(esc, esc); g.translate(-cam.x, -cam.y);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  if (fundo.pronta) g.drawImage(fundo.img, 0, 0, pr.largura, pr.altura); else planta(g, fundo);
+  if (!fundo.pronta) planta(g, fundo);
+  else if (j.real) { const o = P(j.real.radar.x, j.real.radar.y), l = j.real.radar.lado; g.drawImage(fundo.img, o.x, o.y, l, l); }
+  else g.drawImage(fundo.img, 0, 0, pr.largura, pr.altura);
   nomes(g, fundo, esc);
 
   let visiveis = 0;

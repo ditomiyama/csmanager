@@ -1,11 +1,11 @@
 // Mede o motor com times iguais. Uso: npm run medir -- [rounds]
-import { readFileSync } from 'node:fs';
-import { Mapa, type MapaJson } from '../src/motor/mapa';
+import { lerMapa } from './ler-mapa';
+import { Mapa } from '../src/motor/mapa';
 import { Round } from '../src/motor/round';
 import type { Combatente, Granada, TaticaCT, TaticaTR } from '../src/motor/tipos';
 
 const N = Number(process.argv[2] ?? 1200);
-const mapa = new Mapa(JSON.parse(readFileSync('mapas/miragem.json', 'utf8')) as MapaJson);
+const mapa = new Mapa(lerMapa(process.env.MAPA ?? 'miragem'));
 const time = (lado: 'TR' | 'CT', util = true): Combatente[] =>
   (['entry', 'awp', 'lurker', 'suporte', 'igl'] as const).map((funcao, i) => ({
     id: `${lado}${i}`, nick: `${lado}${i}`, funcao,

@@ -1,7 +1,7 @@
 // Quanto rende cada posição de defesa contra cada ataque. Uso: node scripts/rodar.mjs scripts/posicoes.ts [mapa] [rounds] [tr,tr] [ct,ct]
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { Mapa, type MapaJson } from '../src/motor/mapa';
+import { lerMapa } from './ler-mapa';
+import { Mapa } from '../src/motor/mapa';
 import { Round } from '../src/motor/round';
 import type { Combatente, Granada, TaticaCT, TaticaTR } from '../src/motor/tipos';
 
@@ -24,7 +24,7 @@ if (parte === undefined) {
       console.log(k.slice(pre.length + 1).padEnd(34), `n ${g(k + '|n')}`.padEnd(8), `vence ${((100 * g(k + '|v')) / g(k + '|n')).toFixed(1)}%`, pre === 'POS' ? `K ${(g(k + '|k') / g(k + '|n')).toFixed(2)} M ${(g(k + '|m') / g(k + '|n')).toFixed(2)}` : '');
   }
 } else {
-  const mapa = new Mapa(JSON.parse(readFileSync(nome.endsWith(".json") ? nome : `mapas/${nome}.json`, 'utf8')) as MapaJson), TR = trs.split(',') as TaticaTR[], CT = cts.split(',') as TaticaCT[], s: S = {};
+  const mapa = new Mapa(lerMapa(nome)), TR = trs.split(',') as TaticaTR[], CT = cts.split(',') as TaticaCT[], s: S = {};
   const soma = (k: string, v = 1) => { s[k] = (s[k] ?? 0) + v; };
   const N = 70;
   const time = (l: string, dupla: boolean): Combatente[] => (['entry', 'awp', 'lurker', 'suporte', 'igl'] as const).map((funcao, i) => ({

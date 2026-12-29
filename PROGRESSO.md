@@ -46,6 +46,13 @@ Limites dos dados atuais:
 - Revisão de visual e planta: muros contínuos no contorno das ruas, chão claro, fachadas com portas e janelas, Quintal como segundo acesso ao B, mais proteções e nomes das áreas na partida.
 - Falta: os outros 6 mapas (planta, posições e cenário) e medir quadros por segundo em celular de verdade.
 
+## Mapas do CS2 pelo pacote particular: Mirage jogável
+
+- `node scripts/mapas/gerar.mjs de_mirage` faz a grade (3.889 células), a visão pré-calculada, confere tudo e cria `pacote-cs2.zip` (0,3 MB).
+- Importação em Ajustes com validação e mensagens claras; fica no aparelho, abre sem internet e pode ser removida (`testes/pacote.test.ts`, `e2e/pacote.spec.ts`, com um mapa inventado).
+- 83 pontos conferidos: todos no chão e alcançáveis dos dois lados. Primeira medição com times iguais, 1.200 rounds: defesa vence 49,8%, plante em 68,8%.
+- Falta: túnel do Rato, calibragem completa na Mirage (rushA 65% e fakeBA 73% vencem demais; Avanço da defesa perde 78%), comparar os tempos com o jogo real, testar em celular de verdade e os outros mapas.
+
 ## Fase 5, calibragem: em andamento
 
 - `npm run calibrar -- rapido` mede; `scripts/posicoes.ts` mostra quanto rende cada posição de defesa.

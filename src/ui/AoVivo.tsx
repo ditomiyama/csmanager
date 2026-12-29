@@ -10,7 +10,7 @@ import { Arma, Granadas } from './Icones';
 import type { Preferencias } from '../dados/save';
 
 interface Props {
-  p: EstadoPartida; prep: RoundPreparado; mapa: MapaJson; prefs: Preferencias;
+  p: EstadoPartida; prep: RoundPreparado; mapa: MapaJson; imagem: string; prefs: Preferencias;
   mudarPrefs(p: Preferencias): void; terminou(f: FimDoWorker, ev: Evento[]): void;
 }
 const ORDENS: Record<'TR' | 'CT', [Ordem, string][]> = {
@@ -24,7 +24,7 @@ function Retrato({ id, cor }: { id: string; cor: string }) {
   return <img src={url} alt="" />;
 }
 
-export function AoVivo({ p, prep, mapa, prefs, mudarPrefs, terminou }: Props) {
+export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou }: Props) {
   const tela = useRef<HTMLCanvasElement>(null);
   const meuLado = lado(p, 0), t0 = meuLado === 'TR' ? 0 : 1;
   const comb = [...prep.entrada.tr, ...prep.entrada.ct], nicks = comb.map((c) => c.nick);
@@ -37,7 +37,7 @@ export function AoVivo({ p, prep, mapa, prefs, mudarPrefs, terminou }: Props) {
   const ctl = useRef({ vel: prefs.velocidade as number, pausado: false, pular: false, soMeu: prefs.soMeuTime });
   ctl.current.vel = prefs.velocidade; ctl.current.pausado = pausado; ctl.current.soMeu = prefs.soMeuTime;
   const cam = useRef<Camera>(null as unknown as Camera);
-  const fundo = useMemo(() => carregarFundo(mapa), [mapa]);
+  const fundo = useMemo(() => carregarFundo(mapa, imagem), [mapa, imagem]);
   cam.current ??= cameraInicial(fundo);
   cam.current.auto = auto;
   const worker = useRef<Worker | null>(null);

@@ -81,14 +81,13 @@ function coroar(c: Carreira, id: string, nome: string, premio: number, nivel: nu
 }
 
 // ---------- jogo do jogador ----------
-const MAPA = 'miragem';
 export function paraMotor(c: Carreira, id: string, cor?: string): TimePartida {
   const k = c.clubes[id]!;
   return { id, nome: k.nome, cor: cor ?? k.cores[0], jogadores: titulares(c, id).map((p) => ({ id: p.id, nick: p.nick, funcao: p.funcao, atrib: emForma(p, k) })) };
 }
-export function abrirMapa(c: Carreira): EstadoPartida {
+export function abrirMapa(c: Carreira, mapa = 'miragem'): EstadoPartida {
   const s = c.serie!, r = sorte(c);
-  s.partida ??= novaPartida(MAPA, paraMotor(c, c.meu), paraMotor(c, s.rival, c.clubes[s.rival]!.cores[0] === c.clubes[c.meu]!.cores[0] ? '#ff6b6b' : undefined), Math.floor(r.num() * 2 ** 31), r.chance(0.5) ? 'TR' : 'CT');
+  s.partida ??= novaPartida(mapa, paraMotor(c, c.meu), paraMotor(c, s.rival, c.clubes[s.rival]!.cores[0] === c.clubes[c.meu]!.cores[0] ? '#ff6b6b' : undefined), Math.floor(r.num() * 2 ** 31), r.chance(0.5) ? 'TR' : 'CT');
   return s.partida;
 }
 const linhaHist = (c: Carreira, p: Pessoa) => { let l = p.hist.at(-1); if (!l || l.temporada !== c.temporada || l.clube !== p.clube) { l = { temporada: c.temporada, clube: p.clube ?? '', mapas: 0, kills: 0, mortes: 0, somaRating: 0 }; p.hist.push(l); } return l; };

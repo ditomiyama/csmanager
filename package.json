@@ -19,6 +19,7 @@
     "calibrar": "node scripts/rodar.mjs scripts/calibrar.ts"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "idb": "^8.0.4",
     "preact": "^11.3.0"
   },

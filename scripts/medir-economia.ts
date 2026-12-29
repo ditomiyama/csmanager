@@ -1,11 +1,12 @@
 // Vitórias da defesa por tipo de compra. Uso: node scripts/rodar.mjs scripts/medir-economia.ts espelho|liga de ate
 import { readFileSync } from 'node:fs';
-import { Mapa, type MapaJson } from '../src/motor/mapa';
+import { lerMapa } from './ler-mapa';
+import { Mapa } from '../src/motor/mapa';
 import { armado, concluirRound, decidir, ehPistola, lado, novaPartida, prepararRound, type TimePartida } from '../src/motor/partida';
 import { Round } from '../src/motor/round';
 import type { Atual } from '../src/dados/formato';
 const [, , modo, de, ate] = process.argv as string[];
-const mapa = new Mapa(JSON.parse(readFileSync('mapas/miragem.json', 'utf8')) as MapaJson);
+const mapa = new Mapa(lerMapa(process.env.MAPA ?? 'miragem'));
 const ts = (JSON.parse(readFileSync('public/data/atual.json', 'utf8')) as Atual).times, s: Record<string, number> = {};
 const soma = (k: string, v = 1) => { s[k] = (s[k] ?? 0) + v; };
 const time = (p: number, x = ''): TimePartida => ({ id: ts[p]!.id + x, nome: '', cor: '', jogadores: ts[p]!.jogadores.map((j) => ({ id: j.id + x, nick: j.nick, funcao: j.funcao, atrib: j.atrib })) });

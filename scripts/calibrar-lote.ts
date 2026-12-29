@@ -1,13 +1,14 @@
 // Um pedaço da calibragem. Recebe [parte, de, ate] e devolve somas em JSON.
 import { readFileSync } from 'node:fs';
-import { Mapa, type MapaJson } from '../src/motor/mapa';
+import { lerMapa } from './ler-mapa';
+import { Mapa } from '../src/motor/mapa';
 import { armado, concluirRound, decidir, ehPistola, lado, novaPartida, prepararRound, type TimePartida } from '../src/motor/partida';
 import { Round } from '../src/motor/round';
 import type { Atual } from '../src/dados/formato';
 import type { Combatente, Granada, TaticaCT, TaticaTR } from '../src/motor/tipos';
 
 const [, , nomeMapa, parte, de, ate] = process.argv as string[];
-const mapa = new Mapa(JSON.parse(readFileSync(`mapas/${nomeMapa}.json`, 'utf8')) as MapaJson);
+const mapa = new Mapa(lerMapa(nomeMapa));
 const TR: TaticaTR[] = ['default', 'rushA', 'rushB', 'splitA', 'splitB', 'executeA', 'executeB', 'meio', 'fakeAB', 'fakeBA', 'contato', 'pick'];
 const CT: TaticaCT[] = ['212', '311A', '311B', 'stackA', 'stackB', 'avanco', 'retake', 'duplaAwp', 'antiEco'];
 const s: Record<string, number> = {};

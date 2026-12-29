@@ -1,0 +1,41 @@
+import { strFromU8, unzipSync } from 'fflate';
+import { Mapa, type MapaJson } from '../motor/mapa';
+
+/** Formato do pacote com os mapas do CS2. Fica só no aparelho: nunca no repositório nem no site. */
+export const VERSAO_PACOTE = 1;
+export interface MapaDoPacote { json: MapaJson; radar: Uint8Array }
+export interface PacoteCS2 { versao: number; criado: string; mapas: MapaDoPacote[] }
+/** Erro que o jogador entende; a tela mostra a mensagem como está. */
+export class ErroPacote extends Error {}
+const LIMITE = 150e6;
+
+function conferirMapa(id: string, j: MapaJson, visao: Uint8Array): void {
+  const r = j.real, n = r?.idx?.length ?? 0, total = j.largura * j.altura, ruim = (o: string) => new ErroPacote(`O mapa ${id} do pacote está com defeito (${o}). Gere o pacote de novo.`);
+  if (j.id !== id || !r || !n || typeof j.nome !== 'string') throw ruim('dados faltando');
+  if (!(total > 0 && total < 1e6) || r.idx.some((i) => !(i >= 0 && i < total)) || [r.z, r.passa, r.nome].some((l) => l?.length !== n) || !Array.isArray(r.nomes) || !Array.isArray(r.baixas)) throw ruim('grade incompleta');
+  if (visao.length !== Math.ceil(n / 8) * n) throw ruim('visão incompleta');
+  if (!j.spawns || !j.bombs || !j.defesa || !j.ataque || !r.radar) throw ruim('posições faltando');
+  const m = new Mapa({ ...j, real: { ...r, visao } }), livre = (p: readonly number[]) => m.livre(p[0]!, p[1]!);
+  if (j.spawns.TR.length < 5 || j.spawns.CT.length < 5 || ![...j.spawns.TR, ...j.spawns.CT, j.bombs.A.centro, j.bombs.B.centro].every(livre)) throw ruim('nascimentos ou bombs fora do chão');
+}
+
+/** Abre e confere o zip inteiro antes de aceitar qualquer parte dele. */
+export function abrirPacote(zip: Uint8Array): PacoteCS2 {
+  if (zip.length > LIMITE) throw new ErroPacote('Arquivo grande demais para ser o pacote do CS2.');
+  let a: Record<string, Uint8Array>, soma = 0;
+  try { a = unzipSync(zip, { filter: (f) => (soma += f.originalSize) < LIMITE }); } catch { throw new ErroPacote('Este arquivo não é um zip válido. Escolha o pacote-cs2.zip.'); }
+  const json = <T>(n: string): T => { try { return JSON.parse(strFromU8(a[n]!)) as T; } catch { throw new ErroPacote(a[n] ? `O arquivo ${n} do pacote está corrompido.` : 'Este zip não é o pacote do CS2: falta o arquivo pacote.json.'); } };
+  const info = json<{ jogo?: string; versao?: number; criado?: string; mapas?: string[] }>('pacote.json');
+  if (info.jogo !== 'csmanager-cs2') throw new ErroPacote('Este zip não é o pacote do CS2 para o CS Manager.');
+  if (typeof info.versao !== 'number' || info.versao > VERSAO_PACOTE) throw new ErroPacote('Este pacote é de uma versão mais nova do jogo. Atualize o jogo e tente de novo.');
+  if (info.versao < VERSAO_PACOTE) throw new ErroPacote('Este pacote é antigo. Gere um novo e importe de novo.');
+  if (!Array.isArray(info.mapas) || !info.mapas.length) throw new ErroPacote('O pacote não tem nenhum mapa.');
+  const mapas = info.mapas.map((id) => {
+    const visao = a[`${id}/visao.bin`], radar = a[`${id}/radar.webp`];
+    if (!a[`${id}/mapa.json`] || !visao || !radar) throw new ErroPacote(`O pacote está incompleto: faltam arquivos do mapa ${id}.`);
+    const j = json<MapaJson>(`${id}/mapa.json`);
+    conferirMapa(id, j, visao);
+    return { json: { ...j, real: { ...j.real!, visao } }, radar };
+  });
+  return { versao: info.versao, criado: String(info.criado ?? ''), mapas };
+}

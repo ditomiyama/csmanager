@@ -1,10 +1,13 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { Mapa, dentro, type MapaJson, type Ponto } from '../src/motor/mapa';
+import { lerMapa } from '../scripts/ler-mapa';
+import { Mapa, dentro, type Ponto } from '../src/motor/mapa';
 
-for (const arq of readdirSync('mapas').filter((a) => a.endsWith('.json'))) {
+// Os mapas do CS2 só existem no computador de quem gerou o pacote; quando estão lá, passam pelos mesmos testes.
+const pasta = (p: string) => (existsSync(p) ? readdirSync(p) : []);
+for (const arq of [...pasta('mapas').filter((a) => a.endsWith('.json')).map((a) => a.slice(0, -5)), ...pasta('pacote-cs2').filter((a) => existsSync(`pacote-cs2/${a}/mapa.json`))]) {
   describe(arq, () => {
-    const m = new Mapa(JSON.parse(readFileSync(`mapas/${arq}`, 'utf8')) as MapaJson);
+    const m = new Mapa(lerMapa(arq));
     const j = m.json;
     const [ox, oy] = j.spawns.TR[0]!;
     const defesas = [...j.defesa.A, ...j.defesa.B, ...j.defesa.meio, ...j.defesa.avanco];
@@ -29,6 +32,9 @@ for (const arq of readdirSync('mapas').filter((a) => a.endsWith('.json'))) {
           [px, py] = [qx, qy];
         }
       }
+    });
+    test('todo spawn chega aos dois bombs', () => {
+      for (const s of [...j.spawns.TR, ...j.spawns.CT]) for (const b of [j.bombs.A, j.bombs.B]) expect(m.caminho(...s, ...b.centro)).not.toBeNull();
     });
     test('centro do bomb fica na zona de plante', () => {
       for (const b of [j.bombs.A, j.bombs.B]) expect(dentro(b.plante, ...b.centro)).toBe(true);

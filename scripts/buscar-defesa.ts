@@ -1,7 +1,7 @@
 // Sorteia postos de defesa a cada round e mostra os que mais rendem. Uso: node scripts/rodar.mjs scripts/buscar-defesa.ts [mapa] [rounds]
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { Mapa, dist, type MapaJson, type Ponto } from '../src/motor/mapa';
+import { lerMapa } from './ler-mapa';
+import { Mapa, dist, type Ponto } from '../src/motor/mapa';
 import { Rng } from '../src/motor/rng';
 import { Round } from '../src/motor/round';
 import type { Combatente, Granada, TaticaTR } from '../src/motor/tipos';
@@ -24,7 +24,7 @@ if (parte === undefined) {
     for (const [k, v] of l.sort((a, b) => nota(b[1]) - nota(a[1])).slice(0, 14)) console.log(k.padEnd(28), `n ${v[0]}`.padEnd(7), `vence ${((100 * v[1]) / v[0]).toFixed(0)}% K ${(v[2] / v[0]).toFixed(2)} M ${(v[3] / v[0]).toFixed(2)}`);
   }
 } else {
-  const m = new Mapa(JSON.parse(readFileSync(`mapas/${nome}.json`, 'utf8')) as MapaJson), j = m.json, s: S = {}, N = 70;
+  const m = new Mapa(lerMapa(nome)), j = m.json, s: S = {}, N = 70;
   const time = (l: string): Combatente[] => (['entry', 'awp', 'lurker', 'suporte', 'igl'] as const).map((funcao, i) => ({
     id: l + i, nick: l + i, funcao, atrib: { mira: N, reflexo: N, entrada: N, awp: i === 1 ? N : 35, utilitario: N, clutch: N, posicionamento: N, disciplina: N, comunicacao: N, lideranca: i === 4 ? N : 35, consistencia: N },
     arma: i === 1 ? 'awp' : l === 'TR' ? 'ak47' : 'm4a1s', colete: 100, capacete: true, kit: l === 'CT' && i > 1, granadas: ['smoke', 'flash', 'flash', 'fogo'] as Granada[] }));

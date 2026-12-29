@@ -9,6 +9,7 @@ import { hash, type Atual } from '../dados/formato';
 import type { Funcao } from '../motor/tipos';
 import { Escudo } from './Escudo';
 import { auxiliarJoga, Jogo } from './Jogo';
+import { mapaDaVez } from './mapas';
 import { ATRIB, FUNCAO } from './Times';
 
 type Aba = 'inicio' | 'elenco' | 'mercado' | 'tabelas' | 'clube';
@@ -29,7 +30,7 @@ export function Carreira({ inicial, espaco, dados, jogarJa, sair }: { inicial: E
   const salvar = (n: Estado) => { ultimo.current = n; guardarCarreira(espaco, n).then(() => setErroSave(false), () => setErroSave(true)); };
   const mudar = (n: Estado) => { setC(n); salvar(n); };
   const agir: Agir = (f) => { const n = structuredClone(ultimo.current), r = f(n); mudar(n); setAviso(r ?? ''); };
-  const jogar = () => { agir((n) => { if (n.serie || avancar(n) === 'jogo') abrirMapa(n); }); setJogando(ultimo.current.serie !== null); };
+  const jogar = () => { agir((n) => { if (n.serie || avancar(n) === 'jogo') abrirMapa(n, mapaDaVez()); }); setJogando(ultimo.current.serie !== null); };
   useEffect(() => {
     salvar(inicial);
     if (jogarJa) jogar();
@@ -48,7 +49,7 @@ export function Carreira({ inicial, espaco, dados, jogarJa, sair }: { inicial: E
       sair={(p) => { setJogando(false); agir((n) => { n.serie!.partida = p; if (p.vencedor !== null) concluirMapa(n, p); }); scrollTo(0, 0); }} />;
 
   const comAuxiliar = async () => {
-    const n = structuredClone(ultimo.current), p = await (setAuxiliar('0 a 0'), auxiliarJoga(abrirMapa(n), (x) => { if (vivo.current) setAuxiliar(`${x.placar[0]} a ${x.placar[1]}`); }));
+    const n = structuredClone(ultimo.current), p = await (setAuxiliar('0 a 0'), auxiliarJoga(abrirMapa(n, mapaDaVez()), (x) => { if (vivo.current) setAuxiliar(`${x.placar[0]} a ${x.placar[1]}`); }));
     if (!vivo.current) return;
     n.serie!.partida = p; mudar(n); setAuxiliar(null); setJogando(true);
   };

@@ -26,3 +26,9 @@ export function projecao(largura: number, altura: number): Projecao {
   };
 }
 export const CAMERA = { C, S };
+/** Vista de cima, para os mapas com radar: um metro do mapa é um metro da imagem. A folga em cima é para o retrato de quem está no alto do mapa. */
+export const FOLGA = { lado: 5, topo: 15, base: 3 };
+export function projecaoPlana(largura: number, altura: number): Projecao {
+  const { lado: a, topo: b, base } = FOLGA;
+  return { largura: largura + a * 2, altura: altura + b + base, D: 1, ponto: (x, y, h = 0) => ({ x: x + a, y: y + b - h * 0.35, e: 1 }), inverso: (X, Y) => [X - a, Y - b] };
+}

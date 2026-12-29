@@ -1,0 +1,38 @@
+import miragem from '../../mapas/miragem.json';
+import { abrirPacote, type PacoteCS2 } from '../dados/pacote';
+import { guardarPacote, lerPacote } from '../dados/save';
+import type { MapaJson } from '../motor/mapa';
+
+const PROPRIO = 'miragem', proprio = miragem as unknown as MapaJson;
+const doPacote = new Map<string, { json: MapaJson; url: string }>();
+let atual: PacoteCS2 | null = null;
+
+function usar(p: PacoteCS2 | null): void {
+  for (const m of doPacote.values()) URL.revokeObjectURL(m.url);
+  doPacote.clear(); atual = p;
+  for (const m of p?.mapas ?? []) doPacote.set(m.json.id, { json: m.json, url: URL.createObjectURL(new Blob([m.radar as Uint8Array<ArrayBuffer>], { type: 'image/webp' })) });
+}
+/** Lê o pacote guardado no aparelho. Sem ele, o jogo usa o mapa próprio. */
+export async function carregarMapas(): Promise<void> {
+  try {
+    let p = await lerPacote();
+    // No desenvolvimento, lê direto da pasta do projeto.
+    if (!p && import.meta.env.DEV) { const r = await fetch('/pacote-cs2.zip'); if (r.ok && r.headers.get('content-type')?.includes('zip')) p = abrirPacote(new Uint8Array(await r.arrayBuffer())); }
+    usar(p);
+  } catch { usar(null); }
+}
+/** Confere, guarda e passa a usar. Erros de conteúdo vêm como ErroPacote; se falhar, o pacote anterior continua valendo. */
+export async function importarPacote(arquivo: File): Promise<void> {
+  const p = abrirPacote(new Uint8Array(await arquivo.arrayBuffer()));
+  await guardarPacote(p);
+  usar(p);
+  // Pede para o navegador não apagar quando faltar espaço.
+  await navigator.storage?.persist?.().catch(() => false);
+}
+export async function removerPacote(): Promise<void> { await guardarPacote(null); usar(null); }
+export const pacoteAtual = () => atual;
+export const nomesDoPacote = () => [...doPacote.values()].map((m) => m.json.nome);
+export const mapaDaVez = (): string => doPacote.keys().next().value ?? PROPRIO;
+/** Partida salva num mapa cujo pacote foi removido continua no mapa próprio. */
+export const mapaDe = (id: string): MapaJson => doPacote.get(id)?.json ?? proprio;
+export const imagemDe = (id: string): string => doPacote.get(id)?.url ?? `${import.meta.env.BASE_URL}mapas/${PROPRIO}.webp`;

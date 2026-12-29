@@ -1,0 +1,9 @@
+# Mapas com os dados do CS2
+
+Tudo que vem do CS2 fica em `pacote-cs2/` e em `pacote-cs2.zip`. Os dois estão no `.gitignore` e nunca vão para o repositório nem para o site.
+
+1. Baixe `navs.zip`, `images.zip`, `geometry.zip`, `map_data.json` e `callouts.json` da versão 2000955 de `pnxenopoulos/awpy-data` para `pacote-cs2/baixado/`.
+2. Extraia `<mapa>.nav`, `<mapa>.png` e `<mapa>.mesh` em `pacote-cs2/baixado/<mapa>/`.
+3. Marque as posições em `taticas/<mapa>.mjs`. `ver.mjs` mostra o radar com régua em metros.
+4. Rode `node scripts/mapas/gerar.mjs <mapa>` e confira `pacote-cs2/conferir-grade.png`.
+5. No jogo, abra Ajustes, toque em Importar pacote CS2 e escolha o `pacote-cs2.zip`.

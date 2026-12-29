@@ -1,0 +1,105 @@
+// Converte malha + geometria do CS2 na grade do jogo. Uso: node scripts/mapas/grade.mjs de_mirage
+// Com --rapido não calcula a visão (para acertar o chão). Saída em pacote-cs2/<mapa>/ (fora do git): grade.json (células, altura, passagens) e visao.bin.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { lerMalha, lerNav } from './nav.mjs';
+const M = 0.0254, VIZ = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+/** Árvore de caixas sobre os triângulos; responde se algo tapa o segmento. */
+function arvore({ v, t }) {
+  const n = t.length / 3, ordem = new Uint32Array(n).map((_, i) => i), cen = new Float32Array(n * 3), lo = new Float32Array(n * 3), hi = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) { const a = v[t[i * 3] * 3 + e], b = v[t[i * 3 + 1] * 3 + e], c = v[t[i * 3 + 2] * 3 + e]; lo[i * 3 + e] = Math.min(a, b, c); hi[i * 3 + e] = Math.max(a, b, c); cen[i * 3 + e] = (a + b + c) / 3; }
+  const cx = [], filho = [], ini = [], qtd = [];
+  const fazer = (a, b) => {
+    const k = ini.length, B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; ini.push(a); qtd.push(b - a); filho.push(0);
+    for (let i = a; i < b; i++) for (let e = 0; e < 3; e++) { B[e] = Math.min(B[e], lo[ordem[i] * 3 + e]); B[e + 3] = Math.max(B[e + 3], hi[ordem[i] * 3 + e]); }
+    cx.push(...B); if (b - a <= 6) return k;
+    const e = [0, 1, 2].sort((p, q) => B[q + 3] - B[q] - B[p + 3] + B[p])[0], m = (a + b) >> 1;
+    ordem.subarray(a, b).sort((p, q) => cen[p * 3 + e] - cen[q * 3 + e]);
+    qtd[k] = 0; fazer(a, m); filho[k] = fazer(m, b); return k;
+  };
+  fazer(0, n);
+  const C = new Float32Array(cx), pilha = new Int32Array(128);
+  // Pares vizinhos costumam bater na mesma parede: tenta antes os últimos triângulos que taparam.
+  const lembra = new Int32Array(8).fill(-1); let vez = 0;
+  return (ax, ay, az, bx, by, bz) => {
+    const d0 = bx - ax, d1 = by - ay, d2 = bz - az;
+    const bate = (tri) => {
+      const T = tri * 3, p = t[T] * 3, q = t[T + 1] * 3, r = t[T + 2] * 3, x = v[q] - v[p], y = v[q + 1] - v[p + 1], z = v[q + 2] - v[p + 2], X = v[r] - v[p], Y = v[r + 1] - v[p + 1], Z = v[r + 2] - v[p + 2];
+      const hx = d1 * Z - d2 * Y, hy = d2 * X - d0 * Z, hz = d0 * Y - d1 * X, det = x * hx + y * hy + z * hz; if (Math.abs(det) < 1e-7) return false;
+      const f = 1 / det, sx = ax - v[p], sy = ay - v[p + 1], sz = az - v[p + 2], u = f * (sx * hx + sy * hy + sz * hz); if (u < 0 || u > 1) return false;
+      const qx = sy * z - sz * y, qy = sz * x - sx * z, qz = sx * y - sy * x, w = f * (d0 * qx + d1 * qy + d2 * qz); if (w < 0 || u + w > 1) return false;
+      const l = f * (X * qx + Y * qy + Z * qz); return l > 1e-4 && l < 0.9999;
+    };
+    for (let k = 0; k < 8; k++) if (lembra[k] >= 0 && bate(lembra[k])) return true;
+    const d = [bx - ax, by - ay, bz - az], o = [ax, ay, az], inv = d.map((q) => 1 / (Math.abs(q) < 1e-9 ? 1e-9 : q)); let s = 0; pilha[s++] = 0;
+    while (s) {
+      const k = pilha[--s]; let a = 0, b = 1;
+      for (let e = 0; e < 3 && a <= b; e++) { const p = (C[k * 6 + e] - o[e]) * inv[e], q = (C[k * 6 + e + 3] - o[e]) * inv[e]; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); }
+      if (a > b) continue;
+      if (!qtd[k]) { pilha[s++] = k + 1; pilha[s++] = filho[k]; continue; }
+      for (let i = ini[k]; i < ini[k] + qtd[k]; i++) if (bate(ordem[i])) { lembra[vez = (vez + 1) & 7] = ordem[i]; return true; }
+    }
+    return false;
+  };
+}
+const B = 'pacote-cs2/baixado/';
+if (!isMainThread) {
+  const { mapa, pts, parte, partes } = workerData, tapa = arvore(lerMalha(readFileSync(`${B}${mapa}/${mapa}.mesh`))), n = pts.length / 3, L = Math.ceil(n / 8), bits = new Uint8Array(L * n);
+  for (let i = parte; i < n; i += partes) for (let k = i + 1; k < n; k++) {
+    const a = i * 3, b = k * 3;
+    // Olho a olho, ou olho de um até o peito do outro: basta uma linha livre.
+    if (!tapa(pts[a], pts[a + 1], pts[a + 2] + 62, pts[b], pts[b + 1], pts[b + 2] + 62) || !tapa(pts[a], pts[a + 1], pts[a + 2] + 62, pts[b], pts[b + 1], pts[b + 2] + 42) || !tapa(pts[a], pts[a + 1], pts[a + 2] + 42, pts[b], pts[b + 1], pts[b + 2] + 62)) { bits[i * L + (k >> 3)] |= 1 << (k & 7); bits[k * L + (i >> 3)] |= 1 << (i & 7); }
+  }
+  parentPort.postMessage(bits, [bits.buffer]);
+} else {
+  const mapa = process.argv[2] ?? 'de_mirage', nav = lerNav(readFileSync(`${B}${mapa}/${mapa}.nav`)), md = JSON.parse(readFileSync(B + 'map_data.json'))[mapa], nomes = JSON.parse(readFileSync(B + 'callouts.json'))[mapa], t0 = Date.now();
+  const lugar = (x, y, z) => nomes.find((c) => c.planes.every(([a, b, k, d]) => a * x + b * y + k * z <= d + 1))?.name ?? '';
+  const meio = (p) => [0, 1, 2].map((e) => p.reduce((s, q) => s + q[e], 0) / p.length);
+  const areas = new Map(nav.areas.map((a) => [a.id, { ...a, c: meio(a.pol) }]));
+  // A passagem subterrânea cruza por baixo de outra rua; a grade tem um andar só.
+  for (const a of areas.values()) { a.nome = lugar(a.c[0], a.c[1], a.c[2] + 20); if (a.nome === 'Underpass' && a.c[2] < -230) areas.delete(a.id); }
+  // Ligações valem nos dois sentidos aqui: de uma janela se desce, mas não se sobe.
+  const lig = new Map([...areas.keys()].map((k) => [k, new Set()])); for (const a of areas.values()) for (const o of a.liga) if (areas.has(o)) { lig.get(a.id).add(o); lig.get(o).add(a.id); }
+  const visto = new Set(); let maior = new Set(); for (const a of areas.keys()) { if (visto.has(a)) continue; const f = new Set([a]); for (const i of f) for (const o of lig.get(i)) f.add(o); for (const i of f) visto.add(i); if (f.size > maior.size) maior = f; }
+  const vivos = [...areas.values()].filter((a) => maior.has(a.id)), xs = vivos.flatMap((a) => a.pol.map((q) => q[0])), ys = vivos.flatMap((a) => a.pol.map((q) => q[1]));
+  const x0 = Math.min(...xs) - 1 / M, y1 = Math.max(...ys) + 1 / M, l = Math.ceil((Math.max(...xs) - x0) * M) + 1, h = Math.ceil((y1 - Math.min(...ys)) * M) + 1;
+  const dentro = (p, x, y) => { let d = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const [ax, ay] = p[i], [bx, by] = p[k]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) d = !d; } return d; };
+  const S = 5, cel = new Array(l * h).fill(null), conta = Array.from({ length: l * h }, () => new Map());
+  for (const a of vivos) {
+    const X = a.pol.map((q) => (q[0] - x0) * M), Y = a.pol.map((q) => (y1 - q[1]) * M);
+    for (let gy = Math.floor(Math.min(...Y) * S); gy <= Math.max(...Y) * S; gy++) for (let gx = Math.floor(Math.min(...X) * S); gx <= Math.max(...X) * S; gx++) {
+      const u = (gx + 0.5) / S, w = (gy + 0.5) / S; if (u < 0 || w < 0 || u >= l || w >= h || !dentro(a.pol, x0 + u / M, y1 - w / M)) continue;
+      const m = conta[Math.floor(w) * l + Math.floor(u)]; m.set(a.id, (m.get(a.id) ?? 0) + 1);
+    }
+  }
+  conta.forEach((m, i) => { let tot = 0, id = 0, q = 0; for (const [k, v] of m) { tot += v; if (v > q) { q = v; id = k; } } if (tot >= 7) cel[i] = id; });
+  /** Altura do chão no centro da célula, pelo plano da área. */
+  const alt = (i) => { const a = areas.get(cel[i]), wx = x0 + ((i % l) + 0.5) / M, wy = y1 - (Math.floor(i / l) + 0.5) / M, [p, q, r] = a.pol, u = [0, 1, 2].map((e) => q[e] - p[e]), w = [0, 1, 2].map((e) => r[e] - p[e]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (Math.abs(n[2]) < 1e-3) return a.c[2]; const zs = a.pol.map((k) => k[2]); return Math.max(Math.min(...zs), Math.min(Math.max(...zs), p[2] - (n[0] * (wx - p[0]) + n[1] * (wy - p[1])) / n[2])); };
+  // Há passagem entre duas células se a malha liga uma à outra sem sair de um raio curto em volta delas.
+  const aDist = (p, x, y) => { if (dentro(p, x, y)) return 0; let m = 1e9; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const dx = p[i][0] - p[k][0], dy = p[i][1] - p[k][1], t = Math.max(0, Math.min(1, ((x - p[k][0]) * dx + (y - p[k][1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(p[k][0] + dx * t - x, p[k][1] + dy * t - y)); } return m; };
+  const liga = (i, j) => { const de = cel[i], ate = cel[j]; if (de === ate) return true; const mx = x0 + ((i % l) + (j % l) + 1) / 2 / M, my = y1 - (Math.floor(i / l) + Math.floor(j / l) + 1) / 2 / M, f = new Set([de]); for (const a of f) for (const o of areas.get(a).liga) { if (o === ate) return true; if (areas.has(o) && !f.has(o) && aDist(areas.get(o).pol, mx, my) < 1.1 / M) f.add(o); } return false; };
+  const passa = new Uint8Array(l * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) { const i = y * l + x; if (!cel[i]) continue; VIZ.forEach(([dx, dy], k) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= l || Y >= h) return; const j = cel[Y * l + X]; if (j && alt(Y * l + X) - alt(i) < 66 && liga(i, Y * l + X)) passa[i] |= 1 << k; }); }
+  // Topo de caixa: degrau alto e pequeno no meio do chão vira cobertura, não chão.
+  const cob = new Uint8Array(l * h), feito = new Uint8Array(l * h);
+  for (let i = 0; i < l * h; i++) { if (!cel[i] || feito[i]) continue; const f = [i], borda = []; feito[i] = 1; for (let q = 0; q < f.length; q++) for (const d of [1, -1, l, -l]) { const j = f[q] + d; if (!cel[j]) continue; if (Math.abs(alt(j) - alt(f[q])) < 36) { if (!feito[j]) { feito[j] = 1; f.push(j); } } else borda.push(alt(f[q]) - alt(j)); } if (f.length <= 25 && borda.length >= 2 && borda.filter((b) => b > 0).length > borda.length * 0.7) { const b = borda.sort((p, q) => p - q)[borda.length >> 1]; for (const q of f) { cel[q] = null; cob[q] = b < 58 ? 2 : 1; } } }
+  // Só fica o que os TR alcançam e de onde se chega aos CT.
+  const alcance = (ini, volta) => { const v = new Uint8Array(l * h), f = [ini]; v[ini] = 1; for (let q = 0; q < f.length; q++) { const i = f[q]; VIZ.slice(0, 4).forEach(([dx, dy], k) => { const j = i + dy * l + dx; if (!cel[j] || v[j] || !(volta ? passa[j] & (1 << (k ^ 1)) : passa[i] & (1 << k))) return; v[j] = 1; f.push(j); }); } return [v, f.length]; };
+  const centro = (n) => { const c = [...cel.keys()].filter((i) => cel[i] && areas.get(cel[i]).nome === n), x = c.reduce((q, i) => q + (i % l), 0) / c.length, y = c.reduce((q, i) => q + Math.floor(i / l), 0) / c.length; return c.sort((p, q) => Math.hypot((p % l) - x, p / l - y) - Math.hypot((q % l) - x, q / l - y))[0]; };
+  const [ida] = alcance(centro('TSpawn'), false), [volta] = alcance(centro('CTSpawn'), true), melhor = [ida.map((q, i) => q & volta[i])];
+  const total = cel.filter(Boolean).length; cel.forEach((c, i) => { if (c && !melhor[0][i]) cel[i] = null; });
+  const pts = [], idx = []; cel.forEach((id, i) => { if (!id) return; const x = i % l, y = Math.floor(i / l), _ = idx.push(i); const wx = x0 + (x + 0.5) / M, wy = y1 - (y + 0.5) / M, z = alt(i); pts.push(wx, wy, z); });
+  console.log(`${mapa}: grade ${l}x${h}, ${idx.length} células de chão (${total - idx.length} soltas descartadas)`);
+  // Fora do chão: parede, ou cobertura baixa (tapa o corpo e deixa ver por cima).
+  { const tapa = arvore(lerMalha(readFileSync(`${B}${mapa}/${mapa}.mesh`))), z = new Map(idx.map((i, k) => [i, pts[k * 3 + 2]]));
+    for (let i = 0; i < l * h; i++) { if (z.has(i) || cob[i]) continue; const x = i % l, y = Math.floor(i / l), v = [1, -1, l, -l].filter((d) => z.has(i + d)); if (!v.length) continue; const b = Math.min(...v.map((d) => z.get(i + d))), X = x0 + (x + 0.5) / M, Y = y1 - (y + 0.5) / M, D = 0.9 / M, corta = (q) => tapa(X - D, Y, b + q, X + D, Y, b + q) || tapa(X, Y - D, b + q, X, Y + D, b + q); if (corta(28) && !corta(60)) cob[i] = 2; } }
+  const baixas = [...cob.keys()].filter((i) => cob[i] === 2);
+  const P = new Float32Array(pts), N = process.argv.includes('--rapido') ? 0 : 3, L = Math.ceil(idx.length / 8), bits = new Uint8Array(L * idx.length);
+  await Promise.all(Array.from({ length: N }, (_, parte) => new Promise((ok, erro) => { const w = new Worker(new URL(import.meta.url), { workerData: { mapa, pts: P, parte, partes: N } }); w.on('message', (b) => { b.forEach((q, i) => { bits[i] |= q; }); ok(); }); w.on('error', erro); })));
+  mkdirSync(`pacote-cs2/${mapa}`, { recursive: true });
+  const nomeC = idx.map((i) => areas.get(cel[i]).nome), lista = [...new Set(nomeC)];
+  writeFileSync(`pacote-cs2/${mapa}/grade.json`, JSON.stringify({ l, h, x0, y1, radar: md, idx, z: idx.map((_, k) => Math.round(P[k * 3 + 2])), passa: idx.map((i) => passa[i]), baixas, nomes: lista, nome: nomeC.map((n) => lista.indexOf(n)) }));
+  writeFileSync(`pacote-cs2/${mapa}/visao.bin`, bits);
+  console.log(`visão: ${(bits.reduce((s, b) => s + (b.toString(2).match(/1/g)?.length ?? 0), 0) / idx.length ** 2 * 100).toFixed(1)}% dos pares se veem, ${(bits.length / 1e6).toFixed(1)} MB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}

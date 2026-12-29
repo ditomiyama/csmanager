@@ -20,10 +20,11 @@ test('começa em poucos toques, mostra o round ao vivo e guarda a partida', asyn
   await page.getByRole('button', { name: 'Jogar round' }).click(); // 4º toque
   await expect(page.getByTestId('relogio')).toContainText('1:4', { timeout: 15_000 });
   await page.screenshot({ path: 'test-results/aovivo.png' });
-  await page.getByRole('button', { name: '4x' }).click();
+  // A ordem vai antes de acelerar: um rush curto pode acabar em poucos segundos a 4x.
   await page.getByRole('button', { name: /Rotaciona/ }).click();
   await expect(page.getByText('1 ordem restante')).toBeVisible();
-  await page.waitForTimeout(4000);
+  await page.getByRole('button', { name: '4x' }).click();
+  await page.waitForTimeout(2000);
   await page.screenshot({ path: 'test-results/aovivo2.png' });
   await page.getByRole('button', { name: 'Pular' }).click();
   await expect(page.getByText(/Round (nosso|deles)/)).toBeVisible({ timeout: 15_000 });

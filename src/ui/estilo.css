@@ -161,3 +161,4 @@ th:first-child, td:first-child { text-align: left; }
 .elenco button b { font-size: 18px; } .elenco button span { font-weight: 400; color: var(--suave); } .elenco strong { font-size: 22px; text-align: right; font-variant-numeric: tabular-nums; }
 .ficha { padding-bottom: 14px; } .ficha p { margin: 8px 0 0; font-size: 15px; color: var(--suave); }
 .ficha dl div { display: grid; grid-template-columns: 116px 1fr; align-items: center; } .ficha dd { margin: 0; display: grid; grid-template-columns: 1fr 32px; align-items: center; font-size: 15px; } .ficha dd b { text-align: right; } .ficha i { height: 8px; border-radius: 2px; }
+.erro { color: #ff8f8f; font-size: 15px; font-weight: 600; }

@@ -1,6 +1,7 @@
 import { openDB } from 'idb';
 import type { Carreira } from '../carreira/tipos';
 import type { EstadoPartida } from '../motor/partida';
+import { VERSAO_PACOTE, type PacoteCS2 } from './pacote';
 
 /** Formato do save. Ao mudar a estrutura, aumente a versão e acrescente uma migração. */
 export const VERSAO_SAVE = 1;
@@ -34,6 +35,10 @@ export async function lerPrefs(): Promise<Preferencias> {
 }
 export async function guardarDados(d: unknown): Promise<void> { await (await banco()).put('dados', d, 'atual'); }
 export async function lerDados(): Promise<unknown> { return (await banco()).get('dados', 'atual'); }
+
+// ---------- pacote do CS2: só neste aparelho ----------
+export async function guardarPacote(p: PacoteCS2 | null): Promise<void> { const db = await banco(); if (p) await db.put('dados', p, 'pacote-cs2'); else await db.delete('dados', 'pacote-cs2'); }
+export async function lerPacote(): Promise<PacoteCS2 | null> { const p = (await (await banco()).get('dados', 'pacote-cs2')) as PacoteCS2 | undefined; return p?.versao === VERSAO_PACOTE ? p : null; }
 
 // ---------- carreira: 3 espaços ----------
 export const VERSAO_CARREIRA = 1;

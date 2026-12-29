@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'preact/hooks';
-import miragem from '../../mapas/miragem.json';
 import { PREFS, guardarPartida, guardarPrefs, lerPrefs, type Preferencias } from '../dados/save';
-import { Mapa, type MapaJson } from '../motor/mapa';
+import { Mapa } from '../motor/mapa';
 import { concluirRound, decidir, ehPistola, novaPartida, prepararRound, rating, type Decisao, type EstadoPartida, type RoundPreparado, type TimePartida } from '../motor/partida';
 import { Round } from '../motor/round';
 import { resumir, type Resumo } from '../motor/resumo';
 import { AoVivo } from './AoVivo';
 import { atualizacao } from './atualizacao';
+import { imagemDe, mapaDaVez, mapaDe } from './mapas';
 import { Tatica } from './Tatica';
 
 /** O auxiliar comanda o mapa inteiro no mesmo motor da partida ao vivo, sem travar a tela. */
 export async function auxiliarJoga(inicial: EstadoPartida, andamento: (p: EstadoPartida) => void): Promise<EstadoPartida> {
   let p = inicial;
-  const mapa = new Mapa(MAPAS[p.mapa]!);
+  const mapa = new Mapa(mapaDe(p.mapa));
   while (p.vencedor === null) {
     const prep = prepararRound(p, decidir(p, 0)), r = new Round(mapa, prep.entrada), res = r.rodar();
     p = concluirRound(p, prep, res, r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas, arma: b.c.arma })));
@@ -21,11 +21,10 @@ export async function auxiliarJoga(inicial: EstadoPartida, andamento: (p: Estado
   }
   return p;
 }
-const MAPAS: Record<string, MapaJson> = { miragem: miragem as unknown as MapaJson };
 
 export function criarPartida(meu: TimePartida, rival: TimePartida): EstadoPartida {
   const semente = crypto.getRandomValues(new Int32Array(1))[0]!;
-  return novaPartida('miragem', meu, rival, semente, semente % 2 === 0 ? 'TR' : 'CT');
+  return novaPartida(mapaDaVez(), meu, rival, semente, semente % 2 === 0 ? 'TR' : 'CT');
 }
 
 interface PropsJogo { inicial: EstadoPartida; sair(p: EstadoPartida): void; /** Onde guardar a cada round. Sem isto, é partida avulsa. */ guardar?(p: EstadoPartida): void; voltarPara?: string }
@@ -41,7 +40,7 @@ export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' 
   const mudarPrefs = (n: Preferencias) => { setPrefs(n); void guardarPrefs(n); };
 
   if (prep && !resumo)
-    return <AoVivo key={p.round} p={p} prep={prep} mapa={MAPAS[p.mapa]!} prefs={prefs} mudarPrefs={mudarPrefs}
+    return <AoVivo key={p.round} p={p} prep={prep} mapa={mapaDe(p.mapa)} imagem={imagemDe(p.mapa)} prefs={prefs} mudarPrefs={mudarPrefs}
       terminou={(f, ev) => {
         const nicks = [...prep.entrada.tr, ...prep.entrada.ct].map((c) => c.nick);
         const meu = prep.entrada.tr[0]!.id === p.times[0].jogadores[0]!.id ? 'TR' : 'CT';

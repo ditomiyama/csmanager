@@ -14,7 +14,18 @@ export interface VisualMapa {
   marcos: { tipo: 'ventos' | 'aqueduto' | 'palacio' | 'tunel' | 'ruina'; r: Ret }[];
   carros?: { p: Ponto; giro: number; cor: string }[]; sol?: [number, number, number]; exposicao?: number;
 }
+/** Mapa vindo do pacote do CS2: chão, passagens e visão já calculados da geometria de verdade. */
+export interface DadosReais {
+  /** Células de chão, em ordem crescente. As listas abaixo seguem a mesma ordem. */
+  idx: number[]; z: number[]; /** Para quais dos 8 vizinhos dá para ir (bit = ordem de VIZ). */ passa: number[];
+  nomes: string[]; nome: number[]; baixas: number[];
+  /** Uma linha de bits por célula: quem ela vê. */
+  visao: Uint8Array;
+  /** O radar na grade: canto e lado da imagem, em metros. */
+  radar: { x: number; y: number; lado: number };
+}
 export interface MapaJson {
+  real?: DadosReais;
   visual?: VisualMapa;
   id: string; nome: string; largura: number; altura: number;
   /** Chão. Tudo que não é área é parede. */
@@ -60,6 +71,10 @@ export class Mapa {
   private veio: Int32Array;
   private marca: Uint32Array;
   private rodada = 0;
+  /** Só em mapa real: passagens e linha da tabela de visão de cada célula. */
+  private passa?: Uint8Array;
+  private linha?: Int32Array;
+  private z?: Float32Array;
 
   constructor(readonly json: MapaJson) {
     this.l = json.largura;
@@ -71,7 +86,14 @@ export class Mapa {
     };
     for (let y = 0; y < this.a; y++) for (let x = 0; x < this.l; x++) if (ehChao(json, x, y)) this.celulas[y * this.l + x] = LIVRE;
     for (const c of json.coberturas) pintar(c.r, c.alta ? PAREDE : BAIXA);
+    const real = json.real;
+    if (real) {
+      this.passa = new Uint8Array(n); this.linha = new Int32Array(n).fill(-1); this.z = new Float32Array(n);
+      real.idx.forEach((i, k) => { this.celulas[i] = LIVRE; this.passa![i] = real.passa[k]!; this.linha![i] = k; this.z![i] = real.z[k]!; });
+      for (const i of real.baixas) this.celulas[i] = BAIXA;
+    }
     this.neutra = new Uint8Array(n);
+    real?.idx.forEach((i, k) => { if (json.neutras.includes(real.nomes[real.nome[k]!]!)) this.neutra[i] = 1; });
     for (const z of json.areas) if (json.neutras.includes(z.nome))
       for (let y = 0; y < this.a; y++) for (let x = 0; x < this.l; x++) if (naArea(z, x + 0.5, y + 0.5)) this.neutra[y * this.l + x] = 1;
     // Andar colado na parede custa um pouco mais: os caminhos ficam naturais.
@@ -91,11 +113,13 @@ export class Mapa {
     return x >= 0 && y >= 0 && x < this.l && y < this.a && this.celulas[y * this.l + x] === LIVRE;
   }
   nomeArea(x: number, y: number): string {
+    const real = this.json.real;
+    if (real) { const k = this.linha![this.indice(x, y)] ?? -1; return k < 0 ? '' : real.nomes[real.nome[k]!]!; }
     return this.json.areas.find((z) => naArea(z, x, y))?.nome ?? '';
   }
 
   /** Percorre as células da reta; devolve false se `barra` for verdadeira em alguma. */
-  private reta(ax: number, ay: number, bx: number, by: number, barra: (i: number) => boolean, cantos: boolean): boolean {
+  private reta(ax: number, ay: number, bx: number, by: number, barra: (i: number) => boolean, cantos: boolean, passa?: Uint8Array): boolean {
     let x = Math.floor(ax), y = Math.floor(ay);
     const fx = Math.floor(bx), fy = Math.floor(by);
     const dx = bx - ax, dy = by - ay;
@@ -108,19 +132,35 @@ export class Mapa {
       if ((x === fx && y === fy) || (mx > 1 && my > 1)) return true;
       if (Math.abs(mx - my) < 1e-9) {
         if (cantos && (barra(y * this.l + x + sx) || barra((y + sy) * this.l + x))) return false;
+        if (passa && !(passa[y * this.l + x]! & (1 << ((sx > 0 ? 4 : 6) + (sy > 0 ? 0 : 1))))) return false;
         x += sx; y += sy; mx += tx; my += ty;
-      } else if (mx < my) { x += sx; mx += tx; } else { y += sy; my += ty; }
+      } else if (mx < my) {
+        if (passa && !(passa[y * this.l + x]! & (sx > 0 ? 1 : 2))) return false;
+        x += sx; mx += tx;
+      } else {
+        if (passa && !(passa[y * this.l + x]! & (sy > 0 ? 4 : 8))) return false;
+        y += sy; my += ty;
+      }
     }
     return false;
   }
   /** Linha de visão. `fumaca` guarda, por célula, se há smoke ali. */
   ve(ax: number, ay: number, bx: number, by: number, fumaca?: Uint8Array): boolean {
     const c = this.celulas;
+    if (this.linha) {
+      const p = this.linha[this.indice(ax, ay)] ?? -1, q = this.linha[this.indice(bx, by)] ?? -1;
+      if (p >= 0 && q >= 0) {
+        const v = this.json.real!, porLinha = (v.idx.length + 7) >> 3;
+        // Quem está na mesma célula sempre se vê.
+        if (p !== q && !(v.visao[p * porLinha + (q >> 3)]! & (1 << (q & 7)))) return false;
+        return fumaca === undefined || this.reta(ax, ay, bx, by, (i) => fumaca[i] === 1, false);
+      }
+    }
     return this.reta(ax, ay, bx, by, (i) => c[i] === PAREDE || (fumaca !== undefined && fumaca[i] === 1), false);
   }
   caminhaReto(ax: number, ay: number, bx: number, by: number): boolean {
     const c = this.celulas;
-    return this.reta(ax, ay, bx, by, (i) => c[i] !== LIVRE, true);
+    return this.reta(ax, ay, bx, by, (i) => c[i] !== LIVRE, true, this.passa);
   }
   /** Há cobertura baixa protegendo o alvo de um tiro vindo de (ax, ay)? */
   protegido(ax: number, ay: number, bx: number, by: number): boolean {
@@ -141,6 +181,8 @@ export class Mapa {
       for (let v = 0; v < 4; v++) {
         const nx = x + VIZ[v]![0], ny = y + VIZ[v]![1], i = ny * this.l + nx;
         if (nx < 0 || ny < 0 || nx >= this.l || ny >= this.a) continue;
+        // Fogo e fumaça não atravessam para outro andar.
+        if (this.z && this.linha![i]! >= 0 && this.linha![fila[k]!]! >= 0 && Math.abs(this.z[i]! - this.z[fila[k]!]!) > 90) continue;
         if (vistos.has(i) || this.celulas[i] === PAREDE || dist(nx + 0.5, ny + 0.5, cx, cy) > raio) continue;
         vistos.add(i);
         fila.push(i);
@@ -194,7 +236,7 @@ export class Mapa {
       const x = i % L, y = Math.floor(i / L), gi = this.g[i]!;
       for (let v = 0; v < 8; v++) {
         const nx = x + VIZ[v]![0], ny = y + VIZ[v]![1];
-        if (!this.livre(nx, ny)) continue;
+        if (!this.livre(nx, ny) || (this.passa && !(this.passa[i]! & (1 << v)))) continue;
         if (v > 3 && (!this.livre(nx, y) || !this.livre(x, ny))) continue;
         const j = ny * L + nx;
         const ng = gi + (v > 3 ? RAIZ2 : 1) * (this.custo[j]! + (extra && extra[j] ? 12 : 0));

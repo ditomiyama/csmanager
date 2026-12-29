@@ -4,6 +4,8 @@ import { lerPartida, type Espaco } from '../dados/save';
 import type { EstadoPartida } from '../motor/partida';
 import { atualizacao } from './atualizacao';
 import { Jogo, criarPartida } from './Jogo';
+import { PacoteCS2 } from './PacoteCS2';
+import { carregarMapas, nomesDoPacote } from './mapas';
 import { Times } from './Times';
 import { Carreira } from './Carreira';
 import { Espacos } from './Espacos';
@@ -36,6 +38,8 @@ export function App() {
   const [nova, setNova] = useState<Espaco | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
   const [dados, setDados] = useState<Atual | null>(null);
+  const [mapas, setMapas] = useState<number | null>(null);
+  useEffect(() => { void carregarMapas().then(() => setMapas(0)); }, []);
   const [semDados, setSemDados] = useState(false);
   useEffect(() => { void carregarAtual().then((d) => { setDados(d); setSemDados(!d); }); }, [conectado]);
 
@@ -60,6 +64,8 @@ export function App() {
     };
   }, []);
 
+  // O mapa precisa estar na mão antes de abrir qualquer jogo.
+  if (mapas === null) return <main class="inicio" aria-busy="true" />;
   if (partida) return <Jogo inicial={partida} sair={() => { setEscolhendo(false); setPartida(null); }} />;
   if (carreira) return <Carreira inicial={carreira.c} espaco={carreira.e} dados={dados} jogarJa={carreira.jogar} sair={() => { setCarreira(null); scrollTo(0, 0); }} />;
   if (nova && dados) return <NovaCarreira dados={dados} voltar={() => setNova(null)} comecar={(c, jogar) => { setCarreira({ e: nova, c, jogar }); setNova(null); scrollTo(0, 0); }} />;
@@ -89,7 +95,7 @@ export function App() {
         <button class="largo" disabled={!dados} onClick={() => setEscolhendo(true)}>{salva ? 'Nova partida' : 'Escolher time e jogar'}</button>
         {dados && <p class="data">Dados de {dados.data.split('-').reverse().join('/')}</p>}
         {semDados && <p>Não foi possível baixar os times. Conecte à internet na primeira vez.</p>}
-        <p>Em construção: só o mapa Poço dos Ventos está pronto, então toda série é jogada nele e ainda não há veto de mapas.</p>
+        <p>Em construção: toda partida é {nomesDoPacote().length ? `na ${nomesDoPacote()[0]}` : 'no Poço dos Ventos'} e ainda não há veto de mapas.</p>
         {instalar && !jaInstalado() && (
           <button class="largo" onClick={() => instalar.prompt().then(() => setInstalar(null))}>
             Instalar no aparelho
@@ -102,6 +108,7 @@ export function App() {
           {!conectado ? 'Sem internet, usando a cópia do aparelho' : offlinePronto ? 'Pronto para abrir sem internet' : 'Guardando cópia para uso sem internet'}
         </p>
       </section>
+      <PacoteCS2 mudou={() => setMapas((n) => (n ?? 0) + 1)} />
       <footer>
         <p>Jogo de fã, sem vínculo com Valve, HLTV, times ou jogadores.</p>
         <p>Versão {__VERSAO__}</p>

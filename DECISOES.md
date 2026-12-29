@@ -7,7 +7,7 @@
 - Tudo é modelado por código, sem copiar arte de outro jogo. Objetos pequenos junto das paredes são só enfeite.
 
 ## Mapa Poço dos Ventos (antes Miragem), planta original
-- Pedido inicial: ser fiel à Mirage. Não foi feito, porque a planta é da Valve; o dono do projeto aprovou uma planta original no lugar.
+- É o mapa próprio, que vem no jogo e aparece para quem não tem o pacote do CS2. A planta da Mirage é da Valve e não vai para o site.
 - TR a oeste e CT a leste, praça em anel em volta de uma torre de vento, bomb A aberto ao norte com um poço, bomb B fechado ao sul numa tecelagem. Nome trocado para acompanhar a planta nova; o identificador interno continua `miragem`, para não quebrar partidas salvas.
 - Rotas de flanco (`ataque.flanco`): Palácio, salão de colunas que sai na varanda do A; Rato, túnel em cotovelo da praça até as costas do B. Um jogador passa por elas nos splits e no default.
 - Economia: cada CT recebe $50 por TR morto, regra do CS2 desde julho de 2025 (fonte em `regras.json`). CT compra 3 kits antes das granadas.
@@ -32,5 +32,8 @@
 - **29/12/2026, dinheiro parado.** No fim da temporada, 60% do caixa acima de 16 semanas de patrocínio volta aos donos, para todos os clubes. Sem isso o líder acumulava milhões sem uso.
 - **29/12/2026, mundo vivo soma só a diferença do dia** sobre o atributo da carreira, e nunca com série aberta. Assim a evolução e as transferências continuam valendo.
 - **29/12/2026, veto de mapas adiado** até haver pelo menos 3 mapas jogáveis.
-- **29/12/2026, planta original mantida.** O pedido de copiar a Mirage do CS2 não foi atendido: o desenho é da Valve e o site e o repositório são públicos. O Poço dos Ventos segue com planta própria.
+- **29/12/2026, Mirage do CS2 só por pacote particular.** O dono do projeto quer a Mirage real para uso próprio. Os arquivos da Valve ficam em `pacote-cs2/` e `pacote-cs2.zip`, fora do git e do site; o jogo importa o zip em Ajustes e guarda no aparelho. Substitui a decisão anterior de não fazer a Mirage.
+- **29/12/2026, origem dos dados da Mirage.** CS2 não está instalado nesta máquina; malha, radar, nomes e geometria vieram da versão 2000955 de `pnxenopoulos/awpy-data`, com sha256 conferido. Passo a passo em `scripts/mapas/LEIAME.md`.
+- **29/12/2026, um andar só.** A grade do motor é de 1 m e não tem andares sobrepostos: o túnel do Rato por baixo da Varanda ficou de fora. Alturas valem para a visão (calculada na geometria real) e para descidas sem volta, como sair do apartamento para o B.
+- **29/12/2026, posições da Mirage marcadas à mão** sobre o radar (`scripts/mapas/taticas/de_mirage.mjs`). Os nascimentos são aproximados dentro da área verde do radar, porque os pontos exatos não estavam nos dados.
 - **29/12/2026, segunda smoke no ataque ao A descartada.** Com ela e uma flash, a defesa caía para cerca de 40% dos rounds.
