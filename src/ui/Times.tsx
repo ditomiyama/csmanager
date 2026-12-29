@@ -5,8 +5,8 @@ import type { TimePartida } from '../motor/partida';
 import type { Atributos, Funcao } from '../motor/tipos';
 import { Escudo } from './Escudo';
 
-const FUNCAO: Record<Funcao, string> = { entry: 'Entry', awp: 'AWP', lurker: 'Lurker', suporte: 'Suporte', igl: 'IGL', ancora: 'Âncora' };
-const ATRIB: [keyof Atributos, string][] = [['mira', 'Mira'], ['reflexo', 'Reflexo'], ['entrada', 'Entrada'], ['awp', 'AWP'], ['utilitario', 'Utilitário'], ['clutch', 'Clutch'], ['posicionamento', 'Posição'], ['disciplina', 'Disciplina'], ['comunicacao', 'Comunicação'], ['lideranca', 'Liderança'], ['consistencia', 'Consistência']];
+export const FUNCAO: Record<Funcao, string> = { entry: 'Entry', awp: 'AWP', lurker: 'Lurker', suporte: 'Suporte', igl: 'IGL', ancora: 'Âncora' };
+export const ATRIB: [keyof Atributos, string][] = [['mira', 'Mira'], ['reflexo', 'Reflexo'], ['entrada', 'Entrada'], ['awp', 'AWP'], ['utilitario', 'Utilitário'], ['clutch', 'Clutch'], ['posicionamento', 'Posição'], ['disciplina', 'Disciplina'], ['comunicacao', 'Comunicação'], ['lideranca', 'Liderança'], ['consistencia', 'Consistência']];
 const geral = (j: JogadorAtual) => Math.round((j.atrib.mira * 2 + j.atrib.reflexo + (j.funcao === 'awp' ? j.atrib.awp : j.atrib.entrada) + j.atrib.posicionamento + j.atrib.utilitario) / 6);
 const dataBr = (d: string) => d.split('-').reverse().join('/');
 

@@ -26,3 +26,9 @@
 - **29/12/2026, conflito entre fontes.** Vale o elenco e a pontuação de data mais nova entre a Valve e a HLTV. Elenco incompleto na Valve não substitui um completo.
 - **29/12/2026, rating recente de outro site.** É levado para a escala da HLTV por média e desvio dos jogadores que têm os dois números, e só depois entra com peso 70%.
 - **29/12/2026, times brasileiros extras.** Imperial, DENDELE, paiN, Fluxo, BESTIA (elenco brasileiro) e Galorys, com elenco da Valve.
+- **29/12/2026, jogos dos outros times por conta rápida.** Chance de round = 50% + 0,86% por ponto de diferença de força, medida em 150 partidas do motor. As do jogador usam sempre o motor, ao vivo ou com o auxiliar.
+- **29/12/2026, idade, salário, contrato e multa são estimados.** Não existem na base de dados; a tela avisa.
+- **29/12/2026, nomes de torneios e divisões são inventados** (Liga Farol, Liga Maré, Liga Cais, Copa Sextante, Copa Almirante, Mundial de Outono e de Verão).
+- **29/12/2026, dinheiro parado.** No fim da temporada, 60% do caixa acima de 16 semanas de patrocínio volta aos donos, para todos os clubes. Sem isso o líder acumulava milhões sem uso.
+- **29/12/2026, mundo vivo soma só a diferença do dia** sobre o atributo da carreira, e nunca com série aberta. Assim a evolução e as transferências continuam valendo.
+- **29/12/2026, veto de mapas adiado** até haver pelo menos 3 mapas jogáveis.

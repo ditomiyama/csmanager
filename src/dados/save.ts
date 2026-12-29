@@ -1,4 +1,5 @@
 import { openDB } from 'idb';
+import type { Carreira } from '../carreira/tipos';
 import type { EstadoPartida } from '../motor/partida';
 
 /** Formato do save. Ao mudar a estrutura, aumente a versão e acrescente uma migração. */
@@ -33,3 +34,35 @@ export async function lerPrefs(): Promise<Preferencias> {
 }
 export async function guardarDados(d: unknown): Promise<void> { await (await banco()).put('dados', d, 'atual'); }
 export async function lerDados(): Promise<unknown> { return (await banco()).get('dados', 'atual'); }
+
+// ---------- carreira: 3 espaços ----------
+export const VERSAO_CARREIRA = 1;
+export const ESPACOS = [1, 2, 3] as const;
+export type Espaco = (typeof ESPACOS)[number];
+const migracoesCarreira: Record<number, Migracao> = {};
+const pareceCarreira = (d: unknown): d is Carreira => {
+  const c = d as Carreira | null;
+  return !!c && typeof c === 'object' && typeof c.semente === 'number' && typeof c.temporada === 'number' && typeof c.semana === 'number' && !!c.clubes?.[c.meu] && !!c.pessoas
+    && Array.isArray(c.eventos) && Array.isArray(c.noticias) && !!c.diretoria && !!c.estrutura
+    && Object.values(c.clubes).every((k) => Array.isArray(k.elenco) && k.elenco.every((id) => !!c.pessoas[id]?.atrib));
+};
+export function abrirCarreira(g: Guardado): Carreira | null {
+  let { versao, dados } = g;
+  if (typeof versao !== 'number' || versao > VERSAO_CARREIRA) return null;
+  while (versao < VERSAO_CARREIRA) { const m = migracoesCarreira[versao]; if (!m) return null; dados = m(dados); versao++; }
+  return pareceCarreira(dados) ? dados : null;
+}
+export async function guardarCarreira(e: Espaco, c: Carreira | null): Promise<void> {
+  const db = await banco();
+  if (c) await db.put('dados', { versao: VERSAO_CARREIRA, dados: c } satisfies Guardado, `carreira-${e}`);
+  else await db.delete('dados', `carreira-${e}`);
+}
+/** 'ruim' = há um save, mas não abre; a tela avisa em vez de mostrar o espaço como vazio. */
+export async function lerCarreira(e: Espaco): Promise<Carreira | 'ruim' | null> {
+  const g = (await (await banco()).get('dados', `carreira-${e}`)) as Guardado | undefined;
+  return g ? (abrirCarreira(g) ?? 'ruim') : null;
+}
+export const exportarCarreira = (c: Carreira) => JSON.stringify({ jogo: 'csmanager', versao: VERSAO_CARREIRA, dados: c });
+export function importarCarreira(texto: string): Carreira | null {
+  try { const g = JSON.parse(texto) as Guardado & { jogo?: string }; return g?.jogo === 'csmanager' ? abrirCarreira(g) : null; } catch { return null; }
+}

@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import { registerSW } from 'virtual:pwa-register';
-import { lerPartida } from '../dados/save';
+import { lerPartida, type Espaco } from '../dados/save';
 import type { EstadoPartida } from '../motor/partida';
 import { atualizacao } from './atualizacao';
 import { Jogo, criarPartida } from './Jogo';
 import { Times } from './Times';
+import { Carreira } from './Carreira';
+import { Espacos } from './Espacos';
+import { NovaCarreira } from './NovaCarreira';
+import './carreira.css';
+import type { Carreira as EstadoCarreira } from '../carreira/tipos';
 import { carregarAtual } from '../dados/carregar';
 import type { Atual } from '../dados/formato';
 
@@ -27,6 +32,8 @@ export function App() {
 
   const [partida, setPartida] = useState<EstadoPartida | null>(null);
   const [salva, setSalva] = useState<EstadoPartida | null>(null);
+  const [carreira, setCarreira] = useState<{ e: Espaco; c: EstadoCarreira; jogar: boolean } | null>(null);
+  const [nova, setNova] = useState<Espaco | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
   const [dados, setDados] = useState<Atual | null>(null);
   const [semDados, setSemDados] = useState(false);
@@ -54,6 +61,8 @@ export function App() {
   }, []);
 
   if (partida) return <Jogo inicial={partida} sair={() => { setEscolhendo(false); setPartida(null); }} />;
+  if (carreira) return <Carreira inicial={carreira.c} espaco={carreira.e} dados={dados} jogarJa={carreira.jogar} sair={() => { setCarreira(null); scrollTo(0, 0); }} />;
+  if (nova && dados) return <NovaCarreira dados={dados} voltar={() => setNova(null)} comecar={(c, jogar) => { setCarreira({ e: nova, c, jogar }); setNova(null); scrollTo(0, 0); }} />;
   if (escolhendo && dados) return <Times dados={dados} apaga={salva !== null} voltar={() => setEscolhendo(false)} jogar={(meu, rival) => setPartida(criarPartida(meu, rival))} />;
   return (
     <main class="inicio">
@@ -73,12 +82,14 @@ export function App() {
         <h1>CS Manager</h1>
         <p class="lema">Você não atira. Você decide o round.</p>
       </header>
+      <Espacos podeCriar={dados !== null} abrir={(e, c) => setCarreira({ e, c, jogar: false })} criar={(e) => { setNova(e); scrollTo(0, 0); }} />
       <section class="estado">
-        {salva && <button class="principal" onClick={() => setPartida(salva)}>Continuar: {salva.placar[0]} a {salva.placar[1]}, round {salva.round}</button>}
-        <button class={salva ? 'largo' : 'principal'} disabled={!dados} onClick={() => setEscolhendo(true)}>{salva ? 'Nova partida' : 'Escolher time e jogar'}</button>
+        <h2>Partida avulsa</h2>
+        {salva && <button class="largo" onClick={() => setPartida(salva)}>Continuar: {salva.placar[0]} a {salva.placar[1]}, round {salva.round}</button>}
+        <button class="largo" disabled={!dados} onClick={() => setEscolhendo(true)}>{salva ? 'Nova partida' : 'Escolher time e jogar'}</button>
         {dados && <p class="data">Dados de {dados.data.split('-').reverse().join('/')}</p>}
         {semDados && <p>Não foi possível baixar os times. Conecte à internet na primeira vez.</p>}
-        <p>Em construção: por enquanto há partidas avulsas no mapa Poço dos Ventos. A carreira ainda não existe.</p>
+        <p>Em construção: só o mapa Poço dos Ventos está pronto, então toda série é jogada nele e ainda não há veto de mapas.</p>
         {instalar && !jaInstalado() && (
           <button class="largo" onClick={() => instalar.prompt().then(() => setInstalar(null))}>
             Instalar no aparelho

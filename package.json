@@ -9,11 +9,11 @@
     "preview": "vite preview",
     "tipos": "tsc --noEmit",
     "test": "node scripts/testar.mjs",
-    "e2e": "playwright test",
+    "e2e": "node scripts/rodar.mjs scripts/carreiras-de-teste.ts && playwright test",
     "icones": "node scripts/gerar-icones.mjs",
     "cenario": "node scripts/cenario/assar.mjs",
     "medir": "node scripts/rodar.mjs scripts/medir.ts",
-    "e2e:publicado": "playwright test -c playwright.publicado.config.ts",
+    "e2e:publicado": "node scripts/rodar.mjs scripts/carreiras-de-teste.ts && playwright test -c playwright.publicado.config.ts",
     "dados": "node scripts/rodar.mjs scripts/dados/valve.ts && node scripts/rodar.mjs scripts/dados/montar.ts",
     "validar-dados": "node scripts/rodar.mjs scripts/dados/montar.ts --conferir",
     "calibrar": "node scripts/rodar.mjs scripts/calibrar.ts"

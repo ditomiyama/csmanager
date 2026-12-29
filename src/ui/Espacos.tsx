@@ -1,0 +1,42 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { posicaoDe } from '../carreira/mundo';
+import type { Carreira } from '../carreira/tipos';
+import { ESPACOS, guardarCarreira, importarCarreira, lerCarreira, type Espaco } from '../dados/save';
+import { Escudo } from './Escudo';
+
+/** Os três espaços de carreira na tela inicial. */
+export function Espacos({ podeCriar, abrir, criar }: { podeCriar: boolean; abrir(e: Espaco, c: Carreira): void; criar(e: Espaco): void }) {
+  const [lista, setLista] = useState<(Carreira | 'ruim' | null)[] | null>(null);
+  const [apagar, setApagar] = useState<Espaco | null>(null);
+  const [aviso, setAviso] = useState('');
+  const arq = useRef<HTMLInputElement>(null);
+  const ler = () => Promise.all(ESPACOS.map(lerCarreira)).then(setLista, () => setAviso('Não foi possível ler as carreiras deste aparelho.'));
+  useEffect(() => { void ler(); }, []);
+  if (!lista) return aviso ? <p role="alert">{aviso}</p> : null;
+  const vago = ESPACOS.find((_, i) => lista[i] === null);
+  const importar = async (f: File | undefined) => {
+    if (!f) return;
+    const c = importarCarreira(await f.text());
+    if (!c) return setAviso('Esse arquivo não é uma carreira do CS Manager, ou veio de uma versão mais nova.');
+    if (!vago) return setAviso('Os três espaços estão ocupados. Apague um antes.');
+    await guardarCarreira(vago, c); setAviso(`Carreira importada no espaço ${vago}.`); await ler();
+  };
+  return (
+    <section class="espacos">
+      <h2>Carreira</h2>
+      <ul>{ESPACOS.map((e, i) => {
+        const c = lista[i]!;
+        if (c === null) return null;
+        const k = c === 'ruim' ? null : c.clubes[c.meu]!;
+        return <li key={e}>
+          {k && c !== 'ruim' ? <button class="abrir" onClick={() => abrir(e, c)}><Escudo id={k.id} nome={k.nome} cores={k.cores} t={44} /><span class="quem"><b>{k.nome}</b><small>Temporada {c.temporada}, semana {c.semana}, {posicaoDe(c, c.meu)}º</small></span></button> : <p>O espaço {e} tem uma carreira que esta versão não consegue abrir.</p>}
+          <button class="leve" onClick={() => { if (apagar === e) void guardarCarreira(e, null).then(ler); setApagar(apagar === e ? null : e); }}>{apagar === e ? 'Apagar mesmo' : 'Apagar'}</button>
+        </li>;
+      })}</ul>
+      {vago && <button class="principal" disabled={!podeCriar} onClick={() => criar(vago)}>Nova carreira</button>}
+      <button class="leve" onClick={() => arq.current!.click()}>Importar carreira de arquivo</button>
+      <input ref={arq} type="file" accept="application/json,.json" hidden aria-label="Arquivo de carreira" onChange={(e) => { void importar(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
+      {aviso && <p role="status">{aviso}</p>}
+    </section>
+  );
+}

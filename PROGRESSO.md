@@ -51,7 +51,21 @@ Limites dos dados atuais:
 - Última medição rápida (310 partidas): 5 de 10 metas ok. Fora: CT em partidas 46,3%; times iguais 40% (só 60 partidas); armado contra eco 96,3%; stackA 58,7%; ordem do rating dos 80 com dado real 0,63.
 - A calibragem completa ainda não foi rodada e `CALIBRAGEM.md` não existe.
 
-## Fases 6 a 8: não iniciadas
+## Fase 6, carreira: jogável, com pendências
+
+- Assumir um dos 38 clubes ou fundar o próprio, mundo vivo ou congelado, 26 semanas, três divisões, suíço com mata-mata, dois mundiais por temporada, final MD5.
+- Ranking próprio, mercado (compra, empréstimo, contraproposta, renovação, rescisão, propostas recebidas, rivais contratando), treino, cansaço, moral, entrosamento, evolução, base, finanças, estrutura, diretoria, demissão e convites, notícias, estatísticas, recordes e troféus.
+- Três espaços, gravação a cada round, exportar e importar arquivo.
+- Teste simula 3 temporadas em quatro pontos de partida: sem erro e com no máximo 10% dos clubes no vermelho (`testes/carreira`).
+- Os testes de tela importam carreiras geradas por `scripts/carreiras-de-teste.ts`.
+
+Pendências da Fase 6:
+- Veto de mapas e treino por mapa: só existe um mapa jogável. Não há botão para isso na tela.
+- Emprestar um jogador seu a outro clube.
+- As partidas dos outros times usam conta rápida (medida em 150 partidas do motor), não o motor completo.
+- Economia e dificuldade foram ajustadas por simulação; falta gente jogando várias temporadas.
+
+## Fases 7 e 8: não iniciadas
 
 Para a Fase 5: medir o rating médio por função em muitas partidas.
 
