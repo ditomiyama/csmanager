@@ -8,9 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "tipos": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "node scripts/testar.mjs",
     "e2e": "playwright test",
-    "icones": "node scripts/gerar-icones.mjs"
+    "icones": "node scripts/gerar-icones.mjs",
+    "medir": "node scripts/rodar.mjs scripts/medir.ts"
   },
   "dependencies": {
     "idb": "^8.0.4",

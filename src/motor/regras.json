@@ -1,0 +1,41 @@
+{
+  "conferidoEm": "2026-12-29",
+  "fontes": {
+    "precosERecompensas": ["https://www.cs2weaponcompare.com/economy", "https://strikeistan.com/blog/cs2-weapon-prices/"],
+    "economia": ["https://www.steamanalyst.com/guides/cs2-economy", "https://zap-hosting.com/en/guides/docs/cs2-configuration"],
+    "c4": ["https://csdb.gg/guides/how-to-defuse-cs2/"]
+  },
+  "naoConfirmado": [
+    "dano, penetracao, rpm, pente, recarga e velocidade das armas",
+    "duracao de smoke, molotov e incendiaria",
+    "tempo de plante",
+    "economia.plantouEPerdeu: fontes divergem entre 600 e 800"
+  ],
+  "partida": { "roundsPorLado": 12, "vitoria": 13, "prorrogacaoPorLado": 3, "dinheiroProrrogacao": 12500 },
+  "tempo": { "round": 115, "c4": 40, "plante": 3.2, "desarme": 10, "desarmeKit": 5 },
+  "economia": {
+    "inicial": 800, "maximo": 16000,
+    "vitoriaEliminacao": 3250, "vitoriaBomba": 3500, "vitoriaTempo": 3250, "vitoriaDesarme": 3500,
+    "derrotaBase": 1400, "derrotaPasso": 500, "derrotaMaximo": 3400, "derrotasIniciais": 1,
+    "plantouEPerdeu": 600, "bonusPlante": 300, "bonusDesarme": 300
+  },
+  "equipamento": { "colete": 650, "coleteCapacete": 1000, "kit": 400, "flash": 200, "smoke": 300, "he": 300, "molotov": 400, "incendiaria": 500 },
+  "utilitario": { "smokeSeg": 18, "molotovSeg": 7, "incendiariaSeg": 5.5, "fogoDanoSeg": 40, "heDano": 98, "heRaio": 9, "buracoSeg": 2 },
+  "armas": {
+    "glock": { "nome": "Glock", "tipo": "pistola", "lado": "TR", "preco": 200, "recompensa": 300, "dano": 30, "pen": 0.47, "rpm": 400, "pente": 20, "recarga": 2.2, "vel": 6.1, "prec": 0.78, "alcance": 24, "mov": 0.55 },
+    "usp": { "nome": "USP-S", "tipo": "pistola", "lado": "CT", "preco": 200, "recompensa": 300, "dano": 35, "pen": 0.505, "rpm": 350, "pente": 12, "recarga": 2.2, "vel": 6.1, "prec": 0.86, "alcance": 30, "mov": 0.4 },
+    "p250": { "nome": "P250", "tipo": "pistola", "lado": "", "preco": 300, "recompensa": 300, "dano": 38, "pen": 0.64, "rpm": 400, "pente": 13, "recarga": 2.2, "vel": 6.1, "prec": 0.8, "alcance": 24, "mov": 0.45 },
+    "fiveseven": { "nome": "Five-SeveN", "tipo": "pistola", "lado": "CT", "preco": 500, "recompensa": 300, "dano": 32, "pen": 0.91, "rpm": 400, "pente": 20, "recarga": 2.2, "vel": 6.1, "prec": 0.8, "alcance": 26, "mov": 0.5 },
+    "tec9": { "nome": "Tec-9", "tipo": "pistola", "lado": "TR", "preco": 500, "recompensa": 300, "dano": 33, "pen": 0.9, "rpm": 460, "pente": 18, "recarga": 2.5, "vel": 6.1, "prec": 0.74, "alcance": 20, "mov": 0.6 },
+    "deagle": { "nome": "Desert Eagle", "tipo": "pistola", "lado": "", "preco": 700, "recompensa": 300, "dano": 53, "pen": 0.932, "rpm": 210, "pente": 7, "recarga": 2.2, "vel": 5.8, "prec": 0.8, "alcance": 38, "mov": 0.2 },
+    "mac10": { "nome": "MAC-10", "tipo": "smg", "lado": "TR", "preco": 1050, "recompensa": 600, "dano": 29, "pen": 0.575, "rpm": 800, "pente": 30, "recarga": 2.6, "vel": 6.1, "prec": 0.7, "alcance": 18, "mov": 0.75 },
+    "mp9": { "nome": "MP9", "tipo": "smg", "lado": "CT", "preco": 1250, "recompensa": 600, "dano": 26, "pen": 0.6, "rpm": 857, "pente": 30, "recarga": 2.1, "vel": 6.1, "prec": 0.72, "alcance": 20, "mov": 0.75 },
+    "galil": { "nome": "Galil", "tipo": "rifle", "lado": "TR", "preco": 1800, "recompensa": 300, "dano": 30, "pen": 0.775, "rpm": 666, "pente": 35, "recarga": 3, "vel": 5.5, "prec": 0.8, "alcance": 42, "mov": 0.22 },
+    "famas": { "nome": "FAMAS", "tipo": "rifle", "lado": "CT", "preco": 1950, "recompensa": 300, "dano": 30, "pen": 0.7, "rpm": 666, "pente": 25, "recarga": 3.3, "vel": 5.6, "prec": 0.81, "alcance": 42, "mov": 0.22 },
+    "ak47": { "nome": "AK-47", "tipo": "rifle", "lado": "TR", "preco": 2700, "recompensa": 300, "dano": 36, "pen": 0.775, "rpm": 600, "pente": 30, "recarga": 2.5, "vel": 5.5, "prec": 0.88, "alcance": 52, "mov": 0.2 },
+    "m4a4": { "nome": "M4A4", "tipo": "rifle", "lado": "CT", "preco": 2900, "recompensa": 300, "dano": 33, "pen": 0.7, "rpm": 666, "pente": 30, "recarga": 3.1, "vel": 5.7, "prec": 0.89, "alcance": 50, "mov": 0.2 },
+    "m4a1s": { "nome": "M4A1-S", "tipo": "rifle", "lado": "CT", "preco": 2900, "recompensa": 300, "dano": 38, "pen": 0.7, "rpm": 600, "pente": 20, "recarga": 3.1, "vel": 5.7, "prec": 0.92, "alcance": 54, "mov": 0.2 },
+    "ssg08": { "nome": "SSG 08", "tipo": "sniper", "lado": "", "preco": 1700, "recompensa": 300, "dano": 88, "pen": 0.85, "rpm": 48, "pente": 10, "recarga": 3.7, "vel": 5.8, "prec": 0.95, "alcance": 90, "mov": 0.15 },
+    "awp": { "nome": "AWP", "tipo": "sniper", "lado": "", "preco": 4750, "recompensa": 100, "dano": 115, "pen": 0.975, "rpm": 41, "pente": 5, "recarga": 3.7, "vel": 5.1, "prec": 1.05, "alcance": 120, "mov": 0.04 }
+  }
+}
