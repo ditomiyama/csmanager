@@ -34,7 +34,7 @@ Falta da seção 3 e 4 do prompt:
 ## Fases 4 a 8: não iniciadas
 
 Os dois times atuais são inventados. Nenhum dado real foi usado ainda.
-Para a Fase 5: AWPers terminam com rating baixo demais.
+Para a Fase 5: medir o rating médio por função em muitas partidas (em jogos isolados varia demais para concluir algo).
 
 ## Observações
 
