@@ -734,6 +734,8 @@ export class Round {
     for (const b of time) {
       if (b.acao) continue;
       const p = g.papeis[b.i - 5]!;
+      // Avançou, pegou informação ou um duelo, e volta antes de ser cercado.
+      if (p.volta && b.alvo < 0 && (this.t > seg(24) || (this.t > seg(9) && (this.mortes.length > 0 || this.lembranca(b, 2))))) { p.pos = p.volta; p.volta = undefined; }
       const r = this.girou;
       const vai = r && this.t >= r.t && p.zona !== r.para && (!p.ancora || ameaca[r.para] >= 4);
       if (vai) {

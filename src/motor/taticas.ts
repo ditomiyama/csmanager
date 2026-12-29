@@ -8,7 +8,7 @@ export interface GuiaTR {
   bomb: Bomb; papeis: PapelTR[]; execSeg: number; junto: boolean; correr: boolean;
   usaUtil: boolean; fake: Bomb | null; portador: number;
 }
-export interface PapelCT { pos: PosDefesa; zona: Bomb | 'meio'; ancora: boolean }
+export interface PapelCT { pos: PosDefesa; zona: Bomb | 'meio'; ancora: boolean; /** Para onde volta depois de avançar. */ volta?: PosDefesa }
 export interface GuiaCT { papeis: PapelCT[]; recuado: boolean; sensivel: number }
 
 const outro = (b: Bomb): Bomb => (b === 'A' ? 'B' : 'A');
@@ -33,13 +33,13 @@ export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>,
     let espera = a.espera[k % a.espera.length]!, caminho: Ponto[] = [];
     const peloMeio =
       ((t === 'splitA' || t === 'splitB') && k >= 3) || (t === 'meio' && k !== 4) || (t === 'default' && k >= 3) || (t === 'pick' && (k === 0 || k === 4));
-    if (peloMeio) { espera = at.meio.espera[k]!; caminho = [via]; }
+    let entrada = a.entrada[k % a.entrada.length]!;
+    if (peloMeio) { espera = at.meio.espera[k]!; caminho = [via]; const e = bomb === 'A' ? at.meio.entraA : at.meio.entraB; if (e) entrada = e[k % e.length]!; }
     else if (t === 'default' && k === 2) espera = o.espera[0]!;
-    else if (t === 'pick' && k === 2) espera = o.espera[0]!;
     if (fake && k >= 3) espera = o.espera[k - 3]!;
     // Rush passa pela rota do bomb, não pelo caminho mais curto.
     if (rush) caminho = [espera];
-    papeis[i] = { espera, via: caminho, entrada: a.entrada[k % a.entrada.length]!, pos: a.pos[k % a.pos.length]!, atraso: k * 0.35 };
+    papeis[i] = { espera, via: caminho, entrada, pos: a.pos[k % a.pos.length]!, atraso: k * 0.35 };
   });
   // Quem leva a C4: o suporte, nunca o primeiro a entrar.
   const portador = ordem[1]!;
@@ -74,8 +74,9 @@ export function montarCT(mapa: Mapa, time: Combatente[], plano: Plano<TaticaCT>,
   ordem.forEach((i, k) => {
     const zona = zonas[t][k]!;
     let pos = livres[zona][conta[zona]++ % livres[zona].length]!;
-    if (t === 'avanco' && k >= 2 && avancos < d.avanco.length) pos = d.avanco[avancos++]!;
-    papeis[i] = { pos, zona, ancora: zona !== 'meio' && conta[zona] === 1 };
+    let volta: PosDefesa | undefined;
+    if (t === 'avanco' && k >= 2 && avancos < d.avanco.length) { volta = pos; pos = d.avanco[avancos++]!; }
+    papeis[i] = { pos, zona, ancora: zona !== 'meio' && conta[zona] === 1, volta };
   });
   return { papeis, recuado: t === 'retake', sensivel: 2 };
 }

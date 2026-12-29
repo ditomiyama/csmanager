@@ -16,7 +16,7 @@ export interface MapaJson {
   spawns: { TR: Ponto[]; CT: Ponto[] };
   bombs: Record<Bomb, { plante: Ret; centro: Ponto }>;
   defesa: { A: PosDefesa[]; B: PosDefesa[]; meio: PosDefesa[]; avanco: PosDefesa[] };
-  ataque: { A: AtaqueBomb; B: AtaqueBomb; meio: { espera: Ponto[]; smokes: Ponto[]; paraA: Ponto; paraB: Ponto } };
+  ataque: { A: AtaqueBomb; B: AtaqueBomb; meio: { espera: Ponto[]; smokes: Ponto[]; paraA: Ponto; paraB: Ponto; /** Onde quem vem pelo meio entra em cada bomb. */ entraA?: Ponto[]; entraB?: Ponto[] } };
 }
 
 export const LIVRE = 0, PAREDE = 1, BAIXA = 2;
