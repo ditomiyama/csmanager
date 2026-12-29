@@ -14,7 +14,8 @@
     "medir": "node scripts/rodar.mjs scripts/medir.ts",
     "e2e:publicado": "playwright test -c playwright.publicado.config.ts",
     "dados": "node scripts/rodar.mjs scripts/dados/valve.ts && node scripts/rodar.mjs scripts/dados/montar.ts",
-    "validar-dados": "node scripts/rodar.mjs scripts/dados/montar.ts --conferir"
+    "validar-dados": "node scripts/rodar.mjs scripts/dados/montar.ts --conferir",
+    "calibrar": "node scripts/rodar.mjs scripts/calibrar.ts"
   },
   "dependencies": {
     "idb": "^8.0.4",
