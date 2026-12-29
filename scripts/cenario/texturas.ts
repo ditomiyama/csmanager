@@ -38,12 +38,14 @@ export function texturaChao(j: MapaJson, borda: number, P: number, r: Rnd): T.Te
   const rua = new Path2D(); for (const a of j.areas) tracar(rua, a);
   g.lineJoin = 'round'; g.strokeStyle = 'rgba(90,70,44,.55)'; g.lineWidth = 1.6; g.stroke(rua);
   g.save(); g.clip(rua);
-  g.fillStyle = '#68645d'; g.fillRect(0, 0, j.largura, j.altura);
+  // Ruas de pedra irregular, claras o bastante para enxergar quem passa.
+  g.fillStyle = '#7d705c'; g.fillRect(0, 0, j.largura, j.altura);
+  for (let y = 0; y < j.altura; y += 0.62) for (let x = -r() * 0.8; x < j.largura; ) { const l = 0.6 + r() * 0.6, v = r() * 26 - 13; g.fillStyle = `rgb(${[158, 142, 116].map((q) => Math.round(q + v)).join(',')})`; g.beginPath(); g.roundRect(x + 0.04, y + 0.04, l - 0.07, 0.55, 0.13); g.fill(); x += l; }
   for (const a of j.areas) {
     const ct = contorno(a), xs = ct.map((p) => p[0]), ys = ct.map((p) => p[1]), x = Math.floor(Math.min(...xs)), y = Math.floor(Math.min(...ys)), l = Math.max(...xs) - x, h = Math.max(...ys) - y, t = pisos[a.nome];
     g.save(); g.beginPath(); tracar(g, a); g.clip();
-    if (t === 'madeira') { g.fillStyle = '#77604a'; g.fillRect(x, y, l, h); for (let b = 0; b < h; b += 0.32) { for (let u = x - r() * 2; u < x + l; u += 2 + r()) { g.fillStyle = `rgba(${r() < 0.5 ? '30,15,5' : '230,180,120'},${r() * 0.18})`; g.fillRect(u, y + b, 2.6, 0.3); g.fillStyle = 'rgba(25,12,4,.5)'; g.fillRect(u, y + b, 0.05, 0.32); } g.fillStyle = 'rgba(25,12,4,.45)'; g.fillRect(x, y + b + 0.28, l, 0.05); } }
-    else if (t === 'ladrilho' || t === 'pedra') { const s = t === 'ladrilho' ? 0.8 : 1.5; for (let b = 0; b < h; b += s) for (let u = 0; u < l; u += s) { const v = r() * 18, base = t === 'ladrilho' ? ((Math.round(b / s) + Math.round(u / s)) % 2 ? [128, 114, 98] : [106, 96, 84]) : [116, 110, 100]; g.fillStyle = `rgb(${base.map((q) => q + v - 9).join(',')})`; g.fillRect(x + u, y + b, s, s); g.strokeStyle = 'rgba(40,30,20,.4)'; g.lineWidth = 0.06; g.strokeRect(x + u, y + b, s, s); } }
+    if (t === 'madeira') { g.fillStyle = '#9a7650'; g.fillRect(x, y, l, h); for (let b = 0; b < h; b += 0.32) { for (let u = x - r() * 2; u < x + l; u += 2 + r()) { g.fillStyle = `rgba(${r() < 0.5 ? '30,15,5' : '230,180,120'},${r() * 0.18})`; g.fillRect(u, y + b, 2.6, 0.3); g.fillStyle = 'rgba(25,12,4,.5)'; g.fillRect(u, y + b, 0.05, 0.32); } g.fillStyle = 'rgba(25,12,4,.45)'; g.fillRect(x, y + b + 0.28, l, 0.05); } }
+    else if (t === 'ladrilho' || t === 'pedra') { const s = t === 'ladrilho' ? 0.8 : 1.5; for (let b = 0; b < h; b += s) for (let u = 0; u < l; u += s) { const v = r() * 18, base = t === 'ladrilho' ? ((Math.round(b / s) + Math.round(u / s)) % 2 ? [172, 150, 120] : [156, 132, 104]) : [164, 152, 132]; g.fillStyle = `rgb(${base.map((q) => q + v - 9).join(',')})`; g.fillRect(x + u, y + b, s, s); g.strokeStyle = 'rgba(40,30,20,.4)'; g.lineWidth = 0.06; g.strokeRect(x + u, y + b, s, s); } }
     g.restore();
   }
   // Manchas, rachaduras e areia trazida pelo vento nas beiradas.

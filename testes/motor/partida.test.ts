@@ -57,19 +57,20 @@ describe('regras', () => {
   test('bônus de derrota cresce e tem teto; dinheiro volta a 800 na troca de lado', () => {
     let p = nova();
     const ganhos: number[] = [];
-    for (let i = 0; i < 5; i++) { const a = p.dinheiro[0][0]!; p = forcar(p, false); ganhos.push(p.dinheiro[0][0]! - a); }
+    for (let i = 0; i < 5; i++) { const a = comprar(p, 0, { compra: 'eco' }).dinheiro[0]!; p = forcar(p, false); ganhos.push(p.dinheiro[0][0]! - a); }
     expect(ganhos).toEqual([1900, 2400, 2900, 3400, 3400]);
+    p.dinheiro[0].fill(15500); p.mochilas[0].forEach((m) => { m.arma = 'ak47'; });
     expect(forcar(p, false).dinheiro[0][0]).toBe(16000); // teto
     expect(placar(new Array(12).fill(false)).dinheiro[0]).toEqual(new Array(5).fill(800));
   });
 });
 describe('compra', () => {
-  test('nunca gasta mais do que tem, e eco não gasta nada', () => {
+  test('nunca gasta mais do que tem, e eco guarda o dinheiro do round seguinte', () => {
     for (const d of [800, 2000, 3700, 5000, 9000, 16000]) for (const compra of ['eco', 'half', 'force', 'full', 'duplaAwp'] as const) {
       const p = nova(); p.dinheiro[0] = [d, d, d, d, d];
       const c = comprar(p, 0, { compra });
       expect(Math.min(...c.dinheiro)).toBeGreaterThanOrEqual(0);
-      if (compra === 'eco') expect(c.gasto).toBe(0);
+      if (compra === 'eco') { expect(Math.min(...c.dinheiro)).toBeGreaterThanOrEqual(Math.min(d, 1800)); expect(c.gasto).toBeLessThanOrEqual(5 * 950); expect(c.mochilas.every((m) => ['glock', 'usp', 'p250'].includes(m.arma) && !m.granadas.length)).toBe(true); }
       if (compra === 'half' && d >= 2000) expect(Math.min(...c.dinheiro)).toBeGreaterThanOrEqual(2000);
       for (const m of c.mochilas) expect(m.granadas.length).toBeLessThanOrEqual(4);
     }
@@ -79,7 +80,7 @@ describe('compra', () => {
     const c = comprar(p, 0, { compra: 'eco', armas: [null, 'ak47', null, null, null] });
     expect(c.mochilas[1]!.arma).toBe('ak47');
     expect(c.drops).toEqual([{ de: 0, para: 1, arma: 'ak47' }]);
-    expect(c.dinheiro).toEqual([9300, 500, 500, 500, 500]);
+    expect(c.dinheiro).toEqual([12000 - 2700 - 300 - 650, 500, 500, 500, 500]);
   });
 });
 test('o adversário lê quem ataca sempre o mesmo bomb e reforça a defesa', () => {

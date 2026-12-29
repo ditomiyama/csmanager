@@ -54,6 +54,33 @@ function fumaca(): HTMLCanvasElement {
   return tufo;
 }
 
+/** Centro e tamanho de cada área, das maiores para as menores. */
+const centros = new WeakMap<MapaJson, { nome: string; p: Ponto; t: number; l: number }[]>();
+function areasDoMapa(j: MapaJson) {
+  let l = centros.get(j);
+  if (!l) centros.set(j, l = j.areas.map((a) => {
+    const c = contorno(a); let s = 0, x = 0, y = 0;
+    c.forEach(([x1, y1], i) => { const [x2, y2] = c[(i + 1) % c.length]!, k = x1 * y2 - x2 * y1; s += k; x += (x1 + x2) * k; y += (y1 + y2) * k; });
+    const p: Ponto = [x / (3 * s), y / (3 * s)];
+    // O centro da praça é a torre: o nome desce para o chão.
+    for (const b of j.blocos ?? []) { const xs = b.map((q) => q[0]), ys = b.map((q) => q[1]); if (p[0] > Math.min(...xs) && p[0] < Math.max(...xs) && p[1] > Math.min(...ys) && p[1] < Math.max(...ys)) p[1] = Math.max(...ys) + 2.5; }
+    return { nome: a.nome, p, t: Math.abs(s), l: Math.max(...c.map((q) => q[0])) - Math.min(...c.map((q) => q[0])) };
+  }).sort((a, b) => b.t - a.t));
+  return l;
+}
+/** Nomes das áreas em tamanho fixo na tela; só entram os que cabem sem encostar em outro. */
+function nomes(g: CanvasRenderingContext2D, f: Fundo, esc: number): void {
+  const px = 1 / esc, postos: number[][] = Object.values(f.j.bombs).map((b) => { const p = f.pr.ponto(...b.centro); return [p.x - 3, p.y - 3, p.x + 3, p.y + 3]; });
+  g.font = `700 ${14 * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  for (const a of areasDoMapa(f.j)) {
+    const p = f.pr.ponto(...a.p), l = g.measureText(a.nome).width / 2 + 5 * px, h = 11 * px, c = [p.x - l, p.y - h, p.x + l, p.y + h];
+    // Nome maior que a própria área só confunde com o nome dos jogadores.
+    if (l * 2 > a.l * 1.3 || postos.some((q) => c[0]! < q[2]! && c[2]! > q[0]! && c[1]! < q[3]! && c[3]! > q[1]!)) continue;
+    postos.push(c);
+    g.strokeStyle = 'rgba(34,24,12,.62)'; g.lineWidth = 3 * px; g.strokeText(a.nome, p.x, p.y); g.fillStyle = 'rgba(255,244,222,.86)'; g.fillText(a.nome, p.x, p.y);
+  }
+}
+
 /** Desenha um instante, interpolando entre dois ticks. */
 export function desenharQuadro(
   g: CanvasRenderingContext2D, larg: number, alt: number, fundo: Fundo,
@@ -66,6 +93,7 @@ export function desenharQuadro(
   g.translate(larg / 2, alt / 2); g.scale(esc, esc); g.translate(-cam.x, -cam.y);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   if (fundo.pronta) g.drawImage(fundo.img, 0, 0, pr.largura, pr.altura); else planta(g, fundo);
+  nomes(g, fundo, esc);
 
   let visiveis = 0;
   if (v.soMeuTime) q1.b.forEach((b, i) => { if (v.meu.includes(i)) visiveis |= b.ve; });

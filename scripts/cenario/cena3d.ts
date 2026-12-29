@@ -69,6 +69,7 @@ function placa(tex: T.Texture, x: number, y: number, z: number, l: number, p: nu
 // ---------- paleta ----------
 const REBOCO = ['#e6bf9c', '#dcae88', '#ecd6b8', '#d9a47c', '#efdfc6', '#e2b795'], BASE = ['#c9b48f', '#d3bf9c', '#bfa67d'];
 const MADEIRA = ['#8d6a45', '#9c7a52', '#7a5a3a', '#ab8a60'], PANO = ['#a8483c', '#46708c', '#c29a52', '#5a8571', '#a4604a', '#7b5f7e', '#ddd3bd'];
+const TELHADO = '#e0c39b';
 const VERDE = ['#5d7a42', '#4d6b38', '#76894a', '#69814a'];
 
 // ---------- grade: onde se anda, onde há prédio, onde é deserto ----------
@@ -81,7 +82,7 @@ const longe = new Uint8Array(GL * GA).fill(99);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = (y + dy) * GL + x + dx; if (x + dx < 0 || y + dy < 0 || x + dx >= GL || y + dy >= GA || longe[n]! <= longe[i]! + 1) continue; longe[n] = longe[i]! + 1; f.push(n); } } }
 const dentroMapa = (x: number, y: number) => x > 2 && y > 2 && x < j.largura - 2 && y < j.altura - 2;
 const LIMITE = 11, usado = new Uint8Array(GL * GA), reservas = vis.marcos.filter((m) => m.tipo !== 'tunel').map((m) => m.r).filter(Boolean) as Ret[];
-const vago = (x: number, y: number) => x >= -F && y >= -F && x < j.largura + F && y < j.altura + F && !anda[id(x, y)] && !usado[id(x, y)] && (longe[id(x, y)]! <= LIMITE || (dentroMapa(x, y) && longe[id(x, y)]! <= 12)) && !reservas.some((r) => x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]);
+const vago = (x: number, y: number) => x >= -F && y >= -F && x < j.largura + F && y < j.altura + F && longe[id(x, y)]! > 1 && !usado[id(x, y)] && (longe[id(x, y)]! <= LIMITE || (dentroMapa(x, y) && longe[id(x, y)]! <= 12)) && !reservas.some((r) => x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]);
 
 function parede(x0: number, z0: number, x1: number, z1: number, h: number, cor: string, vaos: number, y = 0): void {
   const hor = Math.abs(x1 - x0) > Math.abs(z1 - z0), c = Math.abs(hor ? x1 - x0 : z1 - z0), E = 0.42;
@@ -158,7 +159,7 @@ function comodo(x: number, z: number, l: number, p: number): void {
 }
 function terraco(x: number, z: number, l: number, p: number): void {
   const h = entre(2.9, 4.3), cor = um(REBOCO), mx = x + l / 2, mz = z + p / 2, i = 0.2;
-  cx(mx, 0, mz, l, h, p, cor); cx(mx, h, mz, l - 0.5, 0.05, p - 0.5, um(['#cdbb98', '#c2ad88', '#b9a27c', '#d6c8a9']));
+  cx(mx, 0, mz, l, h, p, cor); cx(mx, h, mz, l - 0.5, 0.05, p - 0.5, um(['#c9a27c', '#b98f6b', '#cfae86', '#a9866a', '#d3b892']));
   for (const [a, b, c, d] of [[mx, z + i, l, 0.4], [mx, z + p - i, l, 0.4], [x + i, mz, 0.4, p], [x + l - i, mz, 0.4, p]] as const) cx(a, h, b, c, 0.55, d, '#f8f2e4');
   const n = Math.max(1, Math.round((l * p) / 12));
   for (let k = 0; k < n; k++) {
@@ -200,10 +201,10 @@ for (let y = -F; y < j.altura + F; y++) for (let x = -F; x < j.largura + F; x++)
 for (const [x, z, l, p] of predios) {
   const men = Math.min(l, p); let perto = 99;
   for (let b = z; b < z + p; b++) for (let a = x; a < x + l; a++) perto = Math.min(perto, longe[id(a, b)]!);
-  if (perto > 1 && (rnd() < (perto > 6 ? 0.68 : 0.3) || men < 3)) { if (men >= 4 && rnd() < 0.4) ruina(x, z, l, p); else if (men >= 2 && rnd() < 0.6) palmeira(x + l / 2, z + p / 2, entre(0.8, 1.2)); continue; }
+  if (perto > 2 && (rnd() < (perto > 6 ? 0.68 : 0.3) || men < 3)) { if (men >= 4 && rnd() < 0.4) ruina(x, z, l, p); else if (men >= 2 && rnd() < 0.6) palmeira(x + l / 2, z + p / 2, entre(0.8, 1.2)); continue; }
   const t = rnd();
   // Sobras estreitas das diagonais: laje lisa, todas na mesma altura, para virar um telhado só.
-  if (men < 2.5) { cx(x + l / 2, 0, z + p / 2, l, 3, p, '#dcb491'); por('laje', x + l / 2, 3, z + p / 2, l + 0.02, 0.1, p + 0.02, '#ead2b0'); if (men > 1 && rnd() < 0.35) vaso(x + l / 2, 3.1, z + p / 2, 0.9); } else if (t < 0.6) comodo(x, z, l, p); else if (t < 0.88 || l * p > 60) terraco(x, z, l, p); else jardim(x, z, l, p);
+  if (men < 2.5) { if (perto > 4) continue; por('laje', x + l / 2, 0, z + p / 2, l + 0.02, 2.98, p + 0.02, TELHADO); if (rnd() < 0.3) vaso(x + l / 2, 3, z + p / 2, 0.9); else if (men > 1.5 && rnd() < 0.6) { if (rnd() < 0.5) tapete(x + l / 2, 3.06, z + p / 2, Math.min(l - 0.3, 2.2), Math.min(p - 0.3, 1.5)); else por('cil', x + l / 2, 3, z + p / 2, 0.9, 0.9, 0.9, um(['#3f6d8c', '#d9d2c0', '#a5532f'])); } } else if (t < 0.6) comodo(x, z, l, p); else if (t < 0.88 || l * p > 60) terraco(x, z, l, p); else jardim(x, z, l, p);
 }
 
 // ---------- marcos ----------
@@ -253,18 +254,63 @@ for (const c of j.coberturas) {
   else for (let b = 0; b < p; b++) for (let a = 0; a < l; a++) caixote(x + a + 0.5, 0, z + b + 0.5, 0.97, 0);
 }
 
-// ---------- muros em diagonal ----------
-const pisa = (x: number, z: number) => x >= 0 && z >= 0 && x < j.largura && z < j.altura && anda[id(Math.floor(x), Math.floor(z))] === 1;
-for (const pol of j.areas.filter((a) => a.pol).map(contorno) as Ponto[][]) pol.forEach((a, i) => {
-  const b = pol[(i + 1) % pol.length]!, dx = b[0] - a[0], dz = b[1] - a[1], c = Math.hypot(dx, dz), g = -Math.atan2(dz, dx);
-  if (Math.abs(dx) < 0.01 || Math.abs(dz) < 0.01) return;
-  // Lado de fora: o que não é chão um pouco além da linha.
-  for (let k = 0; k < c; k += 0.5) {
-    const px = a[0] + (dx / c) * (k + 0.25), pz = a[1] + (dz / c) * (k + 0.25), nx = -dz / c, nz = dx / c;
-    const e = pisa(px + nx * 1.1, pz + nz * 1.1), d = pisa(px - nx * 1.1, pz - nz * 1.1);
-    if (e === d) continue;
-    const lado = e ? -1 : 1;
-    cx(px + nx * lado * 0.55, 0, pz + nz * lado * 0.55, 0.52, 3.02, 1.35, '#dcb491', g); cx(px + nx * lado * 0.55, 3.02, pz + nz * lado * 0.55, 0.52, 0.12, 1.45, '#ead2b0', g);
+// ---------- paredes que seguem o contorno exato das ruas ----------
+const seg = (px: number, pz: number, a: Ponto, b: Ponto) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t); };
+const distPol = (p: Ponto[], x: number, z: number) => {
+  let d = 1e9, dentro = false;
+  for (let a = 0, b = p.length - 1; a < p.length; b = a++) { const [x1, z1] = p[a]!, [x2, z2] = p[b]!; d = Math.min(d, seg(x, z, p[a]!, p[b]!)); if (z1 > z !== z2 > z && x < ((x2 - x1) * (z - z1)) / (z2 - z1) + x1) dentro = !dentro; }
+  return dentro ? -d : d;
+};
+const ruas = j.areas.map(contorno) as Ponto[][];
+/** Distância até a rua: negativa em cima dela, positiva dentro do prédio. */
+const daRua = (x: number, z: number) => Math.max(Math.min(...ruas.map((p) => distPol(p, x, z))), ...(j.blocos ?? []).map((b) => -distPol(b, x, z)));
+const MP = 0.25, MB = 4, mw = (j.largura + MB * 2) / MP + 1, mh = (j.altura + MB * 2) / MP + 1, campo = new Float32Array(mw * mh);
+for (let b = 0; b < mh; b++) for (let a = 0; a < mw; a++) campo[b * mw + a] = daRua(a * MP - MB, b * MP - MB);
+/** Muro entre as distâncias f0 e f1, da altura y0 à y1. Cada quadradinho é recortado na linha exata. */
+function muro(f0: number, f1: number, y0: number, y1: number, topo: string, lado: string): void {
+  const v: number[] = [], n: number[] = [], c: number[] = [], ct = new T.Color(topo), cl = new T.Color(lado);
+  const tri = (p: number[][], no: number[], k: T.Color) => { for (const q of p) { v.push(...q); n.push(...no); c.push(k.r, k.g, k.b); } };
+  type V = [number, number, number, boolean];
+  const corta = (p: V[], sinal: number, nivel: number): V[] => {
+    const r: V[] = [], g = (q: V) => sinal * (q[2] - nivel);
+    p.forEach((a, m) => { const b = p[(m + 1) % p.length]!, ga = g(a), gb = g(b); if (ga >= 0) r.push(gb >= 0 ? a : [a[0], a[1], a[2], false]); if (ga >= 0 !== gb >= 0) { const t = ga / (ga - gb); r.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, nivel, ga >= 0 ? true : a[3] && false]); } });
+    return r;
+  };
+  for (let b = 0; b < mh - 1; b++) for (let a = 0; a < mw - 1; a++) {
+    const F4 = [campo[b * mw + a]!, campo[b * mw + a + 1]!, campo[(b + 1) * mw + a + 1]!, campo[(b + 1) * mw + a]!];
+    if (Math.max(...F4) < f0 || Math.min(...F4) > f1) continue;
+    const x = a * MP - MB, z = b * MP - MB;
+    const p = corta(corta([[x, z, F4[0]!, false], [x + MP, z, F4[1]!, false], [x + MP, z + MP, F4[2]!, false], [x, z + MP, F4[3]!, false]], 1, f0), -1, f1);
+    if (p.length < 3) continue;
+    for (let m = 1; m < p.length - 1; m++) tri([p[0]!, p[m + 1]!, p[m]!].map((q) => [q[0], y1, q[1]]), [0, 1, 0], ct);
+    p.forEach((q, m) => {
+      const w = p[(m + 1) % p.length]!, nv = [f0, f1].find((h) => Math.abs(q[2] - h) < 1e-5 && Math.abs(w[2] - h) < 1e-5);
+      if (nv === undefined) return;
+      const dx = w[0] - q[0], dz = w[1] - q[1], l = Math.hypot(dx, dz); if (l < 1e-6) return;
+      const no = [dz / l, 0, -dx / l];
+      tri([[q[0], y0, q[1]], [q[0], y1, q[1]], [w[0], y1, w[1]], [q[0], y0, q[1]], [w[0], y1, w[1]], [w[0], y0, w[1]]], no, cl);
+    });
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+  const m = new T.Mesh(g, material(0.3, { vertexColors: true, side: T.DoubleSide })); m.castShadow = m.receiveShadow = true; cena.add(m);
+}
+muro(0.06, 0.34, 0, 0.7, '#b08a66', '#a57c58');
+muro(0.1, 2.05, 0, 3, TELHADO, '#dcae86');
+muro(0.1, 0.42, 3, 3.26, '#f8efdc', '#eedcbf');
+
+// ---------- portas, janelas e lampiões nas fachadas ----------
+for (const [n, pol] of ruas.entries()) pol.forEach((a, m) => {
+  const b = pol[(m + 1) % pol.length]!, dx = b[0] - a[0], dz = b[1] - a[1], c = Math.hypot(dx, dz), g = -Math.atan2(dz, dx);
+  for (let k = entre(1.2, 2.2); k < c - 1.1; k += entre(1.9, 3.1)) {
+    const px = a[0] + (dx / c) * k, pz = a[1] + (dz / c) * k; let nx = -dz / c, nz = dx / c;
+    if (daRua(px + nx * 0.6, pz + nz * 0.6) < 0) { nx = -nx; nz = -nz; }
+    // Só onde é parede dos dois lados do vão, e nunca entre duas áreas.
+    if ([-0.8, 0, 0.8].some((o) => { const u = px + (dx / c) * o + nx * 0.5, w = pz + (dz / c) * o + nz * 0.5; return daRua(u, w) < 0.3; }) || ruas.some((p, q) => q !== n && distPol(p, px, pz) < 0.2)) continue;
+    const em = (d: number): [number, number] => [px + nx * d, pz + nz * d], t = rnd(), cor = um(['#2f7f8f', '#7a4a2a', '#4f7a5a', '#a8483c', '#8a6a44']);
+    const [u, w] = em(0.09), [u2, w2] = em(0.05);
+    if (t < 0.3) { cx(u, 0, w, 1.3, 2.35, 0.1, '#f3e4c8', g); cx(u2, 0, w2, 0.98, 2.1, 0.12, cor, g); cx(u2, 0.95, w2, 0.98, 0.07, 0.16, '#3a2616', g); }
+    else if (t < 0.72) { cx(u, 0.95, w, 1.15, 1.25, 0.1, '#f3e4c8', g); cx(u2, 1.08, w2, 0.85, 1, 0.12, '#2a2c30', g); for (const o of [-0.56, 0.56]) cx(u2 + (dx / c) * o, 1.05, w2 + (dz / c) * o, 0.24, 1.05, 0.16, cor, g); }
+    else { cx(u2, 2.1, w2, 0.12, 0.12, 0.5, '#3a2616', g); const [l1, l2] = em(-0.22); cx(l1, 1.75, l2, 0.26, 0.4, 0.26, '#ffd98a', g); }
   }
 });
 

@@ -35,6 +35,8 @@ export interface Decisao<T extends TaticaTR | TaticaCT = TaticaTR | TaticaCT> {
 const R = regras.partida, E = regras.economia, Q = regras.equipamento;
 const outro = (l: Lado): Lado => (l === 'TR' ? 'CT' : 'TR');
 const pistola = (l: Lado): ArmaId => (l === 'TR' ? 'glock' : 'usp');
+/** Com o bônus de derrota do round, dá para rifle e colete no próximo. */
+const RESERVA_ECO = 1800;
 const vazia = (l: Lado): Mochila => ({ arma: pistola(l), colete: 0, capacete: false, kit: false, granadas: [] });
 
 export function novaPartida(mapa: string, meu: TimePartida, rival: TimePartida, semente: number, ladoInicial: Lado): EstadoPartida {
@@ -103,7 +105,13 @@ export function comprar(p: EstadoPartida, t: 0 | 1, d: Pick<Decisao, 'compra' | 
   const maos = new Set<number>();
   d.armas?.forEach((a, i) => { if (a && dar(i, a)) maos.add(i); });
 
-  if (d.compra !== 'eco') {
+  // Eco guarda o bastante para comprar tudo no round seguinte; só o que passa disso vira colete e P250.
+  if (d.compra === 'eco') m.forEach((x, i) => {
+    if (maos.has(i) || valor(x.arma) > 0) return;
+    if (din[i]! - ARMAS.p250.preco >= RESERVA_ECO && x.arma === pistola(l)) { din[i]! -= ARMAS.p250.preco; x.arma = 'p250'; }
+    if (din[i]! - Q.colete >= RESERVA_ECO && x.colete < 60) { din[i]! -= Q.colete; x.colete = 100; }
+  });
+  else {
     const awpers = jog.map((_, i) => i).sort((a, b) => jog[b]!.atrib.awp - jog[a]!.atrib.awp || a - b);
     const querAwp = new Set(d.compra === 'duplaAwp' ? awpers.slice(0, 2) : d.compra === 'full' ? jog.flatMap((j, i) => (j.funcao === 'awp' ? [i] : [])).slice(0, 1) : []);
     const ordem = [0, 1, 2, 3, 4].sort((a, b) => Number(querAwp.has(b)) - Number(querAwp.has(a)) || din[b]! - din[a]!);
@@ -208,7 +216,7 @@ export function decidir(p: EstadoPartida, t: 0 | 1): Decisao {
   } else {
     let op: [TaticaCT, number][] = rivalPobre
       ? [['antiEco', 4], ['212', 2], ['avanco', 1]]
-      : forte ? [['212', 4], ['311A', 2], ['311B', 2], ['avanco', 0.6], ['retake', 0.6], ['duplaAwp', 0.6]] : [['stackA', 2], ['stackB', 2], ['212', 2], ['311A', 1], ['311B', 1]];
+      : forte ? [['212', 3], ['311A', 2], ['311B', 1.5], ['stackA', 0.8], ['stackB', 0.8], ['duplaAwp', 1], ['avanco', 0.3], ['retake', 0.4]] : [['stackA', 2], ['stackB', 2], ['212', 2], ['311A', 1], ['311B', 1]];
     if (usaLeitura) op = leitura.bomb === 'A' ? [['311A', 3], ['stackA', leitura.forca >= 0.8 ? 1.5 : 0.5], ['212', 1]] : [['311B', 3], ['stackB', leitura.forca >= 0.8 ? 1 : 0.4], ['212', 1]];
     plano = { tatica: sorteia(pesar(op)) };
   }

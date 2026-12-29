@@ -32,3 +32,5 @@
 - **29/12/2026, dinheiro parado.** No fim da temporada, 60% do caixa acima de 16 semanas de patrocínio volta aos donos, para todos os clubes. Sem isso o líder acumulava milhões sem uso.
 - **29/12/2026, mundo vivo soma só a diferença do dia** sobre o atributo da carreira, e nunca com série aberta. Assim a evolução e as transferências continuam valendo.
 - **29/12/2026, veto de mapas adiado** até haver pelo menos 3 mapas jogáveis.
+- **29/12/2026, planta original mantida.** O pedido de copiar a Mirage do CS2 não foi atendido: o desenho é da Valve e o site e o repositório são públicos. O Poço dos Ventos segue com planta própria.
+- **29/12/2026, segunda smoke no ataque ao A descartada.** Com ela e uma flash, a defesa caía para cerca de 40% dos rounds.

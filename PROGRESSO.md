@@ -43,12 +43,13 @@ Limites dos dados atuais:
 ## Cenário 3D dos mapas: Poço dos Ventos pronto (planta original, no lugar da Miragem)
 
 - Pedido do usuário no meio da Fase 5. Feito: gerador (`npm run cenario -- <mapa>`), um mapa, retratos, cartões e placar por cima do mapa, em pé, deitado e no computador.
+- Revisão de visual e planta: muros contínuos no contorno das ruas, chão claro, fachadas com portas e janelas, Quintal como segundo acesso ao B, mais proteções e nomes das áreas na partida.
 - Falta: os outros 6 mapas (planta, posições e cenário) e medir quadros por segundo em celular de verdade.
 
 ## Fase 5, calibragem: em andamento
 
 - `npm run calibrar -- rapido` mede; `scripts/posicoes.ts` mostra quanto rende cada posição de defesa.
-- Última medição rápida (310 partidas): 5 de 10 metas ok. Fora: CT em partidas 46,3%; times iguais 40% (só 60 partidas); armado contra eco 96,3%; stackA 58,7%; ordem do rating dos 80 com dado real 0,63.
+- Planta nova, 210 partidas: defesa vence 47,2% dos rounds (meta 47% a 55%). Eco compra colete e P250 com o que sobra. Falta: Stack A, que no laboratório passava de 65%, e repetir a medição completa das 10 metas nesta planta.
 - A calibragem completa ainda não foi rodada e `CALIBRAGEM.md` não existe.
 
 ## Fase 6, carreira: jogável, com pendências

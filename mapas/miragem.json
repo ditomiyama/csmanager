@@ -17,7 +17,9 @@
       "Palácio": "ladrilho",
       "Porta do palácio": "ladrilho",
       "Varanda": "ladrilho",
-      "Rato": "pedra"
+      "Rato": "pedra",
+      "Quintal": "ladrilho",
+      "Cisterna": "ladrilho"
     },
     "marcos": [
       {
@@ -181,7 +183,16 @@
     },
     {
       "nome": "Corredor da lã",
-      "r": [29, 53, 10, 4]
+      "r": [29, 52, 10, 5]
+    },
+    {
+      "nome": "Quintal",
+      "pol": [
+        [25, 45],
+        [37, 42.5],
+        [40, 46],
+        [29, 50.5]
+      ]
     },
     {
       "nome": "Porta do palácio",
@@ -216,9 +227,9 @@
     {
       "nome": "Viela",
       "pol": [
-        [36, 42],
-        [41, 42],
-        [46, 49],
+        [35.5, 42],
+        [41.5, 42],
+        [47, 49],
         [41, 49]
       ]
     },
@@ -354,6 +365,43 @@
       "r": [66, 50, 2, 1],
       "alta": false,
       "tipo": "tina"
+    },
+    {
+      "r": [20, 32, 2, 1],
+      "alta": false
+    },
+    {
+      "r": [60, 31, 2, 1],
+      "alta": false
+    },
+    {
+      "r": [73, 30, 2, 2],
+      "alta": true
+    },
+    {
+      "r": [30, 46, 1, 2],
+      "alta": false
+    },
+    {
+      "r": [12, 20, 1, 2],
+      "alta": false
+    },
+    {
+      "r": [66, 22, 2, 1],
+      "alta": false
+    },
+    {
+      "r": [70, 44, 1, 2],
+      "alta": false
+    },
+    {
+      "r": [6, 48, 2, 2],
+      "alta": true
+    },
+    {
+      "r": [3, 37, 3, 2],
+      "alta": true,
+      "tipo": "carroca"
     }
   ],
   "neutras": [
