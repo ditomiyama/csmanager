@@ -1,4 +1,4 @@
-import type { MapaJson } from '../motor/mapa';
+import { contorno, type MapaJson, type Ponto } from '../motor/mapa';
 import type { Quadro } from '../motor/quadro';
 import type { Evento } from '../motor/tipos';
 import { projecao, type Projecao } from './projecao';
@@ -30,15 +30,16 @@ export function prender(cam: Camera, f: Fundo, larg: number, alt: number): void 
 
 /** Sem a imagem (primeiro acesso lento), mostra a planta simples com a mesma projeção. */
 function planta(g: CanvasRenderingContext2D, f: Fundo): void {
-  const quad = (r: readonly number[], cor: string) => {
-    const [x, y, l, a] = r as [number, number, number, number]; g.fillStyle = cor; g.beginPath();
-    for (const [u, v] of [[x, y], [x + l, y], [x + l, y + a], [x, y + a]] as const) { const p = f.pr.ponto(u, v); g.lineTo(p.x, p.y); }
+  const forma = (pts: Ponto[], cor: string) => {
+    g.fillStyle = cor; g.beginPath();
+    for (const [u, v] of pts) { const p = f.pr.ponto(u, v); g.lineTo(p.x, p.y); }
     g.fill();
   };
   g.fillStyle = '#a8926d'; g.fillRect(0, 0, f.pr.largura, f.pr.altura);
-  for (const a of f.j.areas) quad(a.r, '#5d584f');
-  for (const b of Object.values(f.j.bombs)) quad(b.plante, '#8f3a2e');
-  for (const c of f.j.coberturas) quad(c.r, '#8d6a45');
+  for (const a of f.j.areas) forma(contorno(a), '#5d584f');
+  for (const b of f.j.blocos ?? []) forma(b, '#a8926d');
+  for (const b of Object.values(f.j.bombs)) forma(contorno({ nome: '', r: b.plante }), '#8f3a2e');
+  for (const c of f.j.coberturas) forma(contorno({ nome: '', r: c.r }), '#8d6a45');
 }
 
 const CORES_G = { flash: '#ffffff', smoke: '#c5d0da', he: '#ff7b54', fogo: '#ff9a3c' } as const;

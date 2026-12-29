@@ -6,6 +6,15 @@
 - TR é laranja e CT é azul no mapa e nos cartões; a cor do time fica na camisa do retrato. Os retratos são inventados a partir do id, sem foto.
 - Tudo é modelado por código, sem copiar arte de outro jogo. Objetos pequenos junto das paredes são só enfeite.
 
+## Mapa Poço dos Ventos (antes Miragem), planta original
+- Pedido inicial: ser fiel à Mirage. Não foi feito, porque a planta é da Valve; o dono do projeto aprovou uma planta original no lugar.
+- TR a oeste e CT a leste, praça em anel em volta de uma torre de vento, bomb A aberto ao norte com um poço, bomb B fechado ao sul numa tecelagem. Nome trocado para acompanhar a planta nova; o identificador interno continua `miragem`, para não quebrar partidas salvas.
+- Rotas de flanco (`ataque.flanco`): Palácio, salão de colunas que sai na varanda do A; Rato, túnel em cotovelo da praça até as costas do B. Um jogador passa por elas nos splits e no default.
+- Economia: cada CT recebe $50 por TR morto, regra do CS2 desde julho de 2025 (fonte em `regras.json`). CT compra 3 kits antes das granadas.
+- Áreas podem ser polígonos (`pol`) e ter paredes no meio (`blocos`). O motor continua em 2D: não há desnível.
+- Postos de defesa escolhidos por simulação com `scripts/buscar-defesa.ts`; `scripts/planta.ts` imprime a planta em texto.
+- O ataque ao B não tem smoke fixa: com ela, o Execute B passava de 60% de vitória.
+
 - **29/12/2026, partida em Canvas 2D.** São 10 bonecos e poucos efeitos por quadro; não compensa carregar o PixiJS.
 - **29/12/2026, `base` do Vite = `/`.** O jogo é publicado no GitHub Pages com o domínio próprio `csmanager.extrafy.com.br`, escolhido pelo dono do projeto. Sem o domínio, a base teria de voltar a ser `/csmanager/`.
 - **29/12/2026, atualização por aviso.** O service worker usa `prompt`; `ControleAtualizacao` segura o aviso enquanto houver partida.

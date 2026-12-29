@@ -37,6 +37,9 @@ export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>,
     if (peloMeio) { espera = at.meio.espera[k]!; caminho = [via]; const e = bomb === 'A' ? at.meio.entraA : at.meio.entraB; if (e) entrada = e[k % e.length]!; }
     else if (t === 'default' && k === 2) espera = o.espera[0]!;
     if (fake && k >= 3) espera = o.espera[k - 3]!;
+    // Split e default mandam um pelo flanco (palácio no A, rato no B).
+    const fl = at.flanco?.[bomb];
+    if (fl && k === 2 && (t === 'splitA' || t === 'splitB' || t === 'default')) { espera = fl.espera; caminho = [fl.via]; entrada = fl.entrada; }
     // Rush passa pela rota do bomb, não pelo caminho mais curto.
     if (rush) caminho = [espera];
     papeis[i] = { espera, via: caminho, entrada, pos: a.pos[k % a.pos.length]!, atraso: k * 0.35 };

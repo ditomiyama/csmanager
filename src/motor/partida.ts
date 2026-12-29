@@ -129,7 +129,8 @@ export function comprar(p: EstadoPartida, t: 0 | 1, d: Pick<Decisao, 'compra' | 
     const pedido: Granada[] = d.compra === 'force' ? ['flash'] : ['smoke', 'flash', 'fogo', 'flash', 'he'];
     const preco: Record<Granada, number> = { smoke: Q.smoke, flash: Q.flash, he: Q.he, fogo: l === 'TR' ? Q.molotov : Q.incendiaria };
     m.forEach((x, i) => {
-      if (l === 'CT' && !x.kit && valor(x.arma) > 0 && pode(i, Q.kit)) { din[i]! -= Q.kit; x.kit = true; }
+      // Três kits bastam para o time; do quarto em diante, só com dinheiro sobrando.
+      if (l === 'CT' && !x.kit && valor(x.arma) > 0 && pode(i, Q.kit + (m.filter((y) => y.kit).length >= 3 ? 1500 : 0))) { din[i]! -= Q.kit; x.kit = true; }
       for (const g of pedido) {
         const tem = x.granadas.filter((y) => y === g).length;
         if (x.granadas.length >= 4 || tem >= (g === 'flash' ? 2 : 1) || !pode(i, preco[g])) continue;
@@ -207,8 +208,8 @@ export function decidir(p: EstadoPartida, t: 0 | 1): Decisao {
   } else {
     let op: [TaticaCT, number][] = rivalPobre
       ? [['antiEco', 4], ['212', 2], ['avanco', 1]]
-      : forte ? [['212', 4], ['311A', 2], ['311B', 2], ['avanco', 1.2], ['retake', 1.2], ['duplaAwp', 0.6]] : [['stackA', 2], ['stackB', 2], ['212', 2], ['311A', 1], ['311B', 1]];
-    if (usaLeitura) op = leitura.bomb === 'A' ? [['311A', 3], ['stackA', leitura.forca >= 0.8 ? 2 : 0.7], ['212', 1]] : [['311B', 3], ['stackB', leitura.forca >= 0.8 ? 2 : 0.7], ['212', 1]];
+      : forte ? [['212', 4], ['311A', 2], ['311B', 2], ['avanco', 0.6], ['retake', 0.6], ['duplaAwp', 0.6]] : [['stackA', 2], ['stackB', 2], ['212', 2], ['311A', 1], ['311B', 1]];
+    if (usaLeitura) op = leitura.bomb === 'A' ? [['311A', 3], ['stackA', leitura.forca >= 0.8 ? 1.5 : 0.5], ['212', 1]] : [['311B', 3], ['stackB', leitura.forca >= 0.8 ? 1 : 0.4], ['212', 1]];
     plano = { tatica: sorteia(pesar(op)) };
   }
   plano.agressividade = compra === 'eco' || compra === 'force' ? 4 : 3;
@@ -247,6 +248,7 @@ export function concluirRound(p: EstadoPartida, prep: RoundPreparado, r: Resulta
   const vencedor: 0 | 1 = lado(p, 0) === r.vencedor ? 0 : 1;
   n.placar[vencedor]++;
   const premio = { eliminacao: E.vitoriaEliminacao, bomba: E.vitoriaBomba, tempo: E.vitoriaTempo, desarme: E.vitoriaDesarme }[r.motivo];
+  const trMortos = r.estat.filter((e) => e.mortes > 0 && p.times[lado(p, 0) === 'TR' ? 0 : 1].jogadores.some((j) => j.id === e.id)).length;
   for (const t of [0, 1] as const) {
     const l = lado(p, t), ganhou = t === vencedor;
     const derrota = Math.min(E.derrotaMaximo, E.derrotaBase + E.derrotaPasso * p.derrotas[t]);
@@ -255,6 +257,8 @@ export function concluirRound(p: EstadoPartida, prep: RoundPreparado, r: Resulta
     p.times[t].jogadores.forEach((j, i) => {
       const e = r.estat.find((x) => x.id === j.id)!, s = sobras.find((x) => x.id === j.id)!;
       let g = prep.compras[t].dinheiro[i]! + e.recompensa + (e.plantou ? E.bonusPlante : 0) + (e.desarmou ? E.bonusDesarme : 0);
+      // Todo CT recebe por TR morto, ganhando ou perdendo o round.
+      if (l === 'CT') g += E.ctPorInimigoMorto * trMortos;
       // TR que sobrevive a um round perdido no tempo não recebe o bônus de derrota.
       if (ganhou) g += premio;
       else if (!(l === 'TR' && r.motivo === 'tempo' && s.vivo)) g += derrota + (l === 'TR' && r.plantou ? E.plantouEPerdeu : 0);

@@ -78,7 +78,7 @@ export function App() {
         <button class={salva ? 'largo' : 'principal'} disabled={!dados} onClick={() => setEscolhendo(true)}>{salva ? 'Nova partida' : 'Escolher time e jogar'}</button>
         {dados && <p class="data">Dados de {dados.data.split('-').reverse().join('/')}</p>}
         {semDados && <p>Não foi possível baixar os times. Conecte à internet na primeira vez.</p>}
-        <p>Em construção: por enquanto há partidas avulsas no mapa Miragem. A carreira ainda não existe.</p>
+        <p>Em construção: por enquanto há partidas avulsas no mapa Poço dos Ventos. A carreira ainda não existe.</p>
         {instalar && !jaInstalado() && (
           <button class="largo" onClick={() => instalar.prompt().then(() => setInstalar(null))}>
             Instalar no aparelho

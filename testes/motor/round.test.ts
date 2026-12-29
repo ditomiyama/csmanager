@@ -1,3 +1,4 @@
+import { Mapa } from '../../src/motor/mapa';
 import { expect, test } from 'vitest';
 import { Round } from '../../src/motor/round';
 import { entrada, miragem, time } from './apoio';
@@ -27,10 +28,12 @@ test('time melhor vence bem mais', () => {
   expect(v / 120).toBeGreaterThan(0.65);
 }, 30_000);
 
+/** Pátio aberto só para teste: mudar um mapa do jogo não mexe aqui. */
+const patio = new Mapa({ ...miragem.json, areas: [{ nome: 'Pátio', r: [1, 1, 78, 62] }], blocos: [], coberturas: [] });
 /** Round parado, para testar um utilitário de cada vez. */
 const cena = () => {
   type Aberto = Pick<Round, 'bonecos' | 'fogos'> & { detonar(p: object): void; perceber(): void };
-  const r = new Round(miragem, entrada(3)) as unknown as Aberto;
+  const r = new Round(patio, entrada(3)) as unknown as Aberto;
   r.bonecos.forEach((b) => { b.vivo = b.i === 0 || b.i === 5; });
   const [a, b] = [r.bonecos[0]!, r.bonecos[5]!];
   Object.assign(a, { x: 48.5, y: 32.5, ang: Math.PI }); Object.assign(b, { x: 34.5, y: 32.5, ang: 0 });

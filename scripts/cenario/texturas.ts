@@ -1,6 +1,10 @@
 import * as T from 'three';
-import type { MapaJson } from '../../src/motor/mapa';
+import { contorno, type Area, type MapaJson } from '../../src/motor/mapa';
 type Rnd = () => number;
+const tracar = (g: Path2D | CanvasRenderingContext2D, a: Area) => {
+  // Todos no mesmo sentido: áreas sobrepostas não podem se anular.
+  const p = contorno(a), s = p.reduce((t, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]!; return t + x * v - u * y; }, 0);
+  (s < 0 ? p.slice().reverse() : p).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 const tela = (l: number, a: number) => { const c = document.createElement('canvas'); c.width = Math.round(l); c.height = Math.round(a); return [c, c.getContext('2d')!] as const; };
 const tex = (c: HTMLCanvasElement) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 
@@ -31,13 +35,13 @@ export function texturaChao(j: MapaJson, borda: number, P: number, r: Rnd): T.Te
   g.scale(P, P); g.translate(borda, borda);
   g.fillStyle = '#b9a586'; g.fillRect(-borda, -borda, L, A);
   for (let k = 0; k < 2600; k++) { const t = 1 + r() * r() * 9; g.fillStyle = r() < 0.5 ? `rgba(120,92,54,${r() * 0.09})` : `rgba(240,214,164,${r() * 0.09})`; g.beginPath(); g.ellipse(-borda + r() * L, -borda + r() * A, t * 1.6, t * 0.6, -0.35 + r() * 0.3, 0, 7); g.fill(); }
-  const rua = new Path2D(); for (const a of j.areas) rua.rect(...a.r);
+  const rua = new Path2D(); for (const a of j.areas) tracar(rua, a);
   g.lineJoin = 'round'; g.strokeStyle = 'rgba(90,70,44,.55)'; g.lineWidth = 1.6; g.stroke(rua);
   g.save(); g.clip(rua);
   g.fillStyle = '#68645d'; g.fillRect(0, 0, j.largura, j.altura);
   for (const a of j.areas) {
-    const [x, y, l, h] = a.r, t = pisos[a.nome];
-    g.save(); g.beginPath(); g.rect(x, y, l, h); g.clip();
+    const ct = contorno(a), xs = ct.map((p) => p[0]), ys = ct.map((p) => p[1]), x = Math.floor(Math.min(...xs)), y = Math.floor(Math.min(...ys)), l = Math.max(...xs) - x, h = Math.max(...ys) - y, t = pisos[a.nome];
+    g.save(); g.beginPath(); tracar(g, a); g.clip();
     if (t === 'madeira') { g.fillStyle = '#77604a'; g.fillRect(x, y, l, h); for (let b = 0; b < h; b += 0.32) { for (let u = x - r() * 2; u < x + l; u += 2 + r()) { g.fillStyle = `rgba(${r() < 0.5 ? '30,15,5' : '230,180,120'},${r() * 0.18})`; g.fillRect(u, y + b, 2.6, 0.3); g.fillStyle = 'rgba(25,12,4,.5)'; g.fillRect(u, y + b, 0.05, 0.32); } g.fillStyle = 'rgba(25,12,4,.45)'; g.fillRect(x, y + b + 0.28, l, 0.05); } }
     else if (t === 'ladrilho' || t === 'pedra') { const s = t === 'ladrilho' ? 0.8 : 1.5; for (let b = 0; b < h; b += s) for (let u = 0; u < l; u += s) { const v = r() * 18, base = t === 'ladrilho' ? ((Math.round(b / s) + Math.round(u / s)) % 2 ? [128, 114, 98] : [106, 96, 84]) : [116, 110, 100]; g.fillStyle = `rgb(${base.map((q) => q + v - 9).join(',')})`; g.fillRect(x + u, y + b, s, s); g.strokeStyle = 'rgba(40,30,20,.4)'; g.lineWidth = 0.06; g.strokeRect(x + u, y + b, s, s); } }
     g.restore();

@@ -6,24 +6,28 @@ export interface AtaqueBomb {
   espera: Ponto[]; entrada: Ponto[]; pos: Ponto[];
   smokes: Ponto[]; flashes: Ponto[]; molotovs: Ponto[];
 }
+/** Chão retangular ou de qualquer formato, para ruas em diagonal. */
+export type Area = { nome: string; r: Ret; pol?: undefined } | { nome: string; pol: Ponto[]; r?: undefined };
 /** Só aparência: não muda nada na partida. */
 export interface VisualMapa {
   semente: number; pisos: Record<string, 'madeira' | 'ladrilho' | 'pedra'>;
-  marcos: { tipo: 'domo' | 'torre' | 'ruina'; r: Ret }[];
+  marcos: { tipo: 'ventos' | 'aqueduto' | 'palacio' | 'tunel' | 'ruina'; r: Ret }[];
   carros?: { p: Ponto; giro: number; cor: string }[]; sol?: [number, number, number]; exposicao?: number;
 }
 export interface MapaJson {
   visual?: VisualMapa;
   id: string; nome: string; largura: number; altura: number;
   /** Chão. Tudo que não é área é parede. */
-  areas: { nome: string; r: Ret }[];
-  coberturas: { r: Ret; alta: boolean }[];
+  areas: Area[];
+  /** Paredes no meio de uma área, como uma torre numa praça. */
+  blocos?: Ponto[][];
+  coberturas: { r: Ret; alta: boolean; /** Só aparência. */ tipo?: 'poco' | 'carroca' | 'tear' | 'tina' | 'forno' | 'coluna' }[];
   /** Áreas que não indicam ataque a nenhum bomb. */
   neutras: string[];
   spawns: { TR: Ponto[]; CT: Ponto[] };
   bombs: Record<Bomb, { plante: Ret; centro: Ponto }>;
   defesa: { A: PosDefesa[]; B: PosDefesa[]; meio: PosDefesa[]; avanco: PosDefesa[] };
-  ataque: { A: AtaqueBomb; B: AtaqueBomb; meio: { espera: Ponto[]; smokes: Ponto[]; paraA: Ponto; paraB: Ponto; /** Onde quem vem pelo meio entra em cada bomb. */ entraA?: Ponto[]; entraB?: Ponto[] } };
+  ataque: { A: AtaqueBomb; B: AtaqueBomb; /** Rota estreita que pega a defesa de lado: um jogador só. */ flanco?: Record<Bomb, { espera: Ponto; via: Ponto; entrada: Ponto }>; meio: { espera: Ponto[]; smokes: Ponto[]; paraA: Ponto; paraB: Ponto; /** Onde quem vem pelo meio entra em cada bomb. */ entraA?: Ponto[]; entraB?: Ponto[] } };
 }
 
 export const LIVRE = 0, PAREDE = 1, BAIXA = 2;
@@ -31,6 +35,18 @@ const RAIZ2 = Math.SQRT2;
 const VIZ = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
 export const dentro = (r: Ret, x: number, y: number) => x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3];
+export const dentroPol = (p: Ponto[], x: number, y: number) => {
+  let d = false;
+  for (let i = 0, k = p.length - 1; i < p.length; k = i++) {
+    const [ax, ay] = p[i]!, [bx, by] = p[k]!;
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) d = !d;
+  }
+  return d;
+};
+export const contorno = (a: Area): Ponto[] => a.pol ?? [[a.r[0], a.r[1]], [a.r[0] + a.r[2], a.r[1]], [a.r[0] + a.r[2], a.r[1] + a.r[3]], [a.r[0], a.r[1] + a.r[3]]];
+const naArea = (a: Area, x: number, y: number) => (a.pol ? dentroPol(a.pol, x, y) : dentro(a.r, x, y));
+/** O centro da célula (x, y) é chão? */
+export const ehChao = (j: MapaJson, x: number, y: number) => j.areas.some((a) => naArea(a, x + 0.5, y + 0.5)) && !j.blocos?.some((b) => dentroPol(b, x + 0.5, y + 0.5));
 export const dist = (ax: number, ay: number, bx: number, by: number) => Math.sqrt((ax - bx) ** 2 + (ay - by) ** 2);
 
 /** Grade de 1 m: colisão, linha de visão e caminhos (A*). */
@@ -53,11 +69,11 @@ export class Mapa {
     const pintar = (r: Ret, v: number) => {
       for (let y = r[1]; y < r[1] + r[3]; y++) for (let x = r[0]; x < r[0] + r[2]; x++) this.celulas[y * this.l + x] = v;
     };
-    for (const z of json.areas) pintar(z.r, LIVRE);
+    for (let y = 0; y < this.a; y++) for (let x = 0; x < this.l; x++) if (ehChao(json, x, y)) this.celulas[y * this.l + x] = LIVRE;
     for (const c of json.coberturas) pintar(c.r, c.alta ? PAREDE : BAIXA);
     this.neutra = new Uint8Array(n);
     for (const z of json.areas) if (json.neutras.includes(z.nome))
-      for (let y = z.r[1]; y < z.r[1] + z.r[3]; y++) for (let x = z.r[0]; x < z.r[0] + z.r[2]; x++) this.neutra[y * this.l + x] = 1;
+      for (let y = 0; y < this.a; y++) for (let x = 0; x < this.l; x++) if (naArea(z, x + 0.5, y + 0.5)) this.neutra[y * this.l + x] = 1;
     // Andar colado na parede custa um pouco mais: os caminhos ficam naturais.
     this.custo = new Float32Array(n).fill(1);
     for (let y = 0; y < this.a; y++) for (let x = 0; x < this.l; x++)
@@ -75,7 +91,7 @@ export class Mapa {
     return x >= 0 && y >= 0 && x < this.l && y < this.a && this.celulas[y * this.l + x] === LIVRE;
   }
   nomeArea(x: number, y: number): string {
-    return this.json.areas.find((z) => dentro(z.r, x, y))?.nome ?? '';
+    return this.json.areas.find((z) => naArea(z, x, y))?.nome ?? '';
   }
 
   /** Percorre as células da reta; devolve false se `barra` for verdadeira em alguma. */

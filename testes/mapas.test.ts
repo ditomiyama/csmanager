@@ -13,6 +13,7 @@ for (const arq of readdirSync('mapas').filter((a) => a.endsWith('.json'))) {
       ...j.spawns.TR, ...j.spawns.CT, j.bombs.A.centro, j.bombs.B.centro, ...defesas.map((d) => d.p),
       ...at.flatMap((a) => [...a.espera, ...a.entrada, ...a.pos, ...a.smokes, ...a.flashes, ...a.molotovs]),
       ...j.ataque.meio.espera, ...j.ataque.meio.smokes, j.ataque.meio.paraA, j.ataque.meio.paraB,
+      ...Object.values(j.ataque.flanco ?? {}).flatMap((f) => [f.espera, f.via, f.entrada]), ...(j.ataque.meio.entraA ?? []), ...(j.ataque.meio.entraB ?? []),
     ];
     test('todo ponto fica no chão e é alcançável; nenhum spawn em parede', () => {
       const ruins = pontos.filter(([x, y]) => !m.livre(x, y) || !m.caminho(ox, oy, x, y));
