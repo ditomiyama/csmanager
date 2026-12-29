@@ -6,7 +6,7 @@ test('abre, guarda a cópia e funciona sem internet', async ({ page, context }) 
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'CS Manager' })).toBeVisible();
   await expect(page.getByTestId('estado-offline')).toHaveText('Pronto para abrir sem internet');
-  await page.screenshot({ path: 'test-results/inicio.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/inicio.png' });
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'CS Manager' })).toBeVisible();

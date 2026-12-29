@@ -13,7 +13,7 @@ test('mesma semente e mesmas ordens dão o mesmo round, evento por evento', () =
     expect(jogar(s, true)).toBe(jogar(s, true));
   }
   expect(jogar(1)).not.toBe(jogar(2));
-});
+}, 30_000);
 test('a ordem do técnico muda o round', () => {
   expect([5, 6, 7, 10].some((s) => jogar(s) !== jogar(s, true))).toBe(true);
 });

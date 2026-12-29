@@ -9,6 +9,8 @@ export default defineConfig({
     baseURL: 'http://localhost:4173/',
     viewport: { width: 390, height: 844 },
     // No computador usa o Chrome instalado; no GitHub Actions, o Chromium do Playwright.
+    // Com GPU, a captura de tela do Chrome falha de vez em quando nesta máquina.
+    launchOptions: { args: ['--disable-gpu'] },
     channel: process.env.CI ? undefined : 'chrome',
   },
   webServer: {

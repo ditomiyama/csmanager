@@ -6,5 +6,5 @@ export default defineConfig({
   fullyParallel: true,
   workers: 3,
   timeout: 60_000,
-  use: { baseURL: 'https://csmanager.extrafy.com.br/', viewport: { width: 390, height: 844 }, channel: 'chrome' },
+  use: { baseURL: 'https://csmanager.extrafy.com.br/', viewport: { width: 390, height: 844 }, channel: 'chrome', launchOptions: { args: ['--disable-gpu'] } },
 });
