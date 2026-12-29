@@ -64,3 +64,16 @@ test('partida na horizontal cabe na tela', async ({ page }) => {
   await page.screenshot({ path: 'test-results/horizontal.png' });
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(390);
 });
+
+test('no computador o cenário 3D carrega e ocupa a tela', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('./');
+  const mapa = page.waitForResponse((r) => r.url().endsWith('/mapas/miragem.webp') && r.ok());
+  await entrar(page, /Furya/);
+  await page.getByRole('button', { name: 'Jogar round' }).click();
+  await mapa;
+  await expect(page.getByTestId('relogio')).toContainText('1:4', { timeout: 15_000 });
+  await page.getByRole('button', { name: '4x' }).click();
+  await page.waitForTimeout(3500);
+  await page.screenshot({ path: 'test-results/computador.png' });
+});

@@ -3,6 +3,15 @@
   "nome": "Miragem",
   "largura": 80,
   "altura": 64,
+  "visual": {
+    "semente": 3,
+    "pisos": { "Apartamentos": "madeira", "Palácio": "ladrilho", "Mercado": "ladrilho", "Janela": "madeira", "Varanda": "ladrilho", "Bomb A": "pedra", "Bomb B": "pedra", "Curta": "pedra" },
+    "marcos": [
+      { "tipo": "domo", "r": [50, 13, 14, 13] }, { "tipo": "torre", "r": [47, 13, 3, 3] }, { "tipo": "torre", "r": [64, 13, 3, 3] },
+      { "tipo": "torre", "r": [47, 23, 3, 3] }, { "tipo": "torre", "r": [64, 23, 3, 3] }
+    ],
+    "carros": [{ "p": [-6, 20], "giro": 80, "cor": "#d9a22b" }, { "p": [84, 48], "giro": 95, "cor": "#3c6c94" }]
+  },
   "areas": [
     { "nome": "Base TR", "r": [68, 26, 10, 14] },
     { "nome": "Topo do meio", "r": [56, 28, 12, 8] },
@@ -89,7 +98,7 @@
       "pos": [[28.5, 7.5], [32.5, 9.5], [28.5, 16.5], [22.5, 7.5], [33.5, 16.5]],
       "smokes": [[15.5, 19.5], [31.5, 16.5], [16.5, 16.5]],
       "flashes": [[21.5, 13.5], [16.5, 8.5]],
-      "molotovs": [[15.5, 9.5], [17.5, 14.5]]
+      "molotovs": [[14.5, 9.5], [17.5, 14.5]]
     },
     "meio": {
       "espera": [[58.5, 28.5], [60.5, 28.5], [57.5, 35.5], [62.5, 28.5], [56.5, 35.5]],

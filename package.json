@@ -11,6 +11,7 @@
     "test": "node scripts/testar.mjs",
     "e2e": "playwright test",
     "icones": "node scripts/gerar-icones.mjs",
+    "cenario": "node scripts/cenario/assar.mjs",
     "medir": "node scripts/rodar.mjs scripts/medir.ts",
     "e2e:publicado": "playwright test -c playwright.publicado.config.ts",
     "dados": "node scripts/rodar.mjs scripts/dados/valve.ts && node scripts/rodar.mjs scripts/dados/montar.ts",

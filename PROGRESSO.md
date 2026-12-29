@@ -40,7 +40,17 @@ Limites dos dados atuais:
 - Os termos de uso da HLTV não foram encontrados na pesquisa; a tarefa diária da seção 13 ainda não existe.
 - Mundo vivo ou congelado depende da carreira (Fase 6).
 
-## Fases 5 a 8: não iniciadas
+## Cenário 3D dos mapas: Miragem pronta
+
+- Pedido do usuário no meio da Fase 5. Feito: gerador (`npm run cenario -- <mapa>`), Miragem, retratos, cartões e placar por cima do mapa, em pé, deitado e no computador.
+- Falta: os outros 6 mapas (planta, posições e cenário) e medir quadros por segundo em celular de verdade.
+
+## Fase 5, calibragem: em andamento
+
+- `npm run calibrar -- rapido` mede; `scripts/posicoes.ts` mostra quanto rende cada posição de defesa.
+- Fora do alvo na última medição: split B forte demais e CT vencendo poucos rounds em partidas. Próximo passo: menos smokes na execução do B (com uma só, o execute B caiu de 60% para 49%).
+
+## Fases 6 a 8: não iniciadas
 
 Para a Fase 5: medir o rating médio por função em muitas partidas.
 

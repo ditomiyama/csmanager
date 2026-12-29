@@ -1,211 +1,210 @@
 import type { MapaJson } from '../motor/mapa';
 import type { Quadro } from '../motor/quadro';
 import type { Evento } from '../motor/tipos';
+import { projecao, type Projecao } from './projecao';
+import { retrato } from './retrato';
 
-export interface Visual { cores: string[]; nicks: string[]; meu: number[]; soMeuTime: boolean }
+export interface Visual { cores: string[]; nicks: string[]; ids: string[]; meu: number[]; soMeuTime: boolean }
+/** Centro da vista em metros de imagem (ver projecao.ts) e zoom. */
 export interface Camera { x: number; y: number; z: number; auto: boolean }
+export interface Fundo { img: HTMLImageElement; pronta: boolean; pr: Projecao; j: MapaJson }
 const FONTE = "system-ui, 'Segoe UI', Roboto, sans-serif";
-const PX = 12; // resolução do mapa pré-desenhado, em pixels por metro
+/** TR sempre laranja e CT sempre azul no mapa; a cor do time fica na camisa. */
+export const COR_LADO = ['#f07d1c', '#2f7fe0'] as const;
 
-/** Desenha o mapa uma vez só; a cada quadro ele é apenas copiado. */
-export function desenharMapa(j: MapaJson): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = j.largura * PX; c.height = j.altura * PX;
-  const g = c.getContext('2d')!;
-  g.scale(PX, PX);
-  g.fillStyle = '#0c1117'; g.fillRect(0, 0, j.largura, j.altura);
-  const chao = new Path2D();
-  for (const a of j.areas) chao.rect(...a.r);
-  // Volume: a parede projeta sombra para dentro do chão.
-  g.save();
-  g.lineJoin = 'round';
-  g.strokeStyle = '#46576e'; g.lineWidth = 1.5; g.stroke(chao);
-  g.fillStyle = '#2a3442'; g.fill(chao);
-  g.clip(chao);
-  g.fillStyle = 'rgba(255,255,255,0.028)';
-  for (let y = 0; y < j.altura; y++) for (let x = y % 2; x < j.largura; x += 2) g.fillRect(x, y, 1, 1);
-  const ch = new Uint8Array(j.largura * j.altura);
-  for (const a of j.areas) for (let y = a.r[1]; y < a.r[1] + a.r[3]; y++) for (let x = a.r[0]; x < a.r[0] + a.r[2]; x++) ch[y * j.largura + x] = 1;
-  g.fillStyle = 'rgba(0,0,0,0.36)';
-  for (let y = 1; y < j.altura; y++) for (let x = 1; x < j.largura; x++) {
-    if (!ch[y * j.largura + x]) continue;
-    if (!ch[(y - 1) * j.largura + x]) g.fillRect(x, y, 1, 0.8);
-    if (!ch[y * j.largura + x - 1]) g.fillRect(x, y, 0.45, 1);
-  }
-  g.restore();
-  for (const [nome, b] of Object.entries(j.bombs)) {
-    g.fillStyle = 'rgba(242,177,52,0.13)'; g.fillRect(...b.plante);
-    g.setLineDash([0.8, 0.6]); g.strokeStyle = 'rgba(242,177,52,0.75)'; g.lineWidth = 0.22; g.strokeRect(...b.plante); g.setLineDash([]);
-    g.fillStyle = 'rgba(242,177,52,0.5)'; g.font = `900 6px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(nome, b.plante[0] + b.plante[2] / 2, b.plante[1] + b.plante[3] / 2);
-  }
-  for (const k of j.coberturas) {
-    const [x, y, l, a] = k.r, h = k.alta ? 0.55 : 0.25;
-    g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(x + 0.25, y + 0.3, l, a);
-    g.fillStyle = k.alta ? '#3a4a5f' : '#4d5a4a'; g.fillRect(x, y, l, a);
-    g.fillStyle = k.alta ? '#61778f' : '#78886f'; g.fillRect(x, y - h, l, a);
-  }
-  return c;
+export function carregarFundo(j: MapaJson): Fundo {
+  const f: Fundo = { img: new Image(), pronta: false, pr: projecao(j.largura, j.altura), j };
+  f.img.onload = () => { f.pronta = true; };
+  f.img.src = `${import.meta.env.BASE_URL}mapas/${j.id}.webp`;
+  return f;
+}
+export const cameraInicial = (f: Fundo): Camera => ({ x: f.pr.largura / 2, y: f.pr.altura / 2 + 0.5, z: 1, auto: true });
+/** Zoom 1 mostra o mapa jogável inteiro. */
+export const escalaBase = (f: Fundo, larg: number, alt: number) => Math.min(larg / (f.j.largura + 13), alt / (f.j.altura + 13));
+/** Impede a vista de sair da imagem. */
+export function prender(cam: Camera, f: Fundo, larg: number, alt: number): void {
+  const e = escalaBase(f, larg, alt) * cam.z, mx = larg / 2 / e, my = alt / 2 / e, L = f.pr.largura, A = f.pr.altura;
+  cam.x = mx * 2 >= L ? L / 2 : Math.max(mx, Math.min(L - mx, cam.x));
+  cam.y = my * 2 >= A ? A / 2 : Math.max(my, Math.min(A - my, cam.y));
 }
 
-export function nomesDasAreas(g: CanvasRenderingContext2D, j: MapaJson, esc: number): void {
-  g.font = `600 ${11 / esc}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(200,214,230,0.5)';
-  for (const a of j.areas) {
-    if (a.nome.startsWith('Bomb')) continue;
-    const cabe = g.measureText(a.nome).width < Math.max(a.r[2], a.r[3]) + 1;
-    if (!cabe) continue;
-    g.save();
-    g.translate(a.r[0] + a.r[2] / 2, a.r[1] + a.r[3] / 2);
-    if (a.r[3] > a.r[2] * 1.4) g.rotate(-Math.PI / 2);
-    g.fillText(a.nome, 0, 0);
-    g.restore();
-  }
+/** Sem a imagem (primeiro acesso lento), mostra a planta simples com a mesma projeção. */
+function planta(g: CanvasRenderingContext2D, f: Fundo): void {
+  const quad = (r: readonly number[], cor: string) => {
+    const [x, y, l, a] = r as [number, number, number, number]; g.fillStyle = cor; g.beginPath();
+    for (const [u, v] of [[x, y], [x + l, y], [x + l, y + a], [x, y + a]] as const) { const p = f.pr.ponto(u, v); g.lineTo(p.x, p.y); }
+    g.fill();
+  };
+  g.fillStyle = '#a8926d'; g.fillRect(0, 0, f.pr.largura, f.pr.altura);
+  for (const a of f.j.areas) quad(a.r, '#5d584f');
+  for (const b of Object.values(f.j.bombs)) quad(b.plante, '#8f3a2e');
+  for (const c of f.j.coberturas) quad(c.r, '#8d6a45');
 }
 
 const CORES_G = { flash: '#ffffff', smoke: '#c5d0da', he: '#ff7b54', fogo: '#ff9a3c' } as const;
+let tufo: HTMLCanvasElement | null = null;
+/** Bola de fumaça macia, desenhada uma vez. */
+function fumaca(): HTMLCanvasElement {
+  if (tufo) return tufo;
+  tufo = document.createElement('canvas'); tufo.width = tufo.height = 64;
+  const g = tufo.getContext('2d')!, d = g.createRadialGradient(28, 24, 2, 32, 32, 32);
+  d.addColorStop(0, 'rgba(240,243,245,.9)'); d.addColorStop(0.55, 'rgba(196,204,210,.62)'); d.addColorStop(1, 'rgba(150,160,168,0)');
+  g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+  return tufo;
+}
 
 /** Desenha um instante, interpolando entre dois ticks. */
 export function desenharQuadro(
-  g: CanvasRenderingContext2D, larg: number, alt: number, mapa: HTMLCanvasElement, j: MapaJson,
+  g: CanvasRenderingContext2D, larg: number, alt: number, fundo: Fundo,
   q0: Quadro, q1: Quadro, f: number, eventos: Evento[], cam: Camera, v: Visual,
 ): void {
-  const base = Math.min(larg / j.largura, alt / j.altura), esc = base * cam.z, t = q0.t + f;
-  const mix = (a: number, b: number) => a + (b - a) * f;
+  const { pr, j } = fundo, esc = escalaBase(fundo, larg, alt) * cam.z, t = q0.t + f, px = 1 / esc;
+  const P = pr.ponto;
   g.save();
-  g.fillStyle = '#0c1117'; g.fillRect(0, 0, larg, alt);
+  g.fillStyle = '#3d3222'; g.fillRect(0, 0, larg, alt);
   g.translate(larg / 2, alt / 2); g.scale(esc, esc); g.translate(-cam.x, -cam.y);
-  g.imageSmoothingEnabled = true;
-  g.drawImage(mapa, 0, 0, j.largura, j.altura);
-  nomesDasAreas(g, j, esc);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if (fundo.pronta) g.drawImage(fundo.img, 0, 0, pr.largura, pr.altura); else planta(g, fundo);
 
   let visiveis = 0;
   if (v.soMeuTime) q1.b.forEach((b, i) => { if (v.meu.includes(i)) visiveis |= b.ve; });
   const aparece = (i: number) => !v.soMeuTime || v.meu.includes(i) || (visiveis & (1 << i)) !== 0;
-  const r = Math.max(0.95, 6.5 / esc);
+  const cel = (c: number) => P((c % j.largura) + 0.5, Math.floor(c / j.largura) + 0.5);
 
+  g.globalCompositeOperation = 'lighter';
   for (const fo of q1.fogos) for (const c of fo.c) {
-    const x = (c % j.largura) + 0.5, y = Math.floor(c / j.largura) + 0.5, p = Math.sin(t * 0.5 + c * 1.7) * 0.5 + 0.5;
-    g.fillStyle = p > 0.5 ? 'rgba(255,160,50,0.6)' : 'rgba(240,80,30,0.55)';
-    g.beginPath(); g.arc(x, y, 0.55 + p * 0.35, 0, 7); g.fill();
+    const p = cel(c), k = Math.sin(t * 0.5 + c * 1.7) * 0.5 + 0.5, k2 = Math.sin(t * 0.33 + c * 2.9) * 0.5 + 0.5;
+    g.fillStyle = 'rgba(210,60,10,.42)'; g.beginPath(); g.arc(p.x, p.y, 0.85, 0, 7); g.fill();
+    g.fillStyle = `rgba(255,${140 + k * 80},50,.6)`; g.beginPath(); g.ellipse(p.x + (k2 - 0.5) * 0.4, p.y - 0.25 - k * 0.35, 0.3 + k * 0.2, 0.45 + k * 0.45, 0, 0, 7); g.fill();
   }
-  // Corpos
+  g.globalCompositeOperation = 'source-over';
+  // Quem caiu
   for (const e of eventos) {
     if (e.tipo !== 'kill' || e.t > t) continue;
     const b = q0.b[e.em]!;
     if (!aparece(e.em) && !v.meu.includes(e.de)) continue;
-    g.strokeStyle = v.cores[e.em]!; g.globalAlpha = 0.55; g.lineWidth = 0.35;
-    const k = r * 0.6;
-    g.beginPath(); g.moveTo(b.x - k, b.y - k); g.lineTo(b.x + k, b.y + k); g.moveTo(b.x + k, b.y - k); g.lineTo(b.x - k, b.y + k); g.stroke();
-    g.globalAlpha = 1;
+    const p = P(b.x, b.y), k = 4.5 * px;
+    for (const [cor, w] of [['rgba(15,10,6,.8)', 5], [COR_LADO[e.em < 5 ? 0 : 1], 2.4]] as const) {
+      g.strokeStyle = cor; g.lineWidth = w * px; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(p.x - k, p.y - k); g.lineTo(p.x + k, p.y + k); g.moveTo(p.x + k, p.y - k); g.lineTo(p.x - k, p.y + k); g.stroke();
+    }
   }
-  // C4
   if (q1.c4.plantada || q1.c4.com < 0) {
-    const { x, y } = q1.c4, ritmo = q1.c4.plantada ? Math.max(4, q1.resta * 0.7) : 30;
-    const aceso = q1.c4.plantada && t % ritmo < ritmo / 2;
-    g.fillStyle = '#1a1206'; g.strokeStyle = '#f2b134'; g.lineWidth = 0.3;
-    g.beginPath(); g.rect(x - 0.9, y - 0.65, 1.8, 1.3); g.fill(); g.stroke();
-    if (aceso) { g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(x, y, 0.5, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,59,48,0.5)'; g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.stroke(); }
+    const p = P(q1.c4.x, q1.c4.y), ritmo = q1.c4.plantada ? Math.max(4, q1.resta * 0.7) : 30, l = Math.max(0.8, 6 * px);
+    g.fillStyle = '#241a0b'; g.strokeStyle = '#ffc94d'; g.lineWidth = 1.6 * px;
+    g.beginPath(); g.roundRect(p.x - l, p.y - l * 0.7, l * 2, l * 1.4, l * 0.25); g.fill(); g.stroke();
+    if (q1.c4.plantada && t % ritmo < ritmo / 2) { g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(p.x, p.y, l * 0.4, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,59,48,.6)'; g.beginPath(); g.arc(p.x, p.y, l * 1.9, 0, 7); g.stroke(); }
   }
-  // Tiros
+  // Posição exata de cada um no chão: ponto aceso e direção do olhar.
+  const vivos: { i: number; x: number; y: number; e: number }[] = [];
+  const mix = (a: number, b: number) => a + (b - a) * f;
+  q1.b.forEach((b1, i) => {
+    if (b1.v <= 0 || !aparece(i)) return;
+    const b0 = q0.b[i]!, x = mix(b0.x, b1.x), y = mix(b0.y, b1.y), p = P(x, y), cor = COR_LADO[i < 5 ? 0 : 1];
+    let da = b1.a - b0.a;
+    if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
+    const a = b0.a + da * f, r = Math.max(0.55, 4.4 * px), luz = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, 7);
+    luz.addColorStop(0, i < 5 ? 'rgba(255,176,80,.55)' : 'rgba(120,190,255,.55)'); luz.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = luz; g.beginPath(); g.moveTo(p.x, p.y); g.arc(p.x, p.y, 7, a - 0.42, a + 0.42); g.closePath(); g.fill();
+    g.strokeStyle = '#20242a'; g.lineWidth = Math.max(0.26, 2 * px); g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + Math.cos(a) * r * 2.1, p.y + Math.sin(a) * r * 2.1); g.stroke();
+    g.fillStyle = b1.cego ? '#fff' : cor; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 1.3 * px; g.stroke();
+    vivos.push({ i, ...p });
+  });
   for (let i = eventos.length - 1; i >= 0; i--) {
     const e = eventos[i]!;
     if (e.t < t - 60) break;
-    if (e.t > t) continue;
-    const idade = t - e.t;
-    if (e.tipo === 'tiro' && idade < 3 && aparece(e.de)) {
-      const b = q0.b[e.de]!, dx = e.x - b.x, dy = e.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      const desvio = e.acerto ? 0 : ((e.t * 37) % 7) / 7 - 0.5;
-      g.strokeStyle = `rgba(255,232,160,${0.85 - idade * 0.27})`; g.lineWidth = 0.16;
-      g.beginPath(); g.moveTo(b.x + (dx / d) * r, b.y + (dy / d) * r); g.lineTo(e.x - (dy / d) * desvio * 3, e.y + (dx / d) * desvio * 3); g.stroke();
-      g.fillStyle = 'rgba(255,220,120,0.9)'; g.beginPath(); g.arc(b.x + (dx / d) * (r + 0.4), b.y + (dy / d) * (r + 0.4), 0.45, 0, 7); g.fill();
-    }
+    if (e.t > t || e.tipo !== 'tiro' || t - e.t >= 3 || !aparece(e.de)) continue;
+    const idade = t - e.t, b = q0.b[e.de]!, dx = e.x - b.x, dy = e.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const desvio = e.acerto ? 0 : (((e.t * 37) % 7) / 7 - 0.5) * 3, p = P(b.x + dx / d, b.y + dy / d), q = P(e.x - (dy / d) * desvio, e.y + (dx / d) * desvio);
+    g.strokeStyle = `rgba(255,236,170,${0.95 - idade * 0.3})`; g.lineWidth = 1.5 * px; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+    g.fillStyle = 'rgba(255,225,130,.95)'; g.beginPath(); g.arc(p.x, p.y, 0.5, 0, 7); g.fill();
   }
-  q1.b.forEach((b1, i) => {
-    if (b1.v <= 0 || !aparece(i)) return;
-    const b0 = q0.b[i]!, x = mix(b0.x, b1.x), y = mix(b0.y, b1.y);
-    let da = b1.a - b0.a;
-    if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
-    const a = b0.a + da * f, tr = i < 5;
-    // Cone do olhar
-    g.fillStyle = v.cores[i]!; g.globalAlpha = 0.1;
-    g.beginPath(); g.moveTo(x, y); g.arc(x, y, 6, a - 0.5, a + 0.5); g.closePath(); g.fill(); g.globalAlpha = 1;
-    // Arma
-    g.strokeStyle = '#e8edf2'; g.lineWidth = 0.32; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * (r + 0.9), y + Math.sin(a) * (r + 0.9)); g.stroke();
-    // TR é quadrado e CT é redondo: dá para distinguir sem depender da cor.
-    g.beginPath();
-    if (tr) g.roundRect(x - r * 0.88, y - r * 0.88, r * 1.76, r * 1.76, r * 0.3); else g.arc(x, y, r, 0, 7);
-    g.fillStyle = b1.cego ? '#ffffff' : v.cores[i]!; g.fill();
-    g.strokeStyle = '#0c1117'; g.lineWidth = 0.22; g.stroke();
-    // Vida, em volta do boneco
-    g.strokeStyle = b1.v > 50 ? '#ffffff' : b1.v > 25 ? '#ffd166' : '#ff5c5c'; g.lineWidth = 0.28;
-    g.beginPath(); g.arc(x, y, r * 1.32, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * b1.v) / 100); g.stroke();
-    if (q1.c4.com === i) { g.fillStyle = '#f2b134'; g.strokeStyle = '#0c1117'; g.lineWidth = 0.15; g.beginPath(); g.rect(x + r * 0.5, y + r * 0.4, 1, 0.8); g.fill(); g.stroke(); }
-    if (b1.prog > 0) {
-      g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(x - 3, y + r + 0.9, 6, 0.9);
-      g.fillStyle = b1.acao === 'desarmando' ? '#5cb3ff' : '#f2b134'; g.fillRect(x - 3, y + r + 0.9, 6 * b1.prog, 0.9);
-    }
-  });
+  const nuvem = fumaca();
   for (const s of q1.smokes) {
     const n = Math.ceil(s.c.length * s.f);
+    g.globalAlpha = 0.72 * s.fim;
     for (let k = 0; k < n; k++) {
       const c = s.c[k]!, x = (c % j.largura) + 0.5, y = Math.floor(c / j.largura) + 0.5;
       if (q1.buracos.some((h) => Math.abs(h.x - x) < 2 && Math.abs(h.y - y) < 2)) continue;
-      g.fillStyle = `rgba(${178 + (c % 5) * 5},${188 + (c % 4) * 5},200,${0.42 * s.fim})`;
-      g.beginPath(); g.arc(x + Math.sin(t * 0.03 + c) * 0.15, y, 0.95, 0, 7); g.fill();
+      const p = P(x, y, 1), r = 1.35 + (c % 4) * 0.14;
+      g.drawImage(nuvem, p.x - r + Math.sin(t * 0.03 + c) * 0.2, p.y - r + Math.cos(t * 0.024 + c) * 0.12, r * 2, r * 2);
     }
+    g.globalAlpha = 1;
   }
   for (const p of q1.p) {
-    const x = p.ox + (p.ax - p.ox) * p.f, y = p.oy + (p.ay - p.oy) * p.f, h = Math.sin(Math.PI * p.f) * 4;
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x, y, 0.4, 0, 7); g.fill();
-    g.fillStyle = CORES_G[p.g]; g.beginPath(); g.arc(x, y - h, 0.55, 0, 7); g.fill();
+    const x = p.ox + (p.ax - p.ox) * p.f, y = p.oy + (p.ay - p.oy) * p.f, c = P(x, y), a = P(x, y, 1 + Math.sin(Math.PI * p.f) * 6), r = Math.max(0.35, 3 * px);
+    g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(c.x, c.y, r, r * 0.7, 0, 0, 7); g.fill();
+    g.fillStyle = CORES_G[p.g]; g.strokeStyle = '#1b1e22'; g.lineWidth = px; g.beginPath(); g.arc(a.x, a.y, r * 1.2, 0, 7); g.fill(); g.stroke();
   }
-  // Explosões, clarões e números de dano
+  // Retratos flutuando sobre cada jogador. Quem está mais ao sul fica na frente.
+  const R = Math.min(17, 11.5 + 3.2 * cam.z) * px * (larg > 900 ? 1.45 : 1), alto = R * 2.35;
+  vivos.sort((a, b) => a.y - b.y);
+  // Colados, os retratos se afastam para os lados; a seta continua apontando para o lugar certo.
+  const cab = vivos.map((p) => ({ x: p.x, y: p.y - alto }));
+  for (let n = 0; n < 6; n++) for (let a = 0; a < cab.length; a++) for (let b = a + 1; b < cab.length; b++) {
+    const A = cab[a]!, B = cab[b]!, dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), min = R * 1.75;
+    if (d >= min) continue;
+    const s = (min - d) / 2, ux = d > 0.01 ? dx / d : vivos[a]!.i < vivos[b]!.i ? -1 : 1, uy = d > 0.01 ? dy / d : 0;
+    A.x -= ux * s; A.y -= uy * s * 0.5; B.x += ux * s; B.y += uy * s * 0.5;
+  }
+  vivos.forEach((p, k) => {
+    const b = q1.b[p.i]!, c = cab[k]!, cor = COR_LADO[p.i < 5 ? 0 : 1], lim = R * 1.6, dx = c.x - p.x;
+    c.x = p.x + Math.max(-lim, Math.min(lim, dx));
+    g.fillStyle = cor; g.beginPath(); g.moveTo(c.x - R * 0.5, c.y + R * 0.8); g.lineTo(p.x, p.y - R * 0.5); g.lineTo(c.x + R * 0.5, c.y + R * 0.8); g.fill();
+    g.fillStyle = b.cego ? '#fff' : cor; g.beginPath(); g.arc(c.x, c.y, R, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(c.x, c.y, R * 0.86, 0, 7); g.clip(); g.fillStyle = p.i < 5 ? '#7c3b0c' : '#143f78'; g.fillRect(c.x - R, c.y - R, R * 2, R * 2);
+    g.drawImage(retrato(v.ids[p.i]!, v.cores[p.i]!), c.x - R, c.y - R * 0.98, R * 2, R * 2); g.restore();
+    g.lineWidth = 2.4 * px; g.lineCap = 'butt'; g.strokeStyle = 'rgba(12,14,18,.75)'; g.beginPath(); g.arc(c.x, c.y, R, 0, 7); g.stroke();
+    g.strokeStyle = b.v > 50 ? '#fff' : b.v > 25 ? '#ffd166' : '#ff5c5c'; g.beginPath(); g.arc(c.x, c.y, R, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * b.v) / 100); g.stroke();
+    if (q1.c4.com === p.i) { g.fillStyle = '#ffc94d'; g.strokeStyle = '#241a0b'; g.lineWidth = px; g.beginPath(); g.roundRect(c.x + R * 0.45, c.y - R * 1.05, R * 0.75, R * 0.6, R * 0.12); g.fill(); g.stroke(); }
+    if (b.prog > 0) { g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(c.x - R, c.y - R - 6 * px, R * 2, 4 * px); g.fillStyle = b.acao === 'desarmando' ? '#5cb3ff' : '#ffc94d'; g.fillRect(c.x - R, c.y - R - 6 * px, R * 2 * b.prog, 4 * px); }
+  });
   for (let i = eventos.length - 1; i >= 0; i--) {
     const e = eventos[i]!;
     if (e.t < t - 60) break;
     if (e.t > t) continue;
     const idade = t - e.t;
     if (e.tipo === 'detona' && (e.granada === 'flash' || e.granada === 'he') && idade < 9) {
+      const p = P(e.x, e.y, 1);
       g.fillStyle = e.granada === 'flash' ? `rgba(255,255,255,${0.8 - idade * 0.088})` : `rgba(255,120,60,${0.75 - idade * 0.08})`;
-      g.beginPath(); g.arc(e.x, e.y, (e.granada === 'flash' ? 1.5 : 0.8) + idade * 0.5, 0, 7); g.fill();
+      g.beginPath(); g.arc(p.x, p.y, (e.granada === 'flash' ? 1.5 : 0.8) + idade * 0.5, 0, 7); g.fill();
     } else if (e.tipo === 'dano' && idade < 16 && e.regiao !== 'fogo' && aparece(e.em)) {
-      const b = q0.b[e.em]!;
-      g.globalAlpha = 1 - idade / 16; g.fillStyle = e.regiao === 'cabeca' ? '#ffd166' : '#ffffff'; g.textAlign = 'center';
-      g.font = `800 ${12 / esc}px ${FONTE}`; g.fillText(String(e.valor), b.x + ((e.t % 5) - 2) * 0.5, b.y - r - 1.5 - idade * 0.14); g.globalAlpha = 1;
+      const b = q0.b[e.em]!, p = P(b.x, b.y);
+      g.globalAlpha = 1 - idade / 16; g.fillStyle = e.regiao === 'cabeca' ? '#ffd166' : '#fff'; g.strokeStyle = 'rgba(12,14,18,.9)'; g.lineWidth = 3 * px; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.font = `800 ${13 * px}px ${FONTE}`; const y = p.y - alto - idade * 0.5 * px; g.strokeText(String(e.valor), p.x + R * 1.15, y); g.fillText(String(e.valor), p.x + R * 1.15, y); g.globalAlpha = 1;
     } else if (e.tipo === 'c4' && e.acao === 'explodiu') {
-      g.fillStyle = `rgba(255,150,50,${Math.max(0, 0.8 - idade * 0.02)})`; g.beginPath(); g.arc(q1.c4.x, q1.c4.y, Math.min(24, 2 + idade * 1.5), 0, 7); g.fill();
+      const p = P(q1.c4.x, q1.c4.y);
+      g.fillStyle = `rgba(255,150,50,${Math.max(0, 0.8 - idade * 0.02)})`; g.beginPath(); g.arc(p.x, p.y, Math.min(24, 2 + idade * 1.5), 0, 7); g.fill();
     }
   }
-  // Nicks por último, sempre legíveis
-  g.font = `700 ${12 / esc}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-  const usados: [number, number][] = [];
-  q1.b.forEach((b, i) => {
-    if (b.v <= 0 || !aparece(i)) return;
-    let y = b.y - r * 1.32 - 3 / esc;
-    // Colados, os nomes sobem para não se cobrirem.
-    let sobe = 0;
-    while (sobe < 3 && usados.some(([ux, uy]) => Math.abs(ux - b.x) < 46 / esc && Math.abs(uy - y) < 12 / esc)) { y -= 12 / esc; sobe++; }
-    // Aglomerado demais: o nome continua na lista de jogadores.
-    if (sobe > 1) return;
-    usados.push([b.x, y]);
-    g.strokeStyle = 'rgba(12,17,23,0.9)'; g.lineWidth = 3 / esc; g.strokeText(v.nicks[i]!, b.x, y);
-    g.fillStyle = v.cores[i]!; g.fillText(v.nicks[i]!, b.x, y);
-  });
+  // Nomes por último, sempre legíveis
+  const T = larg > 900 ? 16 : 12.5;
+  g.font = `800 ${T * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const usados: { x: number; y: number; l: number }[] = [];
+  for (let k = vivos.length - 1; k >= 0; k--) {
+    const c = cab[k]!, n = v.nicks[vivos[k]!.i]!, l = g.measureText(n).width, y = c.y + R + T * 0.42 * px;
+    // Aglomerado demais: o nome continua nos cartões dos times.
+    if (usados.some((u) => Math.abs(u.x - c.x) < (u.l + l) / 2 && Math.abs(u.y - y) < T * 0.9 * px)) continue;
+    usados.push({ x: c.x, y, l });
+    g.strokeStyle = 'rgba(12,14,18,.92)'; g.lineWidth = 3.4 * px; g.strokeText(n, c.x, y); g.fillStyle = '#fff'; g.fillText(n, c.x, y);
+  }
   g.restore();
 }
 
 /** Câmera automática: enquadra onde há disputa e volta ao mapa todo quando não há. */
-export function seguirAcao(cam: Camera, q: Quadro, eventos: Evento[], j: MapaJson, dt: number): void {
-  if (!cam.auto) return;
-  let x = 0, y = 0, n = 0;
-  for (let i = eventos.length - 1; i >= 0; i--) {
-    const e = eventos[i]!;
-    if (e.t < q.t - 50) break;
-    if (e.t <= q.t && e.tipo === 'tiro') { const b = q.b[e.de]!; x += b.x + e.x; y += b.y + e.y; n += 2; }
+export function seguirAcao(cam: Camera, q: Quadro, eventos: Evento[], fundo: Fundo, dt: number, larg: number, alt: number): void {
+  if (cam.auto) {
+    let x = 0, y = 0, n = 0;
+    const soma = (u: number, w: number, peso: number) => { const p = fundo.pr.ponto(u, w); x += p.x * peso; y += p.y * peso; n += peso; };
+    for (let i = eventos.length - 1; i >= 0; i--) {
+      const e = eventos[i]!;
+      if (e.t < q.t - 50) break;
+      if (e.t <= q.t && e.tipo === 'tiro') { const b = q.b[e.de]!; soma(b.x, b.y, 1); soma(e.x, e.y, 1); }
+    }
+    if (q.c4.plantada) soma(q.c4.x, q.c4.y, 3);
+    const casa = cameraInicial(fundo), z = n ? (larg > 900 ? 1.35 : 1.75) : 1, k = 1 - Math.exp(-dt * 1.8);
+    cam.x += ((n ? x / n : casa.x) - cam.x) * k; cam.y += ((n ? y / n : casa.y) - cam.y) * k; cam.z += (z - cam.z) * k;
   }
-  if (q.c4.plantada) { x += q.c4.x * 3; y += q.c4.y * 3; n += 3; }
-  const z = n ? 1.65 : 1, k = 1 - Math.exp(-dt * 1.8);
-  const mx = j.largura / 2 / z, my = j.altura / 2 / z;
-  const ax = n ? Math.max(mx, Math.min(j.largura - mx, x / n)) : j.largura / 2, ay = n ? Math.max(my, Math.min(j.altura - my, y / n)) : j.altura / 2;
-  cam.x += (ax - cam.x) * k; cam.y += (ay - cam.y) * k; cam.z += (z - cam.z) * k;
+  prender(cam, fundo, larg, alt);
 }

@@ -37,7 +37,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,json,woff2}'],
+        maximumFileSizeToCacheInBytes: 4_000_000,
         // Dados diários: rede primeiro, última cópia guardada quando offline.
         globIgnores: ['data/**'],
         navigateFallback: `${base}index.html`,

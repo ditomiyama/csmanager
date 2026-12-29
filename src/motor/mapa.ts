@@ -6,7 +6,14 @@ export interface AtaqueBomb {
   espera: Ponto[]; entrada: Ponto[]; pos: Ponto[];
   smokes: Ponto[]; flashes: Ponto[]; molotovs: Ponto[];
 }
+/** Só aparência: não muda nada na partida. */
+export interface VisualMapa {
+  semente: number; pisos: Record<string, 'madeira' | 'ladrilho' | 'pedra'>;
+  marcos: { tipo: 'domo' | 'torre' | 'ruina'; r: Ret }[];
+  carros?: { p: Ponto; giro: number; cor: string }[]; sol?: [number, number, number]; exposicao?: number;
+}
 export interface MapaJson {
+  visual?: VisualMapa;
   id: string; nome: string; largura: number; altura: number;
   /** Chão. Tudo que não é área é parede. */
   areas: { nome: string; r: Ret }[];

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MapaJson } from '../motor/mapa';
 import { lado, type EstadoPartida, type RoundPreparado } from '../motor/partida';
 import type { FimDoWorker, Quadro } from '../motor/quadro';
 import { ARMAS, type ArmaId, type Evento, type Ordem } from '../motor/tipos';
 import type { Pedido, Resposta } from '../motor/worker';
-import { desenharMapa, desenharQuadro, seguirAcao, type Camera } from '../render/cena';
+import { cameraInicial, carregarFundo, desenharQuadro, escalaBase, prender, seguirAcao, type Camera } from '../render/cena';
+import { retrato } from '../render/retrato';
+import { Arma, Granadas } from './Icones';
 import type { Preferencias } from '../dados/save';
 
 interface Props {
@@ -17,19 +19,26 @@ const ORDENS: Record<'TR' | 'CT', [Ordem, string][]> = {
 };
 const relogio = (s: number) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 
+function Retrato({ id, cor }: { id: string; cor: string }) {
+  const url = useMemo(() => retrato(id, cor).toDataURL(), [id, cor]);
+  return <img src={url} alt="" />;
+}
+
 export function AoVivo({ p, prep, mapa, prefs, mudarPrefs, terminou }: Props) {
   const tela = useRef<HTMLCanvasElement>(null);
   const meuLado = lado(p, 0), t0 = meuLado === 'TR' ? 0 : 1;
   const comb = [...prep.entrada.tr, ...prep.entrada.ct], nicks = comb.map((c) => c.nick);
   const corTR = p.times[t0]!.cor, corCT = p.times[t0 === 0 ? 1 : 0]!.cor;
-  const [painel, setPainel] = useState<{ q: Quadro; feed: Extract<Evento, { tipo: 'kill' }>[] } | null>(null);
+  const [painel, setPainel] = useState<{ q: Quadro; feed: Extract<Evento, { tipo: 'kill' }>[]; k: number[] } | null>(null);
   const [pausado, setPausado] = useState(false);
   const [ordens, setOrdens] = useState<Ordem[]>([]);
   const [auto, setAuto] = useState(true);
   const [acabou, setAcabou] = useState(false);
   const ctl = useRef({ vel: prefs.velocidade as number, pausado: false, pular: false, soMeu: prefs.soMeuTime });
   ctl.current.vel = prefs.velocidade; ctl.current.pausado = pausado; ctl.current.soMeu = prefs.soMeuTime;
-  const cam = useRef<Camera>({ x: mapa.largura / 2, y: mapa.altura / 2, z: 1, auto: true });
+  const cam = useRef<Camera>(null as unknown as Camera);
+  const fundo = useMemo(() => carregarFundo(mapa), [mapa]);
+  cam.current ??= cameraInicial(fundo);
   cam.current.auto = auto;
   const worker = useRef<Worker | null>(null);
   const pedir = (m: Pedido) => worker.current?.postMessage(m);
@@ -45,7 +54,7 @@ export function AoVivo({ p, prep, mapa, prefs, mudarPrefs, terminou }: Props) {
       quadros.push(...m.data.quadros); eventos.push(...m.data.eventos); fim = m.data.fim ?? fim;
     };
     pedir({ tipo: 'iniciar', mapa, entrada: prep.entrada });
-    const fundo = desenharMapa(mapa), cores = comb.map((_, i) => (i < 5 ? corTR : corCT));
+    const cores = comb.map((_, i) => (i < 5 ? corTR : corCT));
     const meu = meuLado === 'TR' ? [0, 1, 2, 3, 4] : [5, 6, 7, 8, 9];
     const passo = (agora: number) => {
       if (!vivo) return;
@@ -64,12 +73,14 @@ export function AoVivo({ p, prep, mapa, prefs, mudarPrefs, terminou }: Props) {
         if (cv.width !== Math.round(l * dpr) || cv.height !== Math.round(a * dpr)) { cv.width = Math.round(l * dpr); cv.height = Math.round(a * dpr); }
         const g = cv.getContext('2d')!;
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        seguirAcao(cam.current, q0, eventos, mapa, dt);
-        desenharQuadro(g, l, a, fundo, mapa, q0, q1, pos - i, eventos, cam.current, { cores, nicks, meu, soMeuTime: c.soMeu });
+        seguirAcao(cam.current, q0, eventos, fundo, dt, l, a);
+        desenharQuadro(g, l, a, fundo, q0, q1, pos - i, eventos, cam.current, { cores, nicks, ids: comb.map((x) => x.id), meu, soMeuTime: c.soMeu });
       }
       if (agora - ultimoPainel > 120) {
         ultimoPainel = agora;
-        setPainel({ q: q0, feed: eventos.filter((e): e is Extract<Evento, { tipo: 'kill' }> => e.tipo === 'kill' && e.t <= q0.t && e.t > q0.t - 110).slice(-4) });
+        const k = new Array<number>(10).fill(0);
+        for (const e of eventos) if (e.tipo === 'kill' && e.t <= q0.t && e.de >= 0) k[e.de]!++;
+        setPainel({ k, q: q0, feed: eventos.filter((e): e is Extract<Evento, { tipo: 'kill' }> => e.tipo === 'kill' && e.t <= q0.t && e.t > q0.t - 110).slice(-4) });
       }
       if (fim && i >= quadros.length - 1) {
         tFim += dt;
@@ -85,7 +96,7 @@ export function AoVivo({ p, prep, mapa, prefs, mudarPrefs, terminou }: Props) {
   const aoMover = (e: PointerEvent) => {
     const d = dedos.current, ant = d.get(e.pointerId);
     if (!ant) return;
-    const cv = tela.current!, base = Math.min(cv.clientWidth / mapa.largura, cv.clientHeight / mapa.altura), c = cam.current;
+    const cv = tela.current!, base = escalaBase(fundo, cv.clientWidth, cv.clientHeight), c = cam.current;
     if (d.size === 1) { c.x -= (e.clientX - ant.x) / (base * c.z); c.y -= (e.clientY - ant.y) / (base * c.z); if (auto) setAuto(false); }
     else if (d.size === 2) {
       const o = [...d.entries()].find(([k]) => k !== e.pointerId)![1];
@@ -93,26 +104,42 @@ export function AoVivo({ p, prep, mapa, prefs, mudarPrefs, terminou }: Props) {
       if (a > 0) c.z = Math.max(1, Math.min(4, c.z * (b / a)));
       if (auto) setAuto(false);
     }
-    c.x = Math.max(0, Math.min(mapa.largura, c.x)); c.y = Math.max(0, Math.min(mapa.altura, c.y));
+    prender(c, fundo, cv.clientWidth, cv.clientHeight);
     d.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
   const q = painel?.q, vivos = (tr: boolean) => q?.b.filter((b, i) => b.v > 0 && i < 5 === tr).length ?? 5;
+  const time = (tr: boolean): 0 | 1 => (tr ? t0 : t0 === 0 ? 1 : 0);
   const equipe = (tr: boolean) => (
-    <ul class={`equipe ${tr ? 'TR' : 'CT'}`} style={{ '--cor': tr ? corTR : corCT }}>
-      {comb.map((c, i) => i < 5 === tr && (
-        <li key={c.id} class={q && q.b[i]!.v <= 0 ? 'morto' : ''}>
-          <b>{c.nick}</b><span>{q && q.b[i]!.v <= 0 ? 'fora' : `${q?.b[i]!.v ?? 100} · ${ARMAS[q?.b[i]!.arma ?? c.arma].nome}`}</span><i style={{ width: `${q?.b[i]!.v ?? 100}%` }} />
-        </li>
-      ))}
-    </ul>
+    <section class={`equipe ${tr ? 'TR' : 'CT'}`}>
+      <h2>{p.times[time(tr)]!.nome}</h2>
+      <ul>
+        {comb.map((c, i) => {
+          if (i < 5 !== tr) return null;
+          const b = q?.b[i], vida = b?.v ?? 100, e = p.estat[c.id], ordem = p.times[time(tr)]!.jogadores.findIndex((x) => x.id === c.id);
+          return (
+            <li key={c.id} class={vida <= 0 ? 'morto' : ''}>
+              <Retrato id={c.id} cor={tr ? corTR : corCT} />
+              <b>{c.nick}</b>
+              <Arma id={b?.arma ?? c.arma} />
+              <span class="kd">{(e?.kills ?? 0) + (painel?.k[i] ?? 0)}/{(e?.mortes ?? 0) + (vida <= 0 ? 1 : 0)}</span>
+              <span class="grana">${(prep.compras[time(tr)].dinheiro[ordem] ?? 0).toLocaleString('pt-BR')}</span>
+              <Granadas g={vida > 0 ? b?.g ?? c.granadas : []} />
+              <strong>{vida <= 0 ? 'fora' : vida}</strong>
+              <i style={{ width: `${vida}%` }} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
-  const din = (t: 0 | 1) => prep.compras[t].dinheiro.reduce((a, b) => a + b, 0).toLocaleString('pt-BR');
+  const meuTR = meuLado === 'TR';
   return (
     <main class="aovivo">
       <header class="placar">
-        <div style={{ color: p.times[0].cor }}><b>{p.placar[0]}</b><span>{p.times[0].nome}</span><small>{meuLado} · {vivos(meuLado === 'TR')} vivos · ${din(0)}</small></div>
-        <strong class={q?.c4.plantada ? 'c4' : ''} data-testid="relogio">{q?.c4.plantada ? 'C4 ' : ''}{relogio(q?.resta ?? 115)}</strong>
-        <div style={{ color: p.times[1].cor }}><b>{p.placar[1]}</b><span>{p.times[1].nome}</span><small>{meuLado === 'TR' ? 'CT' : 'TR'} · {vivos(meuLado !== 'TR')} vivos · ${din(1)}</small></div>
+        <div class={meuLado}><span>{p.times[0].nome}</span><b>{p.placar[0]}</b></div>
+        <p><small>Round {p.round}</small><strong class={q?.c4.plantada ? 'c4' : ''} data-testid="relogio">{q?.c4.plantada ? 'C4 ' : ''}{relogio(q?.resta ?? 115)}</strong></p>
+        <div class={meuTR ? 'CT' : 'TR'}><b>{p.placar[1]}</b><span>{p.times[1].nome}</span></div>
+        <p class="vivos"><b class={meuLado}>{vivos(meuTR)}</b> contra <b class={meuTR ? 'CT' : 'TR'}>{vivos(!meuTR)}</b></p>
       </header>
       <div class="palco">
         <canvas ref={tela} aria-label="Partida vista de cima"
@@ -121,12 +148,12 @@ export function AoVivo({ p, prep, mapa, prefs, mudarPrefs, terminou }: Props) {
           onWheel={(e) => { cam.current.z = Math.max(1, Math.min(4, cam.current.z * (e.deltaY < 0 ? 1.15 : 0.87))); setAuto(false); }} />
         <ol class="feed">
           {painel?.feed.map((k) => (
-            <li key={`${k.t}-${k.em}`}><b style={{ color: k.de < 5 ? corTR : corCT }}>{k.de >= 0 ? nicks[k.de] : 'C4'}</b> {k.arma in ARMAS ? ARMAS[k.arma as ArmaId].nome : { he: 'HE', molotov: 'fogo' }[k.arma] ?? ''}{k.hs ? ' na cabeça' : ''} <b style={{ color: k.em < 5 ? corTR : corCT }}>{nicks[k.em]}</b></li>
+            <li key={`${k.t}-${k.em}`}><b style={{ color: k.de < 5 ? '#ffb163' : '#86bbff' }}>{k.de >= 0 ? nicks[k.de] : 'C4'}</b> {k.arma in ARMAS ? <Arma id={k.arma as ArmaId} /> : { he: 'HE', molotov: 'fogo' }[k.arma] ?? ''}{k.hs ? ' na cabeça' : ''} <b style={{ color: k.em < 5 ? '#ffb163' : '#86bbff' }}>{nicks[k.em]}</b></li>
           ))}
         </ol>
         {!auto && <button class="recentrar" onClick={() => setAuto(true)}>Câmera automática</button>}
       </div>
-      <div class="equipes">{equipe(meuLado === 'TR')}{equipe(meuLado !== 'TR')}</div>
+      <div class="equipes">{equipe(meuTR)}{equipe(!meuTR)}</div>
       <div class="ordens" aria-label="Ordens rápidas">
         {ORDENS[meuLado].map(([o, n]) => (
           <button key={o} class={ordens.includes(o) ? 'ativo' : ''} disabled={acabou || ordens.length >= 2 || ordens.includes(o)} onClick={() => { setOrdens([...ordens, o]); pedir({ tipo: 'ordem', lado: meuLado, ordem: o }); }}>{n}</button>
