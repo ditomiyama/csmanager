@@ -11,6 +11,8 @@ test('abre, guarda a cópia e funciona sem internet', async ({ page, context }) 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'CS Manager' })).toBeVisible();
   await expect(page.getByTestId('estado-offline')).toContainText('Sem internet');
+  await page.getByRole('button', { name: 'Escolher time e jogar' }).click();
+  await expect(page.getByRole('button', { name: /Furya/ })).toBeVisible();
   expect(erros).toEqual([]);
 });
 

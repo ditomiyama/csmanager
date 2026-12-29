@@ -2,17 +2,12 @@
 
 A especificação completa está em `PROMPT-cs-manager.md`.
 
-## Fase 1, base: falta publicar
+## Fase 1, base: publicada
 
-Feito e testado no computador:
-- Projeto, tela inicial, manifesto, ícones, abertura sem internet (Playwright, 390x844).
-- Aviso de versão nova que espera a partida acabar.
+No ar em https://csmanager.extrafy.com.br, com HTTPS obrigatório. Cada envio para `main` testa e publica.
+`npm run e2e:publicado` roda os testes de navegador contra o site real (inclui abrir sem internet).
 
-Repositório público e GitHub Pages ativo com o domínio csmanager.extrafy.com.br.
-
-Falta:
-- Criar na Cloudflare o CNAME csmanager para ditomiyama.github.io e depois ligar o HTTPS obrigatório no Pages.
-- Testar instalação e abertura sem internet em um celular de verdade.
+Falta: testar a instalação em um celular de verdade (Android e iPhone).
 
 ## Fase 2, motor e mapa Miragem: pronta
 
@@ -32,10 +27,22 @@ Falta da seção 3 e 4 do prompt:
 - Escolher à mão quem segura cada bomb: hoje isso vem da função do jogador.
 - Medir quadros por segundo em celular de verdade.
 
-## Fases 4 a 8: não iniciadas
+## Fase 4, dados reais: pronta
 
-Os dois times atuais são inventados. Nenhum dado real foi usado ainda.
-Para a Fase 5: medir o rating médio por função em muitas partidas (em jogos isolados varia demais para concluir algo).
+- 38 times (9 brasileiros) e 190 jogadores, com apelidos, escudos próprios e ficha do jogador.
+- `npm run dados` lê a Valve, junta com `public/data/hltv.json`, valida e publica. `npm run validar-dados` só confere.
+- Rotina diária às 06:17 UTC em `.github/workflows/dados.yml`. Arquivo quebrado é recusado e o de ontem fica (`testes/dados`).
+
+Limites dos dados atuais:
+- Só há rating para os 80 jogadores do top 16. Os outros 110 são estimados pela força do time, e a ficha diz isso.
+- Não há ADR, KAST, clutch etc. de ninguém: todos os atributos derivam do rating e da função.
+- IGL e AWP vêm de uma página de 06/12/2026; entry, lurker, suporte e âncora são estimados. Fluxo e Galorys não estavam nela.
+- Os termos de uso da HLTV não foram encontrados na pesquisa; a tarefa diária da seção 13 ainda não existe.
+- Mundo vivo ou congelado depende da carreira (Fase 6).
+
+## Fases 5 a 8: não iniciadas
+
+Para a Fase 5: medir o rating médio por função em muitas partidas.
 
 ## Observações
 

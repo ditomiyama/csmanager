@@ -8,3 +8,6 @@
 - **29/12/2026, paredes no JSON do mapa.** O arquivo descreve o chão (`areas`) e as `coberturas`; tudo que não é chão é parede. Fica mais simples de desenhar e impossível de deixar buraco.
 - **29/12/2026, malha de navegação em grade de 1 m**, com A* e suavização.
 - **29/12/2026, números das armas.** Preço e recompensa conferidos em duas fontes. Dano, cadência, precisão e duração de utilitários não foram confirmados na web; estão em `naoConfirmado` no `regras.json`.
+- **29/12/2026, conflito entre fontes.** Vale o elenco e a pontuação de data mais nova entre a Valve e a HLTV. Elenco incompleto na Valve não substitui um completo.
+- **29/12/2026, rating recente de outro site.** É levado para a escala da HLTV por média e desvio dos jogadores que têm os dois números, e só depois entra com peso 70%.
+- **29/12/2026, times brasileiros extras.** Imperial, DENDELE, paiN, Fluxo, BESTIA (elenco brasileiro) e Galorys, com elenco da Valve.

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { registerSW } from 'virtual:pwa-register';
-import { TIMES_EXIBICAO } from '../dados/exibicao';
 import { lerPartida } from '../dados/save';
 import type { EstadoPartida } from '../motor/partida';
 import { atualizacao } from './atualizacao';
 import { Jogo, criarPartida } from './Jogo';
+import { Times } from './Times';
+import { carregarAtual } from '../dados/carregar';
+import type { Atual } from '../dados/formato';
 
 interface EventoInstalar extends Event {
   prompt(): Promise<void>;
@@ -25,7 +27,10 @@ export function App() {
 
   const [partida, setPartida] = useState<EstadoPartida | null>(null);
   const [salva, setSalva] = useState<EstadoPartida | null>(null);
-  const [novo, setNovo] = useState(false);
+  const [escolhendo, setEscolhendo] = useState(false);
+  const [dados, setDados] = useState<Atual | null>(null);
+  const [semDados, setSemDados] = useState(false);
+  useEffect(() => { void carregarAtual().then((d) => { setDados(d); setSemDados(!d); }); }, [conectado]);
 
   useEffect(() => { if (!partida) void lerPartida().then(setSalva); }, [partida]);
   useEffect(() => {
@@ -48,7 +53,8 @@ export function App() {
     };
   }, []);
 
-  if (partida) return <Jogo inicial={partida} sair={() => { setNovo(false); setPartida(null); }} />;
+  if (partida) return <Jogo inicial={partida} sair={() => { setEscolhendo(false); setPartida(null); }} />;
+  if (escolhendo && dados) return <Times dados={dados} apaga={salva !== null} voltar={() => setEscolhendo(false)} jogar={(meu, rival) => setPartida(criarPartida(meu, rival))} />;
   return (
     <main class="inicio">
       {aviso && (
@@ -68,24 +74,11 @@ export function App() {
         <p class="lema">Você não atira. Você decide o round.</p>
       </header>
       <section class="estado">
-        {salva && !novo && (
-          <>
-            <button class="principal" onClick={() => setPartida(salva)}>Continuar: {salva.placar[0]} a {salva.placar[1]}, round {salva.round}</button>
-            <button class="largo" onClick={() => setNovo(true)}>Nova partida</button>
-          </>
-        )}
-        {(!salva || novo) && (
-          <>
-            <h2>Escolha seu time</h2>
-            <div class="times">
-              {TIMES_EXIBICAO.map((t, i) => (
-                <button key={t.id} style={{ '--cor': t.cor }} onClick={() => setPartida(criarPartida(i as 0 | 1))}><b>{t.nome}</b><span>{t.jogadores.map((j) => j.nick).join(', ')}</span></button>
-              ))}
-            </div>
-            {novo && <p>Começar agora apaga a partida salva.</p>}
-          </>
-        )}
-        <p>Em construção: por enquanto há uma partida avulsa no mapa Miragem, com times inventados. A carreira ainda não existe.</p>
+        {salva && <button class="principal" onClick={() => setPartida(salva)}>Continuar: {salva.placar[0]} a {salva.placar[1]}, round {salva.round}</button>}
+        <button class={salva ? 'largo' : 'principal'} disabled={!dados} onClick={() => setEscolhendo(true)}>{salva ? 'Nova partida' : 'Escolher time e jogar'}</button>
+        {dados && <p class="data">Dados de {dados.data.split('-').reverse().join('/')}</p>}
+        {semDados && <p>Não foi possível baixar os times. Conecte à internet na primeira vez.</p>}
+        <p>Em construção: por enquanto há partidas avulsas no mapa Miragem. A carreira ainda não existe.</p>
         {instalar && !jaInstalado() && (
           <button class="largo" onClick={() => instalar.prompt().then(() => setInstalar(null))}>
             Instalar no aparelho

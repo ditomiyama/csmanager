@@ -11,7 +11,10 @@
     "test": "node scripts/testar.mjs",
     "e2e": "playwright test",
     "icones": "node scripts/gerar-icones.mjs",
-    "medir": "node scripts/rodar.mjs scripts/medir.ts"
+    "medir": "node scripts/rodar.mjs scripts/medir.ts",
+    "e2e:publicado": "playwright test -c playwright.publicado.config.ts",
+    "dados": "node scripts/rodar.mjs scripts/dados/valve.ts && node scripts/rodar.mjs scripts/dados/montar.ts",
+    "validar-dados": "node scripts/rodar.mjs scripts/dados/montar.ts --conferir"
   },
   "dependencies": {
     "idb": "^8.0.4",

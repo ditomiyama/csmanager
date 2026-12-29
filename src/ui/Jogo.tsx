@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import miragem from '../../mapas/miragem.json';
-import { TIMES_EXIBICAO } from '../dados/exibicao';
 import { PREFS, guardarPartida, guardarPrefs, lerPrefs, type Preferencias } from '../dados/save';
 import type { MapaJson } from '../motor/mapa';
-import { concluirRound, ehPistola, novaPartida, prepararRound, rating, type Decisao, type EstadoPartida, type RoundPreparado } from '../motor/partida';
+import { concluirRound, ehPistola, novaPartida, prepararRound, rating, type Decisao, type EstadoPartida, type RoundPreparado, type TimePartida } from '../motor/partida';
 import { resumir, type Resumo } from '../motor/resumo';
 import { AoVivo } from './AoVivo';
 import { atualizacao } from './atualizacao';
@@ -11,9 +10,9 @@ import { Tatica } from './Tatica';
 
 const MAPAS: Record<string, MapaJson> = { miragem: miragem as unknown as MapaJson };
 
-export function criarPartida(meu: 0 | 1): EstadoPartida {
+export function criarPartida(meu: TimePartida, rival: TimePartida): EstadoPartida {
   const semente = crypto.getRandomValues(new Int32Array(1))[0]!;
-  return novaPartida('miragem', TIMES_EXIBICAO[meu]!, TIMES_EXIBICAO[meu === 0 ? 1 : 0]!, semente, semente % 2 === 0 ? 'TR' : 'CT');
+  return novaPartida('miragem', meu, rival, semente, semente % 2 === 0 ? 'TR' : 'CT');
 }
 
 export function Jogo({ inicial, sair }: { inicial: EstadoPartida; sair(): void }) {

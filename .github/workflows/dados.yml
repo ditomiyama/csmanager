@@ -1,0 +1,50 @@
+name: Dados do dia
+
+on:
+  schedule:
+    - cron: '17 6 * * *' # 03:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: dados
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: dados
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run dados
+      - name: Conferir o que vai ao ar
+        if: steps.dados.outcome == 'success'
+        run: npm run validar-dados
+      - name: Guardar mudanças
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Se foi recusado, guarda só o registro do erro e mantém os dados de ontem.
+          if [ "${{ steps.dados.outcome }}" = success ]; then git add public/data src/dados/apelidos.json data-log.md; else git add data-log.md 2>/dev/null || true; fi
+          if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Dados do dia"
+          git pull --rebase
+          git push
+          # O push feito pelo robô não dispara outros fluxos: chama a publicação.
+          if [ "${{ steps.dados.outcome }}" = success ]; then gh workflow run publicar.yml; fi
+      - name: Acusar dados recusados
+        if: steps.dados.outcome != 'success'
+        run: exit 1

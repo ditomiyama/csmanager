@@ -31,3 +31,5 @@ export async function guardarPrefs(p: Preferencias): Promise<void> { await (awai
 export async function lerPrefs(): Promise<Preferencias> {
   return { ...PREFS, ...((await (await banco()).get('dados', 'prefs')) as Partial<Preferencias> | undefined) };
 }
+export async function guardarDados(d: unknown): Promise<void> { await (await banco()).put('dados', d, 'atual'); }
+export async function lerDados(): Promise<unknown> { return (await banco()).get('dados', 'atual'); }

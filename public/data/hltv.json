@@ -1,0 +1,1007 @@
+{
+ "versao": 1,
+ "atualizadoEm": "2026-12-29",
+ "ranking": {
+  "data": "2026-12-20",
+  "fonte": "Ranking Valve visto na HLTV"
+ },
+ "fontes": {
+  "carreira": "HLTV, estatísticas de carreira",
+  "recente": "esport.vision, últimos 3 meses contra o top 50"
+ },
+ "escalaRecente": "outra",
+ "times": [
+  {
+   "nome": "FURIA",
+   "pontos": 1990,
+   "jogadores": [
+    {
+     "nick": "FalleN",
+     "carreira": 1.03,
+     "recente": null
+    },
+    {
+     "nick": "yuurih",
+     "carreira": 1.07,
+     "recente": null
+    },
+    {
+     "nick": "YEKINDAR",
+     "carreira": 1.04,
+     "recente": null
+    },
+    {
+     "nick": "KSCERATO",
+     "carreira": 1.13,
+     "recente": 1.21
+    },
+    {
+     "nick": "molodoy",
+     "carreira": 1.18,
+     "recente": 1.22
+    }
+   ]
+  },
+  {
+   "nome": "MOUZ",
+   "pontos": 1884,
+   "jogadores": [
+    {
+     "nick": "torzsi",
+     "carreira": 1.12,
+     "recente": 1.08
+    },
+    {
+     "nick": "Spinx",
+     "carreira": 1.08,
+     "recente": 1.14
+    },
+    {
+     "nick": "xertioN",
+     "carreira": 1.02,
+     "recente": null
+    },
+    {
+     "nick": "PR",
+     "carreira": 1.03,
+     "recente": 1.08
+    },
+    {
+     "nick": "xelex",
+     "carreira": 1.07,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Vitality",
+   "pontos": 1852,
+   "jogadores": [
+    {
+     "nick": "apEX",
+     "carreira": 0.98,
+     "recente": null
+    },
+    {
+     "nick": "ropz",
+     "carreira": 1.12,
+     "recente": 1.18
+    },
+    {
+     "nick": "ZywOo",
+     "carreira": 1.27,
+     "recente": 1.27
+    },
+    {
+     "nick": "flameZ",
+     "carreira": 1.04,
+     "recente": 1.08
+    },
+    {
+     "nick": "mezii",
+     "carreira": 1.04,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Spirit",
+   "pontos": 1847,
+   "jogadores": [
+    {
+     "nick": "sh1ro",
+     "carreira": 1.21,
+     "recente": 1.09
+    },
+    {
+     "nick": "magixx",
+     "carreira": 0.98,
+     "recente": null
+    },
+    {
+     "nick": "tN1R",
+     "carreira": 1.04,
+     "recente": null
+    },
+    {
+     "nick": "zont1x",
+     "carreira": 1,
+     "recente": null
+    },
+    {
+     "nick": "donk",
+     "carreira": 1.25,
+     "recente": 1.21
+    }
+   ]
+  },
+  {
+   "nome": "Natus Vincere",
+   "pontos": 1835,
+   "jogadores": [
+    {
+     "nick": "Aleksib",
+     "carreira": 0.91,
+     "recente": null
+    },
+    {
+     "nick": "iM",
+     "carreira": 1.04,
+     "recente": null
+    },
+    {
+     "nick": "b1t",
+     "carreira": 1.06,
+     "recente": 1.13
+    },
+    {
+     "nick": "w0nderful",
+     "carreira": 1.15,
+     "recente": 1.23
+    },
+    {
+     "nick": "makazze",
+     "carreira": 1.04,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "FUT",
+   "pontos": 1813,
+   "jogadores": [
+    {
+     "nick": "SunPayus",
+     "carreira": 1.1,
+     "recente": 1.1
+    },
+    {
+     "nick": "xfl0ud",
+     "carreira": 1,
+     "recente": null
+    },
+    {
+     "nick": "dem0n",
+     "carreira": 1.02,
+     "recente": 1.15
+    },
+    {
+     "nick": "Krabeni",
+     "carreira": 1,
+     "recente": null
+    },
+    {
+     "nick": "dziugss",
+     "carreira": 0.99,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "G2",
+   "pontos": 1808,
+   "jogadores": [
+    {
+     "nick": "huNter-",
+     "carreira": 1.08,
+     "recente": null
+    },
+    {
+     "nick": "NertZ",
+     "carreira": 1.07,
+     "recente": null
+    },
+    {
+     "nick": "r1nkle",
+     "carreira": 1.1,
+     "recente": null
+    },
+    {
+     "nick": "HeavyGod",
+     "carreira": 1.07,
+     "recente": null
+    },
+    {
+     "nick": "MATYS",
+     "carreira": 1.07,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "1win",
+   "pontos": 1762,
+   "jogadores": [
+    {
+     "nick": "Ax1Le",
+     "carreira": 1.08,
+     "recente": null
+    },
+    {
+     "nick": "nafany",
+     "carreira": 0.94,
+     "recente": null
+    },
+    {
+     "nick": "BELCHONOKK",
+     "carreira": 0.99,
+     "recente": null
+    },
+    {
+     "nick": "fame",
+     "carreira": 1.04,
+     "recente": null
+    },
+    {
+     "nick": "ArtFr0st",
+     "carreira": 1.14,
+     "recente": 1.09
+    }
+   ]
+  },
+  {
+   "nome": "Aurora",
+   "pontos": 1753,
+   "jogadores": [
+    {
+     "nick": "XANTARES",
+     "carreira": 1.15,
+     "recente": null
+    },
+    {
+     "nick": "woxic",
+     "carreira": 1.1,
+     "recente": null
+    },
+    {
+     "nick": "Jimpphat",
+     "carreira": 1.09,
+     "recente": 1.09
+    },
+    {
+     "nick": "kyxsan",
+     "carreira": 0.94,
+     "recente": null
+    },
+    {
+     "nick": "Wicadia",
+     "carreira": 1.05,
+     "recente": 1.09
+    }
+   ]
+  },
+  {
+   "nome": "BetBoom",
+   "pontos": 1752,
+   "jogadores": [
+    {
+     "nick": "Boombl4",
+     "carreira": 0.95,
+     "recente": null
+    },
+    {
+     "nick": "zorte",
+     "carreira": 1.1,
+     "recente": null
+    },
+    {
+     "nick": "S1ren",
+     "carreira": 0.98,
+     "recente": null
+    },
+    {
+     "nick": "d1Ledez",
+     "carreira": 1.04,
+     "recente": null
+    },
+    {
+     "nick": "Magnojez",
+     "carreira": 1.04,
+     "recente": 1.09
+    }
+   ]
+  },
+  {
+   "nome": "Falcons",
+   "pontos": 1692,
+   "jogadores": [
+    {
+     "nick": "karrigan",
+     "carreira": 0.88,
+     "recente": null
+    },
+    {
+     "nick": "NiKo",
+     "carreira": 1.14,
+     "recente": null
+    },
+    {
+     "nick": "TeSeS",
+     "carreira": 1.02,
+     "recente": null
+    },
+    {
+     "nick": "m0NESY",
+     "carreira": 1.2,
+     "recente": 1.22
+    },
+    {
+     "nick": "kyousuke",
+     "carreira": 1.15,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "The MongolZ",
+   "pontos": 1688,
+   "jogadores": [
+    {
+     "nick": "nin9",
+     "carreira": 1.05,
+     "recente": null
+    },
+    {
+     "nick": "bLitz",
+     "carreira": 1.02,
+     "recente": null
+    },
+    {
+     "nick": "Techno",
+     "carreira": 0.96,
+     "recente": null
+    },
+    {
+     "nick": "910",
+     "carreira": 1.08,
+     "recente": 1.12
+    },
+    {
+     "nick": "cobrazera",
+     "carreira": 1.03,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Ninjas in Pyjamas",
+   "pontos": 1647,
+   "jogadores": [
+    {
+     "nick": "stavn",
+     "carreira": 1.05,
+     "recente": 1.1
+    },
+    {
+     "nick": "sjuush",
+     "carreira": 1.01,
+     "recente": null
+    },
+    {
+     "nick": "Krimbo",
+     "carreira": 1.06,
+     "recente": null
+    },
+    {
+     "nick": "adamb",
+     "carreira": 1.01,
+     "recente": null
+    },
+    {
+     "nick": "xKacpersky",
+     "carreira": 1.04,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Nemiga",
+   "pontos": 1624,
+   "jogadores": [
+    {
+     "nick": "KaiR0N-",
+     "carreira": 1.03,
+     "recente": null
+    },
+    {
+     "nick": "Xant3r",
+     "carreira": 0.97,
+     "recente": null
+    },
+    {
+     "nick": "robo",
+     "carreira": 0.94,
+     "recente": null
+    },
+    {
+     "nick": "khaN",
+     "carreira": 1.09,
+     "recente": null
+    },
+    {
+     "nick": "syph0",
+     "carreira": 1.03,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Legacy",
+   "pontos": 1591,
+   "jogadores": [
+    {
+     "nick": "arT",
+     "carreira": 0.97,
+     "recente": null
+    },
+    {
+     "nick": "dumau",
+     "carreira": 1.09,
+     "recente": null
+    },
+    {
+     "nick": "latto",
+     "carreira": 1.08,
+     "recente": 1.1
+    },
+    {
+     "nick": "try",
+     "carreira": 1.16,
+     "recente": null
+    },
+    {
+     "nick": "ksloks",
+     "carreira": 1.05,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "PARIVISION",
+   "pontos": 1548,
+   "jogadores": [
+    {
+     "nick": "HObbit",
+     "carreira": 1.05,
+     "recente": null
+    },
+    {
+     "nick": "FL1T",
+     "carreira": 1.06,
+     "recente": null
+    },
+    {
+     "nick": "Jame",
+     "carreira": 1.12,
+     "recente": null
+    },
+    {
+     "nick": "xiELO",
+     "carreira": 1.01,
+     "recente": null
+    },
+    {
+     "nick": "zweih",
+     "carreira": 1,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Astralis",
+   "pontos": 1522,
+   "jogadores": [
+    {
+     "nick": "phzy",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "siuhy",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Staehr",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Anlelele",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "ryu",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Liquid",
+   "pontos": 1515,
+   "jogadores": [
+    {
+     "nick": "NAF",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "EliGE",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "malbsMd",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "JT",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Jorko",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "100 Thieves",
+   "pontos": 1507,
+   "jogadores": [
+    {
+     "nick": "device",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "rain",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Gizmy",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "sirah",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "poiii",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "HEROIC",
+   "pontos": 1486,
+   "jogadores": [
+    {
+     "nick": "Brollan",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "nilo",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "susp",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "MartinezSa",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Chr1zN",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "B8",
+   "pontos": 1472,
+   "jogadores": [
+    {
+     "nick": "alex666",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "npl",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "kensizor",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "esenthial",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "s1zzi",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "BIG",
+   "pontos": 1469,
+   "jogadores": [
+    {
+     "nick": "tabseN",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "JDC",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "faveN",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "blameF",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "gr1ks",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "MIBR",
+   "pontos": 1452,
+   "jogadores": [
+    {
+     "nick": "LNZ",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "nqz",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "insani",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "venomzera",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "tomaszin",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "fnatic",
+   "pontos": 1438,
+   "jogadores": [
+    {
+     "nick": "fEAR",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "jambo",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "jackasmo",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "cairne",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "mazay",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "FlyQuest",
+   "pontos": 1430,
+   "jogadores": [
+    {
+     "nick": "jks",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "aliStair",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "INS",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Vexite",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "nettik",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "HOTU",
+   "pontos": 1418,
+   "jogadores": [
+    {
+     "nick": "n0rb3r7",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "kade0",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "mizu",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "dwushka",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "frontales",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "magic",
+   "pontos": 1394,
+   "jogadores": [
+    {
+     "nick": "MaSvAl",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "lattykk",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "sFade8",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "AW",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "tenzy",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Luminosity",
+   "pontos": 1371,
+   "jogadores": [
+    {
+     "nick": "Rainwaker",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "afro",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "lux",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "yxngstxr",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "AZUWU",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "SINNERS",
+   "pontos": 1367,
+   "jogadores": [
+    {
+     "nick": "beastik",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "SHOCK",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "MoDo",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "kisserek",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "stressarN",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Eternal Fire",
+   "pontos": 1351,
+   "jogadores": [
+    {
+     "nick": "MisteM",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "regali",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "soulfly",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Kvem",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "jottAAA",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "FaZe",
+   "pontos": 1344,
+   "jogadores": [
+    {
+     "nick": "frozen",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Twistzz",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Neityu",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "jcobbb",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "JBOEN",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  },
+  {
+   "nome": "Envy",
+   "pontos": 1325,
+   "jogadores": [
+    {
+     "nick": "Maka",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Lucky",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "misutaaa",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Kursy",
+     "carreira": null,
+     "recente": null
+    },
+    {
+     "nick": "Graviti",
+     "carreira": null,
+     "recente": null
+    }
+   ]
+  }
+ ]
+}
