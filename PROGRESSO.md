@@ -19,9 +19,22 @@ Falta:
 - `npm run medir` (times iguais, todas as táticas): CT vence 47,3%, 6,7 kills por round, 27% de trades, 52% de headshots.
 - Pendente para a Fase 5: rushA, splitB e executeA vencem demais (66 a 71%); plante em 84% dos rounds é mais alto que no jogo real.
 
-## Fase 3, partida jogável: em andamento
+## Fase 3, partida jogável: pronta no computador
+
+- Tática, compra com drop, ajustes por jogador, 2 ordens por round, 4 pausas, leitura do adversário, resumo, prorrogação e save após cada round.
+- Partida inteira jogada do começo ao fim por teste de navegador (`e2e/partida.spec.ts`).
+
+Falta da seção 3 e 4 do prompt:
+- Criar e salvar táticas desenhando no mapa, e replay (Fase 7).
+- Som (Fase 8).
+- 3 espaços de save e exportar/importar: hoje há um só, da partida avulsa (Fase 6).
+- Escolher à mão quem segura cada bomb: hoje isso vem da função do jogador.
+- Medir quadros por segundo em celular de verdade.
 
 ## Fases 4 a 8: não iniciadas
+
+Os dois times atuais são inventados. Nenhum dado real foi usado ainda.
+Para a Fase 5: AWPers terminam com rating baixo demais.
 
 ## Observações
 

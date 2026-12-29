@@ -1,0 +1,114 @@
+import { describe, expect, test } from 'vitest';
+import { TIMES_EXIBICAO } from '../../src/dados/exibicao';
+import { alvoDaVitoria, comprar, concluirRound, decidir, lado, ladoNoRound, lerRival, novaPartida, pausar, prepararRound, rating, type EstadoPartida } from '../../src/motor/partida';
+import { Round } from '../../src/motor/round';
+import type { Lado, ResultadoRound } from '../../src/motor/tipos';
+import { miragem } from './apoio';
+
+const nova = (s = 1) => novaPartida('miragem', ...TIMES_EXIBICAO, s, 'TR');
+const simular = (p: EstadoPartida) => {
+  const prep = prepararRound(p, decidir(p, 0)), r = new Round(miragem, prep.entrada), f = r.rodar();
+  return concluirRound(p, prep, f, r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas })));
+};
+/** Aplica um resultado escolhido, para testar regras sem depender da simulação. */
+const forcar = (p: EstadoPartida, venceMeu: boolean): EstadoPartida => {
+  const prep = prepararRound(p, { plano: { tatica: lado(p, 0) === 'TR' ? 'default' : '212' }, compra: 'eco' }, { plano: { tatica: lado(p, 1) === 'TR' ? 'executeA' : '212' }, compra: 'eco' });
+  const meu = lado(p, 0), vencedor: Lado = venceMeu ? meu : meu === 'TR' ? 'CT' : 'TR';
+  const ids = p.times.flatMap((t) => t.jogadores.map((j) => j.id));
+  const r: ResultadoRound = { vencedor, motivo: 'eliminacao', ticks: 1, plantou: null, bombAlvo: 'A', vivos: { TR: 0, CT: 0 },
+    estat: ids.map((id) => ({ id, kills: 0, mortes: 1, assists: 0, dano: 0, hs: 0, abertura: 0, trocado: false, sobreviveu: false, plantou: false, desarmou: false, recompensa: 0 })) };
+  return concluirRound(p, prep, r, ids.map((id) => ({ id, vivo: false, colete: 0, granadas: [] })));
+};
+const placar = (seq: boolean[]) => seq.reduce((p, v) => (p.vencedor === null ? forcar(p, v) : p), nova());
+
+describe('regras', () => {
+  test('13 vence; 12 a 12 vai para prorrogação, que fecha em 16 e pode repetir', () => {
+    const p = placar(new Array(20).fill(true));
+    expect([p.placar, p.vencedor]).toEqual([[13, 0], 0]);
+    const empate = Array.from({ length: 24 }, (_, i) => i % 2 === 0);
+    expect(placar(empate).vencedor).toBeNull();
+    expect(alvoDaVitoria(placar(empate))).toBe(16);
+    expect(placar(empate).dinheiro[0]).toEqual(new Array(5).fill(12500));
+    const ot = placar([...empate, true, true, true, true]);
+    expect([ot.placar, ot.vencedor]).toEqual([[16, 12], 0]);
+    const ot2 = placar([...empate, ...empate.slice(0, 6)]);
+    expect([ot2.placar, ot2.vencedor, alvoDaVitoria(ot2)]).toEqual([[15, 15], null, 19]);
+  });
+  test('placares apertados fecham na hora certa', () => {
+    const empate = Array.from({ length: 24 }, (_, i) => i % 2 === 0);
+    const casos: [boolean[], [number, number]][] = [
+      [[...empate.slice(0, 22), true, true], [13, 11]],
+      [[...empate, true, false, true, false, true, true], [16, 14]],
+      [[...empate, ...empate.slice(0, 6), true, false, true, false, true, true], [19, 17]],
+    ];
+    for (const [seq, final] of casos) {
+      expect(placar(seq.slice(0, -1)).vencedor).toBeNull();
+      const p = placar(seq);
+      expect([p.placar, p.vencedor]).toEqual([final, 0]);
+    }
+  });
+  test('troca de lado após 12 rounds e a cada 3 na prorrogação', () => {
+    const l = (n: number) => ladoNoRound({ ladoInicial: 'TR' }, 0, n);
+    expect([l(1), l(12), l(13), l(24)]).toEqual(['TR', 'TR', 'CT', 'CT']);
+    expect(l(25)).toBe(l(27));
+    expect(l(28)).not.toBe(l(27));
+    expect(l(30)).toBe(l(28));
+  });
+  test('bônus de derrota cresce e tem teto; dinheiro volta a 800 na troca de lado', () => {
+    let p = nova();
+    const ganhos: number[] = [];
+    for (let i = 0; i < 5; i++) { const a = p.dinheiro[0][0]!; p = forcar(p, false); ganhos.push(p.dinheiro[0][0]! - a); }
+    expect(ganhos).toEqual([1900, 2400, 2900, 3400, 3400]);
+    expect(forcar(p, false).dinheiro[0][0]).toBe(16000); // teto
+    expect(placar(new Array(12).fill(false)).dinheiro[0]).toEqual(new Array(5).fill(800));
+  });
+});
+describe('compra', () => {
+  test('nunca gasta mais do que tem, e eco não gasta nada', () => {
+    for (const d of [800, 2000, 3700, 5000, 9000, 16000]) for (const compra of ['eco', 'half', 'force', 'full', 'duplaAwp'] as const) {
+      const p = nova(); p.dinheiro[0] = [d, d, d, d, d];
+      const c = comprar(p, 0, { compra });
+      expect(Math.min(...c.dinheiro)).toBeGreaterThanOrEqual(0);
+      if (compra === 'eco') expect(c.gasto).toBe(0);
+      if (compra === 'half' && d >= 2000) expect(Math.min(...c.dinheiro)).toBeGreaterThanOrEqual(2000);
+      for (const m of c.mochilas) expect(m.granadas.length).toBeLessThanOrEqual(4);
+    }
+  });
+  test('quem não pode pagar recebe a arma de um companheiro rico', () => {
+    const p = nova(); p.dinheiro[0] = [12000, 500, 500, 500, 500];
+    const c = comprar(p, 0, { compra: 'eco', armas: [null, 'ak47', null, null, null] });
+    expect(c.mochilas[1]!.arma).toBe('ak47');
+    expect(c.drops).toEqual([{ de: 0, para: 1, arma: 'ak47' }]);
+    expect(c.dinheiro).toEqual([9300, 500, 500, 500, 500]);
+  });
+});
+test('o adversário lê quem ataca sempre o mesmo bomb e reforça a defesa', () => {
+  let p = nova();
+  for (let i = 0; i < 5; i++) p = forcar(p, i % 2 === 0); // o plano "default" forçado registra bomb A
+  expect(lerRival(p, 1)).toMatchObject({ bomb: 'A', forca: 1 });
+  let reforcou = 0;
+  for (let s = 0; s < 60; s++) if (/A$/.test(decidir({ ...p, semente: s }, 1).plano.tatica)) reforcou++;
+  expect(reforcou).toBeGreaterThan(30);
+});
+test('pausa tática levanta a moral e acaba em 4', () => {
+  let p: EstadoPartida = { ...nova(), moral: [30, 50] };
+  p = pausar(p);
+  expect(p.moral[0]).toBeGreaterThan(45);
+  for (let i = 0; i < 6; i++) p = pausar(p);
+  expect(p.pausas[0]).toBe(0);
+});
+test('partidas inteiras terminam, sobrevivem ao save e repetem o resultado', () => {
+  for (let s = 1; s <= 6; s++) {
+    let a = nova(s), b = nova(s);
+    while (a.vencedor === null) {
+      a = simular(a);
+      b = simular(JSON.parse(JSON.stringify(b)) as EstadoPartida); // passa pelo save a cada round
+      expect(a.round).toBeLessThan(80);
+    }
+    expect(b).toEqual(a);
+    const [v, d] = [Math.max(...a.placar), Math.min(...a.placar)];
+    expect(v === 13 ? d <= 11 : (v - 13) % 3 === 0 && d >= v - 4 && d <= v - 2).toBe(true);
+    const rs = Object.values(a.estat).map(rating), media = rs.reduce((x, y) => x + y, 0) / 10;
+    expect(media).toBeGreaterThan(0.8); expect(media).toBeLessThan(1.25);
+  }
+}, 60_000);
