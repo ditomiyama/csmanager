@@ -3,8 +3,8 @@ import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pacote from './package.json' with { type: 'json' };
 
-// O GitHub Pages serve o jogo em https://USUARIO.github.io/csmanager/
-const base = '/csmanager/';
+// Domínio próprio no GitHub Pages: https://csmanager.extrafy.com.br/
+const base = '/';
 
 export default defineConfig({
   base,

@@ -8,9 +8,10 @@ Feito e testado no computador:
 - Projeto, tela inicial, manifesto, ícones, abertura sem internet (Playwright, 390x844).
 - Aviso de versão nova que espera a partida acabar.
 
+Repositório público e GitHub Pages ativo com o domínio csmanager.extrafy.com.br.
+
 Falta:
-- Enviar o workflow (o login do GitHub precisa do escopo `workflow`).
-- Ativar o GitHub Pages (repositório privado exige plano pago; a alternativa é torná-lo público).
+- Criar na Cloudflare o CNAME csmanager para ditomiyama.github.io e depois ligar o HTTPS obrigatório no Pages.
 - Testar instalação e abertura sem internet em um celular de verdade.
 
 ## Fase 2, motor e mapa Miragem: pronta
