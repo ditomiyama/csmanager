@@ -8,7 +8,7 @@ import { miragem } from './apoio';
 const nova = (s = 1) => novaPartida('miragem', ...TIMES_EXIBICAO, s, 'TR');
 const simular = (p: EstadoPartida) => {
   const prep = prepararRound(p, decidir(p, 0)), r = new Round(miragem, prep.entrada), f = r.rodar();
-  return concluirRound(p, prep, f, r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas })));
+  return concluirRound(p, prep, f, r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas, arma: b.c.arma })));
 };
 /** Aplica um resultado escolhido, para testar regras sem depender da simulação. */
 const forcar = (p: EstadoPartida, venceMeu: boolean): EstadoPartida => {
@@ -17,7 +17,7 @@ const forcar = (p: EstadoPartida, venceMeu: boolean): EstadoPartida => {
   const ids = p.times.flatMap((t) => t.jogadores.map((j) => j.id));
   const r: ResultadoRound = { vencedor, motivo: 'eliminacao', ticks: 1, plantou: null, bombAlvo: 'A', vivos: { TR: 0, CT: 0 },
     estat: ids.map((id) => ({ id, kills: 0, mortes: 1, assists: 0, dano: 0, hs: 0, abertura: 0, trocado: false, sobreviveu: false, plantou: false, desarmou: false, recompensa: 0 })) };
-  return concluirRound(p, prep, r, ids.map((id) => ({ id, vivo: false, colete: 0, granadas: [] })));
+  return concluirRound(p, prep, r, ids.map((id) => ({ id, vivo: false, colete: 0, granadas: [], arma: 'glock' as const })));
 };
 const placar = (seq: boolean[]) => seq.reduce((p, v) => (p.vencedor === null ? forcar(p, v) : p), nova());
 

@@ -101,7 +101,7 @@ export function AoVivo({ p, prep, mapa, prefs, mudarPrefs, terminou }: Props) {
     <ul class={`equipe ${tr ? 'TR' : 'CT'}`} style={{ '--cor': tr ? corTR : corCT }}>
       {comb.map((c, i) => i < 5 === tr && (
         <li key={c.id} class={q && q.b[i]!.v <= 0 ? 'morto' : ''}>
-          <b>{c.nick}</b><span>{q && q.b[i]!.v <= 0 ? 'fora' : `${q?.b[i]!.v ?? 100} · ${ARMAS[c.arma].nome}`}</span><i style={{ width: `${q?.b[i]!.v ?? 100}%` }} />
+          <b>{c.nick}</b><span>{q && q.b[i]!.v <= 0 ? 'fora' : `${q?.b[i]!.v ?? 100} · ${ARMAS[q?.b[i]!.arma ?? c.arma].nome}`}</span><i style={{ width: `${q?.b[i]!.v ?? 100}%` }} />
         </li>
       ))}
     </ul>

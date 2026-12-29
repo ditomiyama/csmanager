@@ -47,7 +47,7 @@ if (parte === 'tatica' || parte === 'semutil') {
         const o = t === 0 ? 1 : 0;
         if (armado(prep.compras[t].mochilas) && prep.decisoes[o].compra === 'eco' && !armado(prep.compras[o].mochilas)) { soma('eco:n'); if (v0 === (t === 0)) soma('eco:v'); }
       }
-      p = concluirRound(p, prep, f, r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas })));
+      p = concluirRound(p, prep, f, r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas, arma: b.c.arma })));
     }
     soma(`${parte}:n`); if (p.vencedor === 0) soma(`${parte}:v`);
     soma('jogo:rounds', p.placar[0] + p.placar[1]);

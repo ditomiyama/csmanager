@@ -240,7 +240,7 @@ export function prepararRound(p: EstadoPartida, minha: Decisao, rival: Decisao =
   };
 }
 /** Estado de cada jogador ao fim do round: quem sobreviveu guarda arma e granadas. */
-export interface Sobra { id: string; vivo: boolean; colete: number; granadas: Granada[] }
+export interface Sobra { id: string; vivo: boolean; colete: number; granadas: Granada[]; arma: ArmaId }
 
 export function concluirRound(p: EstadoPartida, prep: RoundPreparado, r: ResultadoRound, sobras: Sobra[]): EstadoPartida {
   const n: EstadoPartida = structuredClone(p);
@@ -260,7 +260,7 @@ export function concluirRound(p: EstadoPartida, prep: RoundPreparado, r: Resulta
       else if (!(l === 'TR' && r.motivo === 'tempo' && s.vivo)) g += derrota + (l === 'TR' && r.plantou ? E.plantouEPerdeu : 0);
       n.dinheiro[t][i] = Math.min(E.maximo, g);
       const m = prep.compras[t].mochilas[i]!;
-      n.mochilas[t][i] = s.vivo ? { ...m, colete: Math.round(s.colete), capacete: m.capacete && s.colete > 0, granadas: s.granadas.slice() } : vazia(l);
+      n.mochilas[t][i] = s.vivo ? { ...m, arma: s.arma, colete: Math.round(s.colete), capacete: m.capacete && s.colete > 0, granadas: s.granadas.slice() } : vazia(l);
       const a = n.estat[j.id]!;
       a.kills += e.kills; a.mortes += e.mortes; a.assists += e.assists; a.dano += e.dano; a.hs += e.hs; a.rounds++;
       if (e.abertura === 1) a.aberturas++;

@@ -59,11 +59,12 @@ export function montarCT(mapa: Mapa, time: Combatente[], plano: Plano<TaticaCT>,
     stackB: ['B', 'A', 'B', 'B', 'B'],
     avanco: ['A', 'B', 'meio', 'A', 'B'],
     retake: ['A', 'B', 'meio', 'A', 'B'],
-    duplaAwp: ['A', 'B', 'meio', 'meio', 'B'],
+    duplaAwp: ['meio', 'A', 'B', 'B', 'A'],
     antiEco: ['A', 'B', 'meio', 'A', 'B'],
   };
   const prefere: Record<string, number> = { ancora: 0, suporte: 1, awp: 2, igl: 3, lurker: 3.5, entry: 4 };
-  const ordem = time.map((_, i) => i).sort((a, b) => prefere[time[a]!.funcao]! - prefere[time[b]!.funcao]! || a - b);
+  const snipers = (i: number) => (t === 'duplaAwp' && time[i]!.arma === 'awp' ? 0 : 1);
+  const ordem = time.map((_, i) => i).sort((a, b) => snipers(a) - snipers(b) || prefere[time[a]!.funcao]! - prefere[time[b]!.funcao]! || a - b);
   const livres = {
     A: rng.embaralhar(d.A.slice()), B: rng.embaralhar(d.B.slice()), meio: rng.embaralhar(d.meio.slice()),
   };
