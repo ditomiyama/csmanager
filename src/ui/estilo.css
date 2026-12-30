@@ -91,7 +91,7 @@ footer { margin-top: auto; color: var(--suave); font-size: 14px; } footer p { ma
 .time { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
 .time li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; background: var(--painel); border-radius: 4px; overflow: hidden; padding-right: 14px; }
 .time .retrato { grid-row: 1 / 3; width: 52px; height: 62px; align-self: end; background: var(--painel2); }
-.time li > b { font: 700 20px/1.1 var(--titulo); align-self: end; } .time .arma { width: 70px; height: 24px; justify-self: end; align-self: end; margin-top: 6px; }
+.time li > b { font: 700 20px/1.1 var(--titulo); align-self: end; } .time .arma { width: 97px; height: 36px; justify-self: end; align-self: end; margin-top: 6px; }
 .time .itens { color: var(--suave); font-size: 14px; line-height: 1.25; align-self: start; } .time .din { justify-self: end; align-self: start; }
 .din { font: 700 18px/1.2 var(--titulo); font-variant-numeric: tabular-nums; color: var(--bom); }
 .escolhas { grid-column: 1 / 4; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 0 10px 10px; margin-right: -4px; } .escolhas select { min-width: 0; background: var(--painel2); font-size: 15px; }
@@ -128,15 +128,21 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 .feed { position: absolute; top: 36px; right: 8px; list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; justify-items: end; pointer-events: none; }
 .feed li { display: flex; align-items: center; gap: 8px; background: rgba(14, 12, 10, 0.86); padding: 3px 10px; font: 700 16px/1.2 var(--titulo); border-radius: 3px; animation: entra 0.18s ease-out; } @keyframes entra { from { transform: translateX(24px); opacity: 0; } }
 .feed .TR { color: #ffb163; } .feed .CT { color: #8cc3ff; } .feed .hs { width: 17px; height: 17px; fill: none; stroke: #ff6d58; stroke-width: 2.4; }
-.arma { width: 48px; height: 17px; fill: #fff; flex: none; }
+.arma { width: 65px; height: 24px; flex: none; }
+.arma .contorno path { fill: #100d0b; stroke: #100d0b; stroke-width: 4; stroke-linejoin: round; }
+.arma .c { fill: #f4f1ea; } .arma .m { fill: #b3b4b5; } .arma .e { fill: #70757b; } .arma .w { fill: #e8893a; } .arma .v { fill: #83b350; } .arma .a { fill: #d9bd86; }
+.arma .t, .arma .l { fill: none; stroke: #100d0b; stroke-width: 1.8; } .arma .l { stroke: #dcdad5; }
 .recentrar { position: absolute; left: 8px; bottom: 8px; min-height: 44px; font-size: 16px; }
 .equipes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .equipe { min-width: 0; --l: var(--azul); } .equipe.TR { --l: var(--laranja); } .equipe h2 { display: none; }
 .equipe ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-.equipe li { position: relative; isolation: isolate; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; align-content: center; height: 41px; padding: 0 8px 0 4px; overflow: hidden; font-size: 14px; line-height: 1.05; background: var(--painel); border-radius: 3px; box-shadow: inset 4px 0 var(--l); }
-.equipe .retrato { grid-row: 1 / 3; width: 36px; height: 41px; align-self: end; }
-.equipe b { font: 700 17px/1.05 var(--titulo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.equipe li .arma { justify-self: end; width: 42px; height: 15px; } .equipe .grana, .equipe .granadas { display: none; }
-.equipe .kd { font-variant-numeric: tabular-nums; color: var(--suave); } .equipe strong { justify-self: end; font: 800 18px/1 var(--titulo); font-variant-numeric: tabular-nums; }
+.equipe li { position: relative; isolation: isolate; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: 7px; align-items: center; align-content: center; height: 45px; padding: 0 8px 0 4px; overflow: hidden; font-size: 14px; line-height: 1.05; background: var(--painel); border-radius: 3px; box-shadow: inset 4px 0 var(--l); }
+.equipe .retrato { grid-row: 1 / 3; width: 36px; height: 45px; align-self: end; }
+.equipe b { grid-area: 1 / 2 / 2 / 4; padding-right: 34px; font: 700 17px/1.05 var(--titulo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.equipe li .arma { grid-area: 2 / 3; justify-self: end; width: 62px; height: 23px; } .equipe .grana, .equipe .granadas, .equipe .kd { display: none; }
+.equipe .nome-arma { grid-area: 2 / 2; font: 600 15px/1 var(--titulo); white-space: nowrap; }
+/* No celular, quem morreu mostra o placar pessoal no lugar da arma. */
+.equipe .morto .nome-arma { display: none; } .equipe .morto .kd { display: block; grid-area: 2 / 2; }
+.equipe .kd { font-variant-numeric: tabular-nums; color: var(--suave); } .equipe strong { grid-area: 1 / 3; justify-self: end; font: 800 18px/1 var(--titulo); font-variant-numeric: tabular-nums; }
 /* A vida é o fundo do cartão: esvazia da direita para a esquerda. */
 .equipe i { position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--l) 46%, var(--painel)); transition: width 0.25s; }
 .equipe .fraco strong { color: #ffb0a3; }
@@ -159,9 +165,11 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 @media (orientation: landscape) and (min-width: 1100px) and (min-height: 620px) {
   .equipes { padding: 0 14px; }
   .equipe h2 { display: block; margin: 0 0 8px; padding: 4px 14px; font-size: 28px; border-left: 5px solid var(--l); background: rgba(21, 18, 15, 0.82); } .equipe ul { gap: 6px; } .equipe:last-child h2 { text-align: right; border: 0; border-right: 5px solid var(--l); }
-  .equipe li { height: 88px; grid-template-columns: 80px minmax(0, 1fr) auto; grid-template-rows: 30px 24px 28px; column-gap: 12px; padding: 0 14px 0 4px; font-size: 16px; }
-  .equipe .retrato { grid-row: 1 / 4; width: 80px; height: 88px; } .equipe b { font-size: 25px; } .equipe li .arma { width: 84px; height: 29px; }
-  .equipe .grana { display: block; grid-area: 3 / 2; color: var(--bom); font: 700 18px/1 var(--titulo); } .equipe .kd { grid-area: 2 / 2; } .equipe .granadas { display: block; grid-area: 2 / 3; justify-self: end; width: 56px; } .equipe strong { grid-area: 3 / 3; font-size: 26px; }
+  .equipe { width: clamp(264px, 21%, 350px); }
+  .equipe li { height: 98px; grid-template-columns: 72px minmax(0, 1fr) auto; grid-template-rows: 28px 20px 21px 21px; column-gap: 10px; padding: 0 12px 0 4px; font-size: 16px; }
+  .equipe .retrato { grid-row: 1 / 5; width: 72px; height: 98px; } .equipe b { font-size: 25px; padding-right: 50px; } .equipe strong { font-size: 26px; }
+  .equipe .kd, .equipe .morto .kd { display: block; grid-area: 2 / 2; } .equipe .nome-arma { grid-area: 3 / 2; font-size: 18px; } .equipe .grana { display: block; grid-area: 4 / 2; color: var(--bom); font: 700 18px/1 var(--titulo); }
+  .equipe li .arma { grid-area: 2 / 3 / 4 / 4; width: 108px; height: 40px; } .equipe .granadas { display: block; grid-area: 4 / 3; justify-self: end; width: 56px; }
   .placar div b { font-size: 58px; } .placar div span { font-size: 26px; } .placar strong { font-size: 34px; } .feed li { font-size: 19px; }
 }
 

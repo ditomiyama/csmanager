@@ -83,4 +83,5 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 
 ## Visual novo (30/12/2026)
 - Feito: Mirage em 3D no pacote, quadro tático, estilo novo em todas as telas, silhueta de cada arma, rostos dos jogadores nas listas, tiros, smokes e explosões refeitos.
+- Armas redesenhadas em cores (`src/ui/armas.ts`): 15 desenhos próprios, maiores, com contorno e o nome ao lado durante a partida.
 - Falta: equilíbrio das táticas na Mirage (Rush A, fake B com entrada no A e avanço da defesa), medir quadros por segundo e testar num celular de verdade.

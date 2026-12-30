@@ -5,6 +5,7 @@ import type { FimDoWorker, Quadro } from '../motor/quadro';
 import { ARMAS, type ArmaId, type Evento, type Ordem } from '../motor/tipos';
 import type { Pedido, Resposta } from '../motor/worker';
 import { cameraInicial, carregarFundo, desenharQuadro, escalaBase, prender, seguirAcao, type Camera } from '../render/cena';
+import { CURTO } from './armas';
 import { Arma, Granadas } from './Icones';
 import { Retrato } from './Retrato';
 import type { Preferencias } from '../dados/save';
@@ -116,6 +117,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou }: P
               <Retrato id={c.id} cor={tr ? corTR : corCT} />
               <b>{c.nick}</b>
               <Arma id={b?.arma ?? c.arma} />
+              <span class="nome-arma">{CURTO[b?.arma ?? c.arma]}</span>
               <span class="kd">{(e?.kills ?? 0) + (painel?.k[i] ?? 0)}/{(e?.mortes ?? 0) + (vida <= 0 ? 1 : 0)}</span>
               <span class="grana">${(prep.compras[time(tr)].dinheiro[ordem] ?? 0).toLocaleString('pt-BR')}</span>
               <Granadas g={vida > 0 ? b?.g ?? c.granadas : []} />
