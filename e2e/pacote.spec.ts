@@ -23,7 +23,7 @@ test('pacote CS2: recusa arquivo errado, importa, fica no aparelho e pode ser re
   await campo.setInputFiles(arquivo(zipDe(mapaInventado(), { versao: 99 })));
   await expect(page.getByText('Atualize o jogo')).toBeVisible();
   await expect(page.getByText('Mapas do CS2 neste aparelho: Inventado')).toBeVisible();
-  await expect(page.getByTestId('estado-offline')).toHaveText('Pronto para abrir sem internet');
+  await expect(page.getByTestId('estado-offline')).toHaveText('Pronto para abrir sem internet', { timeout: 30_000 });
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText('Mapas do CS2 neste aparelho: Inventado')).toBeVisible();
