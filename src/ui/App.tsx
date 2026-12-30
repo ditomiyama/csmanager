@@ -75,7 +75,7 @@ export function App() {
       {aviso && (
         <div class="aviso" role="status">
           <span>Nova versão disponível</span>
-          <button onClick={() => aplicarAtualizacao(true)}>Atualizar</button>
+          <button class="principal" onClick={() => aplicarAtualizacao(true)}>Atualizar</button>
         </div>
       )}
       <header class="capa">

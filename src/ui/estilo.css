@@ -13,8 +13,12 @@
   --titulo: 'Saira Condensed', 'Arial Narrow', system-ui, sans-serif;
   /* Canto cortado, a marca das placas e dos botões do jogo. */
   --corte: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  /* Barra de status e câmera: nada de tocar ou ler fica aqui. */
+  --alto: env(safe-area-inset-top, 0px);
   font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
 }
+/* Em tela cheia o Android nem sempre informa a câmera, e a borda de cima é do gesto do sistema. */
+@media (display-mode: fullscreen) and (orientation: portrait) and (max-width: 900px) { :root { --alto: max(40px, env(safe-area-inset-top, 0px)); } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--fundo); color: var(--texto); -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, legend, caption, summary { font-family: var(--titulo); }
@@ -55,10 +59,12 @@ input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--tr); }
 .estado .sinal { color: var(--suave); font-size: 15px; margin: 0; }
 .sinal::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--bom); }
 footer { margin-top: auto; color: var(--suave); font-size: 14px; } footer p { margin: 0; }
-.aviso { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--painel2); padding: 8px 8px 8px 16px; margin: 12px 0 -20px; }
+/* Versão nova: embaixo, ao alcance do polegar. */
+.aviso { position: fixed; z-index: 7; inset: auto 0 0; display: grid; gap: 8px; justify-items: center; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--painel2); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); }
+.aviso .principal { max-width: 580px; min-height: 60px; } .inicio:has(> .aviso) { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
 
 /* ---------- telas ---------- */
-.tela { max-width: 720px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 16px 110px; display: flex; flex-direction: column; gap: 22px; }
+.tela { max-width: 720px; margin: 0 auto; padding: calc(12px + var(--alto)) 16px 110px; display: flex; flex-direction: column; gap: 22px; }
 .topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -8px; }
 .lado { font-size: 42px; line-height: 0.95; }
 .lado.TR { color: var(--tr); } .lado.CT { color: var(--ct); }
@@ -81,7 +87,7 @@ footer { margin-top: auto; color: var(--suave); font-size: 14px; } footer p { ma
 .passos { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 -16px; background: var(--painel); --l: var(--tr); } .passos.CT { --l: var(--ct); }
 .passos button { min-height: 54px; display: grid; align-content: center; gap: 1px; padding: 4px 6px; background: none; border-radius: 0; color: var(--suave); } .passos button b { font-size: 19px; line-height: 1.05; }
 .passos small { font: 600 14px/1.1 var(--titulo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .passos [aria-selected='true'] { color: var(--texto); background: var(--painel2); box-shadow: inset 0 3px var(--l); }
-.placar-topo { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto minmax(0, 1fr) 52px; align-items: center; gap: 8px; margin: 0 -16px; padding: max(6px, env(safe-area-inset-top)) 8px 6px; font-family: var(--titulo); }
+.placar-topo { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto minmax(0, 1fr) 52px; align-items: center; gap: 8px; margin: 0 -16px; padding: calc(6px + var(--alto)) 8px 6px; font-family: var(--titulo); }
 .placar-topo > b { font-size: 19px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 3px solid var(--cor); padding-bottom: 2px; } .placar-topo > b:first-of-type { text-align: right; }
 .placar-topo div { text-align: center; line-height: 1; } .placar-topo strong { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; } .placar-topo span { display: block; font-size: 15px; font-weight: 600; color: var(--suave); }
 .prancha { position: relative; margin: 0 -16px; }
@@ -105,7 +111,7 @@ footer { margin-top: auto; color: var(--suave); font-size: 14px; } footer p { ma
 .ajustes { display: grid; gap: 18px; }
 
 /* ---------- fim do round e da partida ---------- */
-.cartaz { position: relative; isolation: isolate; margin: calc(-1 * max(12px, env(safe-area-inset-top))) -16px 0; padding: 56px 16px 22px; text-align: center; overflow: hidden; }
+.cartaz { position: relative; isolation: isolate; margin: calc(-12px - var(--alto)) -16px 0; padding: calc(56px + var(--alto)) 16px 22px; text-align: center; overflow: hidden; }
 .cartaz::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(170deg, #5d2620, var(--fundo) 88%); clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%); } .cartaz.bom::before { background: linear-gradient(170deg, #2f5a2a, var(--fundo) 88%); }
 .cartaz p { margin: 0; } .cartaz .selo { font: 800 38px/1 var(--titulo); text-transform: uppercase; } .selo.bom { color: #b8f3a8; } .selo.ruim { color: #ffb0a3; }
 .grande { font: 800 104px/0.95 var(--titulo); font-variant-numeric: tabular-nums; } .grande span { font-size: 30px; color: var(--suave); vertical-align: middle; }
@@ -122,7 +128,7 @@ th, td { text-align: right; padding: 9px 6px; } th { color: var(--suave); font: 
 th:first-child, td:first-child { text-align: left; } td:first-child { font-weight: 600; }
 
 /* ---------- partida ao vivo ---------- */
-.aovivo { --laranja: #ff8a1f; --azul: #3f93ec; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'placar placar' 'palco palco' 'nos eles' 'ordens ordens' 'controles controles'; gap: 8px 6px; padding: env(safe-area-inset-top) 8px max(8px, env(safe-area-inset-bottom)); overflow: hidden; background: var(--fundo); }
+.aovivo { --laranja: #ff8a1f; --azul: #3f93ec; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'placar placar' 'palco palco' 'nos eles' 'ordens ordens' 'controles controles'; gap: 8px 6px; padding: var(--alto) 8px max(8px, env(safe-area-inset-bottom)); overflow: hidden; background: var(--fundo); }
 .placar { grid-area: placar; position: relative; z-index: 2; margin: 0 -8px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; font-family: var(--titulo); background: #1c1814; }
 .placar div { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 0 0 12px; background: linear-gradient(90deg, transparent 30%, color-mix(in srgb, var(--l) 38%, transparent)); box-shadow: inset 0 -3px var(--l); } .placar .TR { --l: var(--laranja); } .placar .CT { --l: var(--azul); }
 .placar div:nth-of-type(2) { padding: 0 12px 0 0; background: linear-gradient(270deg, transparent 30%, color-mix(in srgb, var(--l) 38%, transparent)); }
@@ -166,6 +172,10 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 .tempo .linha i { position: absolute; top: 0; width: 4px; height: 12px; margin-left: -2px; background: var(--suave); pointer-events: none; } .tempo .TR { background: var(--laranja) !important; } .tempo .CT { background: var(--azul) !important; } .tempo i.c4 { height: 16px; width: 6px; }
 .controles { grid-area: controles; display: flex; gap: 4px; } .controles button { flex: 1 1 auto; min-height: 44px; font-size: 16px; padding: 0 6px; background: var(--painel); } .controles button.ativo { background: var(--texto); }
 
+/* Celular baixo em pé: as quatro ordens numa linha só, para o mapa ficar com a altura. */
+@media (orientation: portrait) and (max-height: 760px) {
+  .ordens:not(.tempo) { min-height: 0; grid-template-columns: repeat(4, 1fr); gap: 4px; } .ordens:not(.tempo) button { font-size: 16px; line-height: 1; padding: 0 4px; } .ordens:not(.tempo) p { grid-column: 1 / 5; margin: 0; line-height: 1.2; }
+}
 /* Deitado ou no computador: um time de cada lado, botões embaixo de cada time, e nada por cima do mapa. */
 @media (orientation: landscape) and (min-width: 640px) {
   .aovivo { grid-template: auto auto minmax(0, 1fr) / clamp(168px, 21%, 220px) minmax(0, 1fr) clamp(168px, 21%, 220px); grid-template-areas: 'nos placar eles' 'nos palco eles' 'ordens palco controles'; gap: 6px 8px; padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
@@ -189,7 +199,7 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 /* Início no computador: o mapa de um lado, as escolhas do outro. */
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
   .inicio { max-width: none; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(400px, 1fr); align-content: start; gap: 28px 48px; padding: 0 48px 24px 0; }
-  .inicio > * { grid-column: 2; } .inicio > .espacos { margin-top: 48px; } .inicio > .aviso { margin: 24px 0 -40px; }
+  .inicio > * { grid-column: 2; } .inicio > .espacos { margin-top: 48px; }
   .inicio > .capa { grid-area: 1 / 1 / span 9 / 2; position: sticky; top: 0; height: 100dvh; margin: 0; padding: 0 40px 44px; } .inicio .capa h1 { font-size: clamp(84px, 9.5vw, 150px); } .lema { font-size: 24px; }
   .escolha, .duas { max-width: 1080px; } .escolha .lista, .duas .elenco { grid-template-columns: 1fr 1fr; align-items: start; }
 }
