@@ -54,3 +54,14 @@
 
 ## Guardar arma (30/12/2026)
 - Ninguém guarda arma se perder o round encerra o half ou a partida para aquele time (`semProximo`): último round de cada lado, inclusive na prorrogação, e quando o rival fecha o jogo com a vitória. O TR segue para o bomb e não foge da explosão; o CT tenta o retake até o fim. Nesses rounds o botão "Recua e salva" fica desligado.
+
+## Visão, jogabilidade e layout (30/12/2026)
+
+- **Cone de visão verdadeiro:** o desenho usa o mesmo ângulo e a mesma linha de visão do motor; para na parede e na fumaça (`src/render/visao.ts`).
+- **"Só o que vemos"** escurece o chão que o time não enxerga, marca com "?" a última posição vista de cada rival (8 s) e esconde arma e vida de quem está fora de vista. Começa sempre desligado: guardado, parecia que o adversário tinha sumido.
+- **Ordens com destino:** "Ataca o A/B" (TR) e "Reforça o A/B" (CT) no lugar de "Executa agora" e "Rotaciona". Ordem que não faria diferença naquele momento fica desligada, para não ser gasta à toa. O time avisa quando ouve.
+- **Avisos na partida** só contam o que o nosso time saberia; as chamadas do rival não aparecem (há teste).
+- **Replay** do último round: fica só na memória e some ao seguir.
+- **Itens no chão:** quem morre deixa a arma, uma granada (regra do CS2) e o kit. Pega quem melhora com aquilo: diferença de preço de pelo menos $300, AWP só para quem joga de AWP, limites de granada da compra.
+- **C4 caída:** um só jogador é escolhido, pelo caminho a pé, e vai até o fim. Antes, dois quase empatados trocavam de papel a cada instante e ficavam parados.
+- **Layout:** deitado e no computador, os botões ficam embaixo de cada time e nada cobre o mapa. Tática, Compra e Ajustes viraram abas.

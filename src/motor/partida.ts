@@ -184,7 +184,7 @@ export function lerRival(p: EstadoPartida, quem: 0 | 1): Leitura {
     const [tat, k] = Object.entries(cont).sort((x, y) => y[1] - x[1])[0]!;
     const forteA = /A$/.test(tat) && tat !== 'duplaAwp', forteB = /B$/.test(tat);
     const fraco: Bomb | null = forteA ? 'B' : forteB ? 'A' : null;
-    return { texto: `Defesa mais usada por eles: ${NOMES[tat] ?? tat}, em ${k} dos últimos ${def.length} rounds.`, bomb: fraco, forca: k / def.length, amostra: def.length };
+    return { texto: `Eles usaram ${NOMES[tat] ?? tat} em ${k} dos últimos ${def.length} rounds.`, bomb: fraco, forca: k / def.length, amostra: def.length };
   }
   return { texto: 'Ainda não há rounds suficientes para ler o adversário.', bomb: null, forca: 0, amostra: 0 };
 }
@@ -254,7 +254,7 @@ export function prepararRound(p: EstadoPartida, minha: Decisao, rival: Decisao =
   };
 }
 /** Estado de cada jogador ao fim do round: quem sobreviveu guarda arma e granadas. */
-export interface Sobra { id: string; vivo: boolean; colete: number; granadas: Granada[]; arma: ArmaId }
+export interface Sobra { id: string; vivo: boolean; colete: number; granadas: Granada[]; arma: ArmaId; /** Kit que pegou no round. */ kit?: boolean }
 
 export function concluirRound(p: EstadoPartida, prep: RoundPreparado, r: ResultadoRound, sobras: Sobra[]): EstadoPartida {
   const n: EstadoPartida = structuredClone(p);
@@ -277,7 +277,7 @@ export function concluirRound(p: EstadoPartida, prep: RoundPreparado, r: Resulta
       else if (!(l === 'TR' && r.motivo === 'tempo' && s.vivo)) g += derrota + (l === 'TR' && r.plantou ? E.plantouEPerdeu : 0);
       n.dinheiro[t][i] = Math.min(E.maximo, g);
       const m = prep.compras[t].mochilas[i]!;
-      n.mochilas[t][i] = s.vivo ? { ...m, arma: s.arma, colete: Math.round(s.colete), capacete: m.capacete && s.colete > 0, granadas: s.granadas.slice() } : vazia(l);
+      n.mochilas[t][i] = s.vivo ? { ...m, kit: s.kit ?? m.kit, arma: s.arma, colete: Math.round(s.colete), capacete: m.capacete && s.colete > 0, granadas: s.granadas.slice() } : vazia(l);
       const a = n.estat[j.id]!;
       a.kills += e.kills; a.mortes += e.mortes; a.assists += e.assists; a.dano += e.dano; a.hs += e.hs; a.rounds++;
       if (e.abertura === 1) a.aberturas++;

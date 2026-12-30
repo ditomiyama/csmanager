@@ -2,7 +2,7 @@ import type { RoundPreparado } from './partida';
 import { NOMES, armado } from './partida';
 import type { Evento, Lado, ResultadoRound } from './tipos';
 
-export interface Resumo { titulo: string; porque: string; destaque: string; conselho: string }
+export interface Resumo { titulo: string; porque: string; destaque: string; conselho: string; /** Quem mais pesou no round: 0 a 4 TR, 5 a 9 CT. */ melhor: number }
 
 /** Explica o round com fatos que aconteceram nele. */
 export function resumir(meu: Lado, prep: RoundPreparado, r: ResultadoRound, ev: Evento[], nicks: string[]): Resumo {
@@ -35,5 +35,5 @@ export function resumir(meu: Lado, prep: RoundPreparado, r: ResultadoRound, ev: 
   else if (meu === 'TR' && !venci) conselho = 'Plantamos, mas perdemos o pós-plant. A ordem "Segura o pós-plant" ajuda.';
   else if (meu === 'CT' && !venci) conselho = r.bombAlvo === 'A' ? 'Eles foram para o A. Reforçar com 3-1-1 no A é uma resposta.' : 'Eles foram para o B. Reforçar com 3-1-1 no B é uma resposta.';
   else conselho = `${NOMES[meu === 'TR' ? tr : ct]} funcionou. Repetir demais facilita a leitura deles.`;
-  return { titulo: venci ? 'Round nosso' : 'Round deles', porque: causas.length ? `${fim}: ${causas.join(', ')}.` : `${fim}.`, destaque, conselho };
+  return { titulo: venci ? 'Round nosso' : 'Round deles', porque: causas.length ? `${fim}: ${causas.join(', ')}.` : `${fim}.`, destaque, conselho, melhor: melhor.i };
 }

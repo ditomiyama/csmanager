@@ -4,7 +4,7 @@ import { Mapa } from '../motor/mapa';
 import { concluirRound, decidir, ehPistola, novaPartida, prepararRound, rating, type Decisao, type EstadoPartida, type RoundPreparado, type TimePartida } from '../motor/partida';
 import { Round } from '../motor/round';
 import { resumir, type Resumo } from '../motor/resumo';
-import { AoVivo } from './AoVivo';
+import { AoVivo, type Gravacao } from './AoVivo';
 import { atualizacao } from './atualizacao';
 import { imagemDe, mapaDaVez, mapaDe } from './mapas';
 import { Tatica } from './Tatica';
@@ -16,7 +16,7 @@ export async function auxiliarJoga(inicial: EstadoPartida, andamento: (p: Estado
   const mapa = new Mapa(mapaDe(p.mapa));
   while (p.vencedor === null) {
     const prep = prepararRound(p, decidir(p, 0)), r = new Round(mapa, prep.entrada), res = r.rodar();
-    p = concluirRound(p, prep, res, r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas, arma: b.c.arma })));
+    p = concluirRound(p, prep, res, r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas, arma: b.c.arma, kit: b.c.kit })));
     andamento(p);
     await new Promise((ok) => setTimeout(ok, 0));
   }
@@ -34,35 +34,44 @@ export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' 
   const [prefs, setPrefs] = useState<Preferencias>(PREFS);
   const [prep, setPrep] = useState<RoundPreparado | null>(null);
   const [resumo, setResumo] = useState<Resumo | null>(null);
+  /** O último round inteiro, com o placar de antes dele. Fica só na memória. */
+  const [fita, setFita] = useState<{ p: EstadoPartida; g: Gravacao } | null>(null);
+  const [revendo, setRevendo] = useState(false);
 
-  useEffect(() => { void lerPrefs().then(setPrefs); }, []);
+  // Esconder o rival vale só para a partida aberta: guardado, parecia que o adversário tinha sumido.
+  useEffect(() => { void lerPrefs().then((g) => setPrefs({ ...g, soMeuTime: false })); }, []);
   useEffect(() => { atualizacao.definirPartida(true); return () => atualizacao.definirPartida(false); }, []);
   useEffect(() => { if (guardar) guardar(p); else void guardarPartida(p.vencedor === null ? p : null); }, [p]);
   const mudarPrefs = (n: Preferencias) => { setPrefs(n); void guardarPrefs(n); };
 
   if (prep && !resumo)
     return <AoVivo key={p.round} p={p} prep={prep} mapa={mapaDe(p.mapa)} imagem={imagemDe(p.mapa)} prefs={prefs} mudarPrefs={mudarPrefs}
-      terminou={(f, ev) => {
+      terminou={(f, g) => {
         const nicks = [...prep.entrada.tr, ...prep.entrada.ct].map((c) => c.nick);
         const meu = prep.entrada.tr[0]!.id === p.times[0].jogadores[0]!.id ? 'TR' : 'CT';
-        setResumo(resumir(meu, prep, f.resultado, ev, nicks));
+        setResumo(resumir(meu, prep, f.resultado, g.eventos, nicks));
+        setFita({ p, g });
         setP(concluirRound(p, prep, f.resultado, f.sobras));
       }} />;
 
-  if (resumo) {
+  if (revendo && fita && prep)
+    return <AoVivo key={`r${fita.p.round}`} p={fita.p} prep={prep} mapa={mapaDe(p.mapa)} imagem={imagemDe(p.mapa)} prefs={prefs} mudarPrefs={mudarPrefs} gravacao={fita.g} fechar={() => setRevendo(false)} />;
+
+  if (resumo && prep) {
     const ult = p.historico.at(-1)!;
-    const seguir = () => { setResumo(null); setPrep(null); };
+    const seguir = () => { setResumo(null); setPrep(null); setFita(null); };
+    const m = [...prep.entrada.tr, ...prep.entrada.ct][resumo.melhor]!, tm = p.times.find((t) => t.jogadores.some((j) => j.id === m.id))!;
     return (
       <main class="tela resumo">
         <Cartaz p={p} venci={ult.venci} titulo={resumo.titulo} />
         <Tira p={p} />
+        <section class="melhor" style={{ '--cor': tm.cor }}><Retrato id={m.id} cor={tm.cor} /><div><small>Quem decidiu</small><b>{m.nick}</b><span>{resumo.destaque.slice(m.nick.length + 2)}</span></div></section>
         <dl class="motivos">
           <div><dt>Por quê</dt><dd>{resumo.porque}</dd></div>
-          <div><dt>Quem decidiu</dt><dd>{resumo.destaque}</dd></div>
           <div><dt>Auxiliar</dt><dd>{resumo.conselho}</dd></div>
         </dl>
         {p.vencedor === null && p.round > 1 && (ehPistola(p.round) || p.round > 24 && (p.round - 25) % 3 === 0) && <p class="nota">{p.round > 24 ? 'Prorrogação: ' : ''}Os times trocam de lado ou recomeçam a economia agora.</p>}
-        <div class="rodape"><button class="principal" onClick={seguir}>{p.vencedor === null ? 'Próximo round' : 'Ver resultado final'}</button></div>
+        <div class="rodape"><button onClick={() => setRevendo(true)}>Rever o round</button><button class="principal" onClick={seguir}>{p.vencedor === null ? 'Próximo round' : 'Ver resultado final'}</button></div>
       </main>
     );
   }

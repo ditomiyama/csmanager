@@ -28,7 +28,8 @@ export type TaticaTR =
 export type TaticaCT = '212' | '311A' | '311B' | 'stackA' | 'stackB' | 'avanco' | 'retake' | 'duplaAwp' | 'antiEco';
 export interface Ajustes { ritmo: -1 | 0 | 1; agressividade: number; utilitario: 0 | 1 | 2 }
 export interface Plano<T> extends Partial<Ajustes> { tatica: T }
-export type Ordem = 'rotaciona' | 'executa' | 'salva' | 'segura';
+/** `vaiA` e `vaiB`: o TR ataca aquele bomb, o CT reforça aquele bomb. */
+export type Ordem = 'rotaciona' | 'executa' | 'salva' | 'segura' | 'vaiA' | 'vaiB';
 
 export type FimRound = 'eliminacao' | 'bomba' | 'desarme' | 'tempo';
 export type Evento =
@@ -39,6 +40,7 @@ export type Evento =
   | { t: number; tipo: 'detona'; granada: Granada; x: number; y: number }
   | { t: number; tipo: 'cegou'; em: number; de: number; seg: number }
   | { t: number; tipo: 'c4'; acao: 'plantou' | 'caiu' | 'pegou' | 'desarmou' | 'explodiu'; quem: number }
+  | { t: number; tipo: 'pegou'; quem: number; item: ArmaId | Granada | 'kit' }
   | { t: number; tipo: 'fase'; texto: string }
   | { t: number; tipo: 'fim'; vencedor: Lado; motivo: FimRound };
 

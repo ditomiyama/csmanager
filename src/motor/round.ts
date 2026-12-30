@@ -25,10 +25,16 @@ export interface Boneco {
   movendo: boolean; correndo: boolean; alvo: number; reagir: number; ocupado: number; acao: '' | 'plantando' | 'desarmando' | 'lancando';
   granadas: Granada[]; caminho: Ponto[]; meta: Ponto | null; olhar: Ponto | null; correr: boolean;
   via: Ponto[]; sabe: (Saber | null)[]; ve: boolean[]; forma: number; esperaAte: number; salvando: boolean;
-  /** Arma no chão que está indo buscar. */
-  pegar: ArmaNoChao | null;
+  /** Item no chão que está indo buscar. */
+  pegar: NoChao | null;
 }
-export interface ArmaNoChao { x: number; y: number; arma: ArmaId; bala: number }
+/** O que cai de quem morre, ou a arma velha de quem trocou. */
+export interface NoChao { x: number; y: number; item: ArmaId | Granada | 'kit'; bala: number }
+/** Quanto a arma vale na mão deste jogador. AWP só compensa para quem joga de AWP. */
+export const valorDaArma = (a: ArmaId, f: Combatente['funcao']) => (a === 'awp' ? (f === 'awp' ? 5000 : 2500) : a === 'ssg08' ? (f === 'awp' ? 2000 : 1300) : ARMAS[a].preco);
+const ehArma = (x: NoChao['item']): x is ArmaId => x in ARMAS;
+/** No CS2, quem morre deixa cair uma granada. A mais disputada vem primeiro. */
+const CAI: Granada[] = ['fogo', 'smoke', 'he', 'flash'];
 export interface Projetil { granada: Granada; de: number; ox: number; oy: number; ax: number; ay: number; t0: number; t1: number }
 export interface Nuvem { x: number; y: number; celulas: number[]; ate: number; inicio: number }
 export interface Fogo extends Nuvem { de: number }
@@ -47,7 +53,7 @@ export class Round {
   projeteis: Projetil[] = [];
   smokes: Nuvem[] = [];
   fogos: Fogo[] = [];
-  chao: ArmaNoChao[] = [];
+  chao: NoChao[] = [];
   eventos: Evento[] = [];
   c4 = { x: 0, y: 0, com: -1, plantada: false, tPlante: 0, bomb: null as Bomb | null };
   fim: ResultadoRound | null = null;
@@ -67,6 +73,8 @@ export class Round {
   private ordens: { t: number; lado: Lado; ordem: Ordem }[] = [];
   private girou: { t: number; para: Bomb } | null = null;
   private segurando = false;
+  /** Quem está indo buscar a C4: não desvia por nada. */
+  private buscaC4 = -1;
   private agr: Record<Lado, number>;
   private util: Record<Lado, number>;
   private fakeFeito = false;
@@ -113,7 +121,7 @@ export class Round {
         b.olhar = p.pos.olhar;
       }
     }
-    if (this.guiaTR.execSeg === 0) { this.faseTR = 'entrar'; this.tEntrar = 0; }
+    if (this.guiaTR.execSeg === 0) { this.faseTR = 'entrar'; this.tEntrar = 0; this.eventos.push({ t: 0, tipo: 'fase', texto: `entrada:${this.guiaTR.bomb}` }); }
   }
 
   // ---------- consultas ----------
@@ -294,7 +302,7 @@ export class Round {
       }
     }
     if (alvo >= 0) { this.duelar(b, this.bonecos[alvo]!); return; }
-    if (this.chao.length) this.catarArma(b);
+    if (this.chao.length) this.catar(b);
 
     if (b.bala < arma.pente * 0.4 && b.recarregando === 0 && this.t - b.ultimoTiro > seg(0.8)) b.recarregando = seg(arma.recarga);
 
@@ -311,22 +319,43 @@ export class Round {
       else if (b.olhar) this.girar(b, Math.atan2(b.olhar[1] - b.y, b.olhar[0] - b.x) + (this.t % 90 < 12 ? 0.35 : 0), 0.2);
     }
   }
-  /** Quem está de pistola ou SMG pega um rifle caído por perto, se não houver inimigo à vista. */
-  private catarArma(b: Boneco): void {
+  /** Este item melhora o que o jogador leva? Mesmos limites da compra: 4 granadas, 2 flashes e 1 das outras. */
+  private quer(b: Boneco, x: NoChao['item']): boolean {
+    if (x === 'kit') return b.lado === 'CT' && !b.c.kit;
+    if (ehArma(x)) return valorDaArma(x, b.c.funcao) >= valorDaArma(b.c.arma, b.c.funcao) + 300;
+    return b.granadas.length < 4 && b.granadas.filter((g) => g === x).length < (x === 'flash' ? 2 : 1);
+  }
+  /** Sem inimigo à vista, pega do chão arma melhor, granada que falta e kit. */
+  private catar(b: Boneco): void {
     if (b.pegar) {
       const a = b.pegar;
       if (!this.chao.includes(a) || !b.caminho.length) {
         if (this.chao.includes(a) && dist(b.x, b.y, a.x, a.y) < 1) {
           this.chao.splice(this.chao.indexOf(a), 1);
-          b.c.arma = a.arma; b.bala = a.bala; b.recarregando = 0; b.espera = seg(0.7);
+          if (ehArma(a.item)) {
+            // A arma velha fica no lugar, para um companheiro pior armado.
+            if (ARMAS[b.c.arma].preco > 200) this.chao.push({ x: a.x, y: a.y, item: b.c.arma, bala: Math.max(5, b.bala) });
+            b.c.arma = a.item; b.bala = a.bala; b.recarregando = 0; b.espera = seg(0.7);
+          } else if (a.item === 'kit') b.c.kit = true;
+          else b.granadas.push(a.item);
+          this.eventos.push({ t: this.t, tipo: 'pegou', quem: b.i, item: a.item });
         }
         b.pegar = null; b.meta = null;
       }
       return;
     }
-    if (ARMAS[b.c.arma].preco >= 1500 || b.acao || this.t % 5 !== b.i % 5) return;
-    const a = this.chao.find((q) => dist(b.x, b.y, q.x, q.y) < 9 && this.mapa.caminhaReto(b.x, b.y, q.x, q.y) && !this.chamas[this.mapa.indice(q.x, q.y)]);
-    if (!a || this.bonecos.some((o) => o.pegar === a && o.vivo)) return;
+    if (b.acao || b.i === this.buscaC4 || this.t % 5 !== b.i % 5) return;
+    // Com a C4 correndo, desvio longo custa o round; com inimigo recém-visto, só vale arma ou o que está no pé.
+    const aperto = this.restante() < 15, tenso = this.lembranca(b, 1.5) !== null;
+    let a: NoChao | null = null, nota = 0;
+    for (const q of this.chao) {
+      const d = dist(b.x, b.y, q.x, q.y), arma = ehArma(q.item);
+      if (d > (aperto ? 2.5 : arma ? 12 : tenso ? 2.5 : 7) || !this.quer(b, q.item) || this.chamas[this.mapa.indice(q.x, q.y)]) continue;
+      const n = (arma ? 20 : q.item === 'kit' ? 10 : 8) - d;
+      if (n <= nota || this.bonecos.some((o) => o.pegar === q && o.vivo) || !this.mapa.caminhaReto(b.x, b.y, q.x, q.y)) continue;
+      a = q; nota = n;
+    }
+    if (!a) return;
     b.meta = null;
     this.ir(b, [a.x, a.y], true);
     b.pegar = a;
@@ -410,7 +439,11 @@ export class Round {
     if (inimigo) { this.estat[de]!.dano += real; this.danos[e.i]![de]! += real; }
     if (e.vida > 0) return;
     e.vivo = false; e.acao = ''; e.ve.fill(false); e.pegar = null;
-    if (ARMAS[e.c.arma].preco >= 1500) this.chao.push({ x: e.x, y: e.y, arma: e.c.arma, bala: Math.max(5, e.bala) });
+    if (ARMAS[e.c.arma].preco > 200) this.chao.push({ x: e.x, y: e.y, item: e.c.arma, bala: Math.max(5, e.bala) });
+    const cai = CAI.find((g) => e.granadas.includes(g));
+    if (cai) this.chao.push({ x: e.x, y: e.y, item: cai, bala: 0 });
+    if (e.c.kit) this.chao.push({ x: e.x, y: e.y, item: 'kit', bala: 0 });
+    e.granadas = []; e.c.kit = false;
     this.estat[e.i]!.mortes = 1;
     const dano = this.danos[e.i]!;
     let assist = -1;
@@ -559,17 +592,31 @@ export class Round {
       else if (o.ordem === 'salva') for (const b of time) b.salvando = true;
       else if (o.ordem === 'segura') this.segurando = true;
       else if (o.ordem === 'rotaciona' && !this.c4.plantada) this.trocarBomb(time);
+      else if ((o.ordem === 'vaiA' || o.ordem === 'vaiB') && !this.c4.plantada) {
+        // Ordem direta: acabou o fake. No mesmo bomb entra já; no outro, reposiciona e entra.
+        const junto = g.bomb === (o.ordem === 'vaiA' ? 'A' : 'B');
+        g.fake = null;
+        for (const b of time) b.salvando = false;
+        if (!junto) this.trocarBomb(time); else if (this.faseTR === 'posicionar') this.preparar(time);
+      }
       this.eventos.push({ t: this.t, tipo: 'fase', texto: `ordem:${o.ordem}` });
     }
     if (this.c4.plantada) { this.posPlante(time); return; }
 
     // C4 no chão: o mais próximo busca.
     let buscando = -1;
+    if (this.c4.com >= 0 || !this.bonecos[this.buscaC4]?.vivo) this.buscaC4 = -1;
     if (this.c4.com < 0) {
-      const b = time.slice().sort((p, q) => dist(p.x, p.y, this.c4.x, this.c4.y) - dist(q.x, q.y, this.c4.x, this.c4.y) || p.i - q.i)[0]!;
+      // Escolhido um, ele vai até o fim: trocar a cada instante deixava dois empatados sem sair do lugar.
+      if (this.buscaC4 < 0) {
+        const anda = (q: Boneco) => { let x = q.x, y = q.y, d = 0; for (const [u, v] of this.mapa.caminho(x, y, this.c4.x, this.c4.y) ?? [[1e6, 1e6]]) { d += dist(x, y, u!, v!); x = u!; y = v!; } return d; };
+        this.buscaC4 = time.map((q) => ({ q, d: anda(q) })).sort((p, q) => p.d - q.d || p.q.i - q.q.i)[0]!.q.i;
+      }
+      const b = this.bonecos[this.buscaC4]!;
       buscando = b.i;
+      b.pegar = null;
       if (this.chegou(b, [this.c4.x, this.c4.y], 1)) {
-        this.c4.com = b.i; b.meta = null; buscando = -1;
+        this.c4.com = b.i; b.meta = null; buscando = this.buscaC4 = -1;
         this.eventos.push({ t: this.t, tipo: 'c4', acao: 'pegou', quem: b.i });
       } else if (!b.acao) this.ir(b, [this.c4.x, this.c4.y], true);
     }
@@ -699,7 +746,8 @@ export class Round {
       else if (o.ordem === 'rotaciona') {
         const a = this.ameaca('CT', ...bombs.A.centro, 28, 10), b = this.ameaca('CT', ...bombs.B.centro, 28, 10);
         this.girou = { t: this.t, para: a >= b ? 'A' : 'B' };
-      } else if (o.ordem === 'segura') this.girou = null;
+      } else if (o.ordem === 'vaiA' || o.ordem === 'vaiB') { if (!this.c4.plantada) this.girou = { t: this.t, para: o.ordem === 'vaiA' ? 'A' : 'B' }; }
+      else if (o.ordem === 'segura') this.girou = null;
       else if (o.ordem === 'executa' && this.c4.plantada) this.segurando = true;
       this.eventos.push({ t: this.t, tipo: 'fase', texto: `ordem:${o.ordem}` });
     }

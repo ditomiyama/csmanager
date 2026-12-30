@@ -45,7 +45,7 @@ function Time({ dados, t, apaga, voltar, jogar }: { dados: Atual; t: TimeAtual; 
   const r = dados.times.find((x) => x.id === rival)!;
   const [aberto, setAberto] = useState<string | null>(null);
   return (
-    <main class="tela">
+    <main class="tela duas">
       <header class="topo"><button class="leve" onClick={voltar}>Trocar time</button></header>
       <div class="cabeca" style={{ '--cor': t.cores[0] }}><Escudo id={t.id} nome={t.nome} cores={t.cores} t={92} /><div><h1 class="lado">{t.nome}</h1><p>{t.posicao}º do ranking, {t.pontos} pontos</p></div></div>
       <label class="rival">Adversário

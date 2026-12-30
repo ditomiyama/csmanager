@@ -87,3 +87,9 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Bonecos no mapa (`src/render/boneco.ts`), no lugar dos retratos flutuando, com a arma na mão e a farda na cor do lado; nomes sem sobreposição (`src/render/rotulos.ts`, com teste). Mirage na tela de celular neste PC: 43 quadros por segundo (eram 55). Falta: com o celular deitado, os botões ainda cobrem a parte de baixo do mapa.
 - Fotos realistas de pessoas inventadas (`scripts/retratos`, 288 fotos) no lugar dos rostos desenhados. Há 2 lugares livres para jogador novo dos times; depois disso é preciso gerar outra folha.
 - Falta: equilíbrio das táticas na Mirage (Rush A, fake B com entrada no A e avanço da defesa), medir quadros por segundo e testar num celular de verdade.
+
+## Visão, jogabilidade e layout (30/12/2026)
+- Feito: cone de visão real, névoa, câmera no jogador tocado, zoom em volta dos dedos, ordens com destino, avisos, replay com linha do tempo, coleta de arma, granada e kit, correção da C4 esquecida no chão, telas refeitas para celular deitado e computador.
+- Medido na Mirage: 0,61 arma e 1,11 granada recolhidas por round; C4 parada no chão em 2 momentos de 283 rounds. Times iguais no laboratório: CT 51,9% (era 49,8%). Em 12 partidas com economia: CT 58,7%, acima da meta de 47% a 55%.
+- 40 a 53 quadros por segundo neste PC, em resolução de celular.
+- Falta: equilíbrio da Mirage (CT forte com economia, Rush A, fake B com entrada no A, avanço) e teste em celular de verdade.

@@ -59,6 +59,20 @@ export function desenharBoneco(g: CanvasRenderingContext2D, x: number, y: number
   const s = sprite(id, camisa, tr, arma, { passo: 0, c4: false, morto: false, ...p, esquerda: Math.cos(ang) < 0 }, res);
   g.save(); g.translate(x, y); g.rotate(ang); g.scale(u, u); g.imageSmoothingQuality = 'low'; g.drawImage(s, -OX, -OY, L, A); g.restore();
 }
+/** Arma caída no chão, deitada. */
+export function desenharArma(g: CanvasRenderingContext2D, x: number, y: number, ang: number, u: number, arma: ArmaId): void {
+  const m = g.getTransform(), res = Math.max(0.5, Math.min(2, Math.ceil(Math.hypot(m.a, m.b) * u * 4) / 4)), chave = `chao|${arma}|${res}`;
+  let c = prontos.get(chave);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = 132 * res; c.height = 54 * res;
+    const h = c.getContext('2d')!; h.scale(res, res); h.translate(6, 6); h.lineJoin = h.lineCap = 'round';
+    const f = DESENHOS[arma].map(([t, d]) => [t, new Path2D(d)] as const);
+    h.strokeStyle = h.fillStyle = '#100d0b'; h.lineWidth = 7; for (const [t, d] of f) { h.stroke(d); if (t !== 't' && t !== 'l') h.fill(d); }
+    for (const [t, d] of f) if (t === 't' || t === 'l') { h.strokeStyle = TINTA[t]; h.lineWidth = 2; h.stroke(d); } else { h.fillStyle = TINTA[t]; h.fill(d); }
+    prontos.set(chave, c);
+  }
+  g.save(); g.translate(x, y); g.rotate(ang); g.scale(u, u); g.imageSmoothingQuality = 'low'; g.drawImage(c, -66, -27, 132, 54); g.restore();
+}
 /** Ponta do cano no mapa, para o clarão sair da arma. */
 export function pontaDoCano(x: number, y: number, ang: number, u: number, arma: ArmaId): { x: number; y: number } {
   const d = cano(arma) * u, l = LADO_ARMA * u * (Math.cos(ang) < 0 ? -1 : 1);

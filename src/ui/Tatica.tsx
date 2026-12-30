@@ -35,7 +35,7 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
   const [ritmo, setRitmo] = useState<-1 | 0 | 1>(0);
   const [agr, setAgr] = useState(3);
   const [util, setUtil] = useState<0 | 1 | 2>(1);
-  const [ajustes, setAjustes] = useState(false);
+  const [aba, setAba] = useState<'tatica' | 'compra' | 'ajustes'>('tatica');
   const [resta, setResta] = useState(prefs.tempoTatica);
   const leitura = useMemo(() => lerRival(p, 0), [p]);
   const previa = useMemo(() => comprar(p, 0, { compra, armas }), [p, compra, armas]);
@@ -53,31 +53,35 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
   const time = p.times[0].jogadores.map((j, i) => ({ id: j.id, nick: j.nick, atrib: j.atrib, funcao: funcoes[i]!, ...previa.mochilas[i]! }));
   const catalogo = (Object.entries(ARMAS) as [ArmaId, (typeof ARMAS)[ArmaId]][]).filter(([, a]) => !a.lado || a.lado === l);
   return (
-    <main class="tela tatica">
+    <main class={`tela tatica em-${aba}`}>
       <header class="placar-topo">
         <button class="leve" onClick={sair}>Sair</button>
         <b style={{ '--cor': p.times[0].cor }}>{p.times[0].nome}</b>
         <div><strong>{p.placar[0]} : {p.placar[1]}</strong><span>round {p.round}</span></div>
         <b style={{ '--cor': p.times[1].cor }}>{p.times[1].nome}</b>
-        <select aria-label="Tempo para decidir" value={prefs.tempoTatica} onChange={(e) => mudarPrefs({ ...prefs, tempoTatica: Number(e.currentTarget.value) as 0 | 15 | 30 })}>
-          <option value={0}>Sem limite</option><option value={30}>30 s</option><option value={15}>15 s</option>
-        </select>
       </header>
-      <div style={{ position: 'relative' }}>
+      <div class="mesa">
         <h1 class={`vez lado ${l}`}>{l === 'TR' ? 'Vamos atacar' : 'Vamos defender'}{prefs.tempoTatica > 0 && <em>{resta}</em>}</h1>
         <QuadroTatico mapa={p.mapa} lado={l} time={time} plano={{ tatica, ritmo, utilitario: util }} cor={p.times[0].cor} nome={NOMES[tatica]!} texto={opcoes.find(([k]) => k === tatica)![1]} />
       </div>
+      <div class="painel">
+      {leitura.amostra > 0 && <p class="dica">{leitura.texto}</p>}
+      <div class={`passos ${l}`} role="tablist" aria-label="Decisões do round">
+        {([['tatica', 'Tática', NOMES[tatica]!], ['compra', 'Compra', COMPRAS.find(([k]) => k === compra)![1]], ['ajustes', 'Ajustes', `Ritmo ${['lento', 'normal', 'rápido'][ritmo + 1]}`]] as const).map(([k, n, s]) => <button key={k} role="tab" aria-selected={aba === k} onClick={() => setAba(k)}><b>{n}</b><small>{s}</small></button>)}
+      </div>
+      {aba === 'tatica' && <>
       <div class={`taticas ${l}`} role="group" aria-label="Tática">
-        {opcoes.map(([k]) => <button key={k} class={tatica === k ? 'ativo' : ''} aria-pressed={tatica === k} onClick={() => setTatica(k)}>{NOMES[k]}</button>)}
+        {opcoes.map(([k, texto]) => <button key={k} class={tatica === k ? 'ativo' : ''} aria-pressed={tatica === k} onClick={() => setTatica(k)}>{NOMES[k]}<small>{texto}</small></button>)}
       </div>
       <div class="leitura">
-        <p>{leitura.texto}</p>
+        {leitura.amostra === 0 && <p>{leitura.texto}</p>}
         <button disabled={!p.pausas[0] || pausou} onClick={() => { setPausou(true); mudar(pausar(p)); }}>Pausa tática ({p.pausas[0]})</button>
         {pausou && <p>Time mais calmo. {p.historico.length > 1 ? `Eles usaram ${[...new Set(p.historico.slice(-3).map((h) => NOMES[h.taticas[1]]))].join(', ')} nos últimos rounds.` : 'Ainda não há padrão deles para mostrar.'}</p>}
       </div>
-      <section>
-        <h2>Compra</h2>
-        <div class="fila">{COMPRAS.map(([k, n]) => <button key={k} class={compra === k ? 'ativo' : ''} aria-pressed={compra === k} onClick={() => setCompra(k)}>{n}</button>)}</div>
+      </>}
+      {aba !== 'tatica' && <section>
+        {aba === 'ajustes' && <h3>Arma e função de cada um</h3>}
+        {aba === 'compra' && <div class="fila">{COMPRAS.map(([k, n]) => <button key={k} class={compra === k ? 'ativo' : ''} aria-pressed={compra === k} onClick={() => setCompra(k)}>{n}</button>)}</div>}
         <ul class="time">
           {p.times[0].jogadores.map((j, i) => {
             const m = previa.mochilas[i]!;
@@ -88,7 +92,7 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
                 <Arma id={m.arma} />
                 <span class="itens">{ARMAS[m.arma].nome}{m.capacete ? ', colete e capacete' : m.colete ? ', colete' : ''}{m.kit ? ', kit' : ''}{m.granadas.length ? `, ${m.granadas.length} granada${m.granadas.length > 1 ? 's' : ''}` : ''}</span>
                 <span class="din">${previa.dinheiro[i]!.toLocaleString('pt-BR')}</span>
-                {ajustes && (
+                {aba === 'ajustes' && (
                   <span class="escolhas">
                     <select aria-label={`Arma de ${j.nick}`} value={armas[i] ?? ''} onChange={(e) => setArmas(armas.map((a, k) => (k === i ? ((e.currentTarget.value || null) as ArmaId | null) : a)))}>
                       <option value="">Arma automática</option>
@@ -104,15 +108,18 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
           })}
         </ul>
         {previa.drops.map((d) => <p class="nota" key={`${d.para}`}>{p.times[0].jogadores[d.de]!.nick} compra {ARMAS[d.arma].nome} para {p.times[0].jogadores[d.para]!.nick}.</p>)}
-      </section>
-      <button class="leve largo" aria-expanded={ajustes} onClick={() => setAjustes(!ajustes)}>{ajustes ? 'Esconder ajustes' : 'Ajustar ritmo, armas e funções'}</button>
-      {ajustes && (
+      </section>}
+      {aba === 'ajustes' && (
         <section class="ajustes">
           <div><h3>Ritmo</h3><div class="fila">{([[-1, 'Lento'], [0, 'Normal'], [1, 'Rápido']] as const).map(([k, n]) => <button key={k} class={ritmo === k ? 'ativo' : ''} aria-pressed={ritmo === k} onClick={() => setRitmo(k)}>{n}</button>)}</div></div>
           <div><h3>Utilitário</h3><div class="fila">{([[0, 'Economizar'], [1, 'Normal'], [2, 'Tudo']] as const).map(([k, n]) => <button key={k} class={util === k ? 'ativo' : ''} aria-pressed={util === k} onClick={() => setUtil(k)}>{n}</button>)}</div></div>
           <label><h3>Agressividade: {agr}</h3><input type="range" min={1} max={5} value={agr} onInput={(e) => setAgr(Number(e.currentTarget.value))} /></label>
+          <label><h3>Tempo para decidir</h3><select value={prefs.tempoTatica} onChange={(e) => mudarPrefs({ ...prefs, tempoTatica: Number(e.currentTarget.value) as 0 | 15 | 30 })}>
+            <option value={0}>Sem limite</option><option value={30}>30 segundos</option><option value={15}>15 segundos</option>
+          </select></label>
         </section>
       )}
+      </div>
       <div class="rodape">
         <button onClick={() => jogar({ ...decidir(p, 0) })}>Auxiliar decide</button>
         <button class="principal" onClick={() => jogar(decisao())}>Jogar round</button>

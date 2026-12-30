@@ -21,7 +21,7 @@ test('começa em poucos toques, mostra o round ao vivo e guarda a partida', asyn
   await expect(page.getByTestId('relogio')).toContainText('1:4', { timeout: 15_000 });
   await page.screenshot({ path: 'test-results/aovivo.png' });
   // A ordem vai antes de acelerar: um rush curto pode acabar em poucos segundos a 4x.
-  await page.getByRole('button', { name: /Rotaciona/ }).click();
+  await page.getByRole('button', { name: 'Ataca o A' }).or(page.getByRole('button', { name: 'Reforça o A' })).click();
   await expect(page.getByText('1 ordem restante')).toBeVisible();
   await page.getByRole('button', { name: '4x' }).click();
   await page.waitForTimeout(2000);
@@ -78,4 +78,44 @@ test('no computador o cenário 3D carrega e ocupa a tela', async ({ page }) => {
   await page.getByRole('button', { name: '4x' }).click();
   await page.waitForTimeout(3500);
   await page.screenshot({ path: 'test-results/computador.png' });
+});
+
+test('câmera no jogador, visão do time, ordem confirmada e replay do round', async ({ page }) => {
+  const erros: string[] = [];
+  page.on('pageerror', (e) => erros.push(e.message));
+  await page.goto('./');
+  await entrar(page, /Furya/);
+  await page.getByRole('tab', { name: /Ajustes/ }).click();
+  await expect(page.getByLabel('Tempo para decidir')).toBeVisible();
+  await expect(page.getByLabel('Arma de FallyN')).toBeVisible();
+  await page.getByRole('tab', { name: /Compra/ }).click();
+  await page.getByRole('button', { name: 'Eco' }).click();
+  await page.getByRole('button', { name: 'Jogar round' }).click();
+  await expect(page.getByTestId('relogio')).toContainText('1:4', { timeout: 15_000 });
+  // Dá para dar a ordem com o jogo parado e ver a resposta depois.
+  await page.getByRole('button', { name: 'Pausar' }).click();
+  const b = page.getByRole('button', { name: /^(Ataca|Reforça) o B$/ });
+  await b.click();
+  await expect(b).toBeDisabled();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText(/Ordem ouvida: (atacar|reforçar) o B/)).toBeVisible({ timeout: 10_000 });
+  // Parado de novo: num PC lento o round acabava antes de conferir o resto.
+  await page.getByRole('button', { name: 'Pausar' }).click();
+  const eu = page.locator('.equipe').first().getByRole('button', { name: /Câmera em/ }).first();
+  await eu.click();
+  await expect(eu).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Seguir a ação' }).click();
+  await expect(eu).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Só o que vemos' }).click();
+  await expect(page.getByText('Fora de vista').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Pular' }).click();
+  await page.getByRole('button', { name: 'Rever o round' }).click({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Pausar' }).click();
+  await page.getByRole('button', { name: 'Próximo lance' }).click();
+  await expect.poll(async () => Number(await page.getByLabel('Momento do round').inputValue())).toBeGreaterThan(20);
+  await page.screenshot({ path: 'test-results/replay.png' });
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('button', { name: 'Próximo round' }).click();
+  await expect(page.getByText('round 2')).toBeVisible();
+  expect(erros).toEqual([]);
 });

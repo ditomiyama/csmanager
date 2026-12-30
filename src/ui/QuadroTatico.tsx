@@ -24,9 +24,9 @@ export function QuadroTatico({ mapa, lado, time, plano, cor, nome, texto }: { ma
   }, [fundo, pl, cor]);
   return (
     <figure class={`prancha ${lado}`}>
-      <canvas ref={tela} style={{ aspectRatio: String(proporcao(fundo)) }} role="img" aria-label={`${nome} desenhada no mapa ${j.nome}`} />
+      <canvas ref={tela} style={{ '--prop': String(proporcao(fundo)) }} role="img" aria-label={`${nome} desenhada no mapa ${j.nome}`} />
       <figcaption><b>{nome}</b><span>{texto}</span>
-        {livre && <small>O bomb é decidido no round. Aqui, um exemplo no {bomb}. <button class="leve" onClick={() => setBomb(bomb === 'A' ? 'B' : 'A')}>Ver no {bomb === 'A' ? 'B' : 'A'}</button></small>}
+        {livre && <small>O bomb sai no round. Exemplo no {bomb}. <button class="leve" onClick={() => setBomb(bomb === 'A' ? 'B' : 'A')}>Ver no {bomb === 'A' ? 'B' : 'A'}</button></small>}
         {lado === 'CT' && <small>Exemplo de posições: elas variam a cada round.</small>}
       </figcaption>
     </figure>

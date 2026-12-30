@@ -1,4 +1,4 @@
-import type { Round } from './round';
+import type { NoChao, Round } from './round';
 import type { ArmaId, Granada, ResultadoRound } from './tipos';
 import type { Sobra } from './partida';
 
@@ -11,6 +11,7 @@ export interface Quadro {
   smokes: { x: number; y: number; c: number[]; f: number; fim: number }[];
   fogos: { c: number[] }[];
   buracos: { x: number; y: number }[];
+  chao: { x: number; y: number; item: NoChao['item'] }[];
 }
 const TOTAL = { plantando: 64, desarmando: 200 } as Record<string, number>;
 
@@ -28,9 +29,10 @@ export function fotografar(r: Round): Quadro {
     smokes: r.smokes.map((s) => ({ x: s.x, y: s.y, c: s.celulas, f: Math.min(1, (r.t - s.inicio) / 14), fim: Math.min(1, (s.ate - r.t) / 30) })),
     fogos: r.fogos.map((f) => ({ c: f.celulas })),
     buracos: r.buracos.map((h) => ({ x: h.x, y: h.y })),
+    chao: r.chao.map((c) => ({ x: c.x, y: c.y, item: c.item })),
   };
 }
 export interface FimDoWorker { resultado: ResultadoRound; sobras: Sobra[] }
 export const recolher = (r: Round): FimDoWorker => ({
-  resultado: r.fim!, sobras: r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas, arma: b.c.arma })),
+  resultado: r.fim!, sobras: r.bonecos.map((b) => ({ id: b.c.id, vivo: b.vivo, colete: b.colete, granadas: b.granadas, arma: b.c.arma, kit: b.c.kit })),
 });

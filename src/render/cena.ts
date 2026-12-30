@@ -1,13 +1,15 @@
-import { contorno, type MapaJson, type Ponto } from '../motor/mapa';
+import { contorno, type Mapa, type MapaJson, type Ponto } from '../motor/mapa';
 import type { Quadro } from '../motor/quadro';
 import type { Evento } from '../motor/tipos';
 import { projecao, projecaoPlana, type Projecao } from './projecao';
-import { afastar, CORPO, desenharBoneco, pontaDoCano } from './boneco';
+import { ARMAS, type ArmaId } from '../motor/tipos';
+import { afastar, CORPO, desenharArma, desenharBoneco, pontaDoCano } from './boneco';
 import { colocarNomes, type Rotulo } from './rotulos';
+import { cone, type Lembrado } from './visao';
 
-export interface Visual { cores: string[]; nicks: string[]; ids: string[]; meu: number[]; soMeuTime: boolean; /** Partes do mapa cobertas por painéis, em pixels do canvas. */ tapado?: number[][] }
+export interface Visual { cores: string[]; nicks: string[]; ids: string[]; meu: number[]; soMeuTime: boolean; /** Partes do mapa cobertas por painéis, em pixels do canvas. */ tapado?: number[][]; malha: Mapa; fumaca: Uint8Array; /** Só no modo "o que vemos": chão visto pelo time e últimas posições conhecidas. */ visto?: Uint8Array; lembrados?: Lembrado[] }
 /** Centro da vista em metros de imagem (ver projecao.ts) e zoom. */
-export interface Camera { x: number; y: number; z: number; auto: boolean; /** Lado do nome de cada um no quadro anterior. */ nomes?: Map<number, number> }
+export interface Camera { x: number; y: number; z: number; auto: boolean; /** Lado do nome de cada um no quadro anterior. */ nomes?: Map<number, number>; /** Jogador que a câmera acompanha. */ segue?: number | null; /** Onde cada um apareceu na tela, para o toque. */ gente?: { i: number; x: number; y: number }[] }
 export interface Fundo { img: HTMLImageElement; pronta: boolean; pr: Projecao; j: MapaJson }
 const FONTE = "'Saira Condensed', system-ui, 'Segoe UI', Roboto, sans-serif";
 /** TR sempre laranja e CT sempre azul no mapa; a cor do time fica na camisa. */
@@ -67,6 +69,19 @@ function fumaca(): HTMLCanvasElement {
   return tufo;
 }
 
+let nevoa: { v: Uint8Array; f: Fundo; c: HTMLCanvasElement } | null = null;
+const NEVOA = 3;
+/** Chão que ninguém do time enxerga, escurecido. Refeito só quando a visão muda. */
+function nevoaDe(f: Fundo, m: Mapa, v: Uint8Array): HTMLCanvasElement {
+  if (nevoa?.v === v && nevoa.f === f) return nevoa.c;
+  const c = nevoa?.f === f ? nevoa.c : document.createElement('canvas'), l = Math.ceil(f.pr.largura * NEVOA), a = Math.ceil(f.pr.altura * NEVOA);
+  if (c.width !== l || c.height !== a) { c.width = l; c.height = a; }
+  const g = c.getContext('2d')!; g.setTransform(NEVOA, 0, 0, NEVOA, 0, 0); g.clearRect(0, 0, l, a); g.fillStyle = '#0b0a12';
+  for (let i = 0; i < v.length; i++) if (!v[i] && m.celulas[i] !== 1) { const p = f.pr.ponto((i % m.l) + 0.5, Math.floor(i / m.l) + 0.5), t = 1.12 * p.e; g.fillRect(p.x - t / 2, p.y - t / 2, t, t); }
+  nevoa = { v, f, c };
+  return c;
+}
+
 /** Centro e tamanho de cada área, das maiores para as menores. */
 const centros = new WeakMap<MapaJson, { nome: string; p: Ponto; t: number; l: number }[]>();
 function areasDoMapa(j: MapaJson) {
@@ -117,6 +132,7 @@ export function desenharQuadro(
   g.translate(larg / 2, alt / 2); g.scale(esc, esc); g.translate(-cam.x, -cam.y);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   desenharImagem(g, fundo);
+  if (v.visto) { g.globalAlpha = 0.58; g.imageSmoothingQuality = 'low'; g.drawImage(nevoaDe(fundo, v.malha, v.visto), 0, 0, Math.ceil(pr.largura * NEVOA) / NEVOA, Math.ceil(pr.altura * NEVOA) / NEVOA); g.globalAlpha = 1; g.imageSmoothingQuality = 'high'; }
   nomes(g, fundo, esc);
 
   let visiveis = 0;
@@ -145,7 +161,18 @@ export function desenharQuadro(
       g.beginPath(); g.moveTo(p.x - k, p.y - k); g.lineTo(p.x + k, p.y + k); g.moveTo(p.x + k, p.y - k); g.lineTo(p.x - k, p.y + k); g.stroke();
     }
   }
-  if (q1.c4.plantada || q1.c4.com < 0) {
+  // O que está no chão: arma deitada ao lado do corpo, granada e kit como bolinhas.
+  q1.chao.forEach((c, k) => {
+    if (v.visto && !v.visto[v.malha.indice(c.x, c.y)]) return;
+    const p = P(c.x, c.y);
+    if (c.item in ARMAS) { desenharArma(g, p.x + R * 0.5, p.y + R * 0.75, -0.35 + (Math.floor(c.x * 7) % 5) * 0.18, U * 0.62, c.item as ArmaId); return; }
+    const x = p.x - R * 0.8 + (k % 2) * R * 0.5, y = p.y + R * 0.7;
+    g.fillStyle = c.item === 'kit' ? '#5cb3ff' : CORES_G[c.item as keyof typeof CORES_G]; g.strokeStyle = '#100d0b'; g.lineWidth = 1.6 * px; g.beginPath();
+    if (c.item === 'kit') g.rect(x - 3.5 * px, y - 3 * px, 7 * px, 6 * px); else g.arc(x, y, 3.4 * px, 0, 7);
+    g.stroke(); g.fill();
+  });
+  // C4 caída só aparece no modo de visão do time para quem é TR.
+  if (q1.c4.plantada || (q1.c4.com < 0 && (!v.soMeuTime || v.meu.includes(0)))) {
     const p = P(q1.c4.x, q1.c4.y), ritmo = q1.c4.plantada ? Math.max(4, q1.resta * 0.7) : 30, l = Math.max(0.8, 6 * px);
     g.fillStyle = '#241a0b'; g.strokeStyle = '#ffc94d'; g.lineWidth = 1.6 * px;
     g.beginPath(); g.roundRect(p.x - l, p.y - l * 0.7, l * 2, l * 1.4, l * 0.25); g.fill(); g.stroke();
@@ -163,10 +190,18 @@ export function desenharQuadro(
   });
   // Colados, os bonecos se afastam um pouco; um ponto ligado por um traço marca o lugar certo.
   const corpo = afastar(vivos, R * 2.05, R * 2.6), onde = new Map(vivos.map((p, k) => [p.i, { ...corpo[k]!, a: p.a }]));
+  cam.gente = vivos.map((p, k) => ({ i: p.i, x: (corpo[k]!.x - cam.x) * esc + larg / 2, y: (corpo[k]!.y - cam.y) * esc + alt / 2 }));
+  for (const s of v.lembrados ?? []) {
+    const p = P(s.x, s.y); g.globalAlpha = Math.max(0.25, 1 - s.idade / 170);
+    g.fillStyle = 'rgba(12,14,18,.75)'; g.strokeStyle = COR_LADO[s.i < 5 ? 0 : 1]; g.lineWidth = 2 * px; g.setLineDash([4 * px, 3 * px]); g.beginPath(); g.arc(p.x, p.y, R, 0, 7); g.fill(); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#fff'; g.font = `800 ${R * 1.4}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', p.x, p.y + R * 0.08); g.globalAlpha = 1;
+  }
   vivos.forEach((p, k) => {
-    const c = corpo[k]!, b = q1.b[p.i]!, cor = COR_LADO[p.i < 5 ? 0 : 1], luz = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, 8);
-    luz.addColorStop(0, p.i < 5 ? 'rgba(255,176,80,.6)' : 'rgba(120,190,255,.6)'); luz.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = luz; g.beginPath(); g.moveTo(c.x, c.y); g.arc(c.x, c.y, 8, p.a - 0.42, p.a + 0.42); g.closePath(); g.fill();
+    const c = corpo[k]!, b = q1.b[p.i]!, cor = COR_LADO[p.i < 5 ? 0 : 1], foco = cam.segue === p.i, alcance = foco ? 26 : 13, luz = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, alcance), b0 = q0.b[p.i]!;
+    luz.addColorStop(0, p.i < 5 ? `rgba(255,176,80,${foco ? 0.62 : 0.4})` : `rgba(120,190,255,${foco ? 0.62 : 0.4})`); luz.addColorStop(1, p.i < 5 ? 'rgba(255,176,80,0)' : 'rgba(120,190,255,0)');
+    // O cone é o que ele enxerga de verdade: para na parede e na fumaça. Cego não vê nada.
+    if (!b.cego) { g.fillStyle = luz; g.beginPath(); for (const [u, w] of cone(v.malha, mix(b0.x, b.x), mix(b0.y, b.y), p.a, alcance, v.fumaca)) { const o = P(u, w); g.lineTo(o.x, o.y); } g.closePath(); g.fill(); }
+    if (foco) { g.strokeStyle = '#fff'; g.lineWidth = 2.4 * px; g.beginPath(); g.arc(c.x, c.y, R * 1.08 + 5 * px, 0, 7); g.stroke(); }
     if (Math.hypot(c.x - p.x, c.y - p.y) > R * 0.6) { g.strokeStyle = g.fillStyle = cor; g.lineWidth = 1.6 * px; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(p.x, p.y); g.stroke(); g.beginPath(); g.arc(p.x, p.y, 2.4 * px, 0, 7); g.fill(); }
     g.globalAlpha = 0.42; g.fillStyle = cor; g.beginPath(); g.arc(c.x, c.y, R * 1.08, 0, 7); g.fill(); g.globalAlpha = 1;
     g.lineCap = 'butt'; g.lineWidth = 4.4 * px; g.strokeStyle = 'rgba(12,14,18,.8)'; g.beginPath(); g.arc(c.x, c.y, R * 1.08, 0, 7); g.stroke(); g.lineWidth = 2.4 * px;
@@ -228,6 +263,11 @@ export function desenharQuadro(
       const b = q0.b[e.em]!, p = onde.get(e.em) ?? P(b.x, b.y);
       g.globalAlpha = 1 - idade / 16; g.fillStyle = e.regiao === 'cabeca' ? '#ffd166' : '#fff'; g.strokeStyle = 'rgba(12,14,18,.9)'; g.lineWidth = 3 * px; g.textAlign = 'left'; g.textBaseline = 'middle';
       g.font = `800 ${13 * px}px ${FONTE}`; const y = p.y - R - idade * 0.5 * px; g.strokeText(String(e.valor), p.x + R * 1.15, y); g.fillText(String(e.valor), p.x + R * 1.15, y); g.globalAlpha = 1;
+    } else if (e.tipo === 'pegou' && idade < 28 && aparece(e.quem)) {
+      const p = onde.get(e.quem); if (!p) continue;
+      const n = e.item in ARMAS ? ARMAS[e.item as ArmaId].nome : { flash: 'flash', smoke: 'smoke', he: 'HE', fogo: 'fogo', kit: 'kit' }[e.item as string];
+      g.globalAlpha = Math.min(1, (28 - idade) / 10); g.fillStyle = '#b8f3a8'; g.strokeStyle = 'rgba(12,14,18,.92)'; g.lineWidth = 3.4 * px; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${14 * px}px ${FONTE}`;
+      const y = p.y - R * 1.5 - (10 + idade * 0.4) * px; g.strokeText(`pegou ${n}`, p.x, y); g.fillText(`pegou ${n}`, p.x, y); g.globalAlpha = 1;
     } else if (e.tipo === 'c4' && e.acao === 'explodiu') {
       const p = P(q1.c4.x, q1.c4.y);
       g.fillStyle = `rgba(255,150,50,${Math.max(0, 0.8 - idade * 0.02)})`; g.beginPath(); g.arc(p.x, p.y, Math.min(24, 2 + idade * 1.5), 0, 7); g.fill();
@@ -249,9 +289,19 @@ export function escreverNomes(g: CanvasRenderingContext2D, gente: { i: number; x
   return n;
 }
 
-/** Câmera automática: enquadra onde há disputa e volta ao mapa todo quando não há. */
+/** Muda o zoom sem tirar do lugar o ponto da tela (sx, sy). */
+export function aproximar(cam: Camera, f: Fundo, vezes: number, sx: number, sy: number, larg: number, alt: number): void {
+  const base = escalaBase(f, larg, alt), dx = sx - larg / 2, dy = sy - alt / 2, X = cam.x + dx / (base * cam.z), Y = cam.y + dy / (base * cam.z);
+  cam.z = Math.max(1, Math.min(4, cam.z * vezes));
+  cam.x = X - dx / (base * cam.z); cam.y = Y - dy / (base * cam.z);
+  prender(cam, f, larg, alt);
+}
+/** Câmera automática: acompanha o jogador escolhido ou enquadra onde há disputa. */
 export function seguirAcao(cam: Camera, q: Quadro, eventos: Evento[], fundo: Fundo, dt: number, larg: number, alt: number): void {
-  if (cam.auto) {
+  if (cam.segue != null) {
+    const b = q.b[cam.segue]!, p = fundo.pr.ponto(b.x, b.y), k = 1 - Math.exp(-dt * 4);
+    if (b.v > 0) { cam.x += (p.x - cam.x) * k; cam.y += (p.y - cam.y) * k; }
+  } else if (cam.auto) {
     let x = 0, y = 0, n = 0;
     const soma = (u: number, w: number, peso: number) => { const p = fundo.pr.ponto(u, w); x += p.x * peso; y += p.y * peso; n += peso; };
     for (let i = eventos.length - 1; i >= 0; i--) {

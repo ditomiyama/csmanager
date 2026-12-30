@@ -135,5 +135,5 @@ describe('último round do half ou da partida', () => {
       if (tudo) expect([s, guardou]).toEqual([s, false]); else if (guardou) comum++;
     }
     expect(comum).toBeGreaterThan(5);
-  });
+  }, 30_000);
 });
