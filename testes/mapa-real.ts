@@ -24,13 +24,14 @@ export function mapaInventado(): MapaJson {
     real: { idx, z, passa, nomes: ['Alto', 'Baixo'], nome, baixas: [5 * l + 30], visao, radar: { x: 0, y: 0, lado: 40 } },
   };
 }
-export function zipDe(j: MapaJson, info: object = {}, tirar = ''): Uint8Array {
+export function zipDe(j: MapaJson, info: object = {}, tirar = '', mais: Record<string, Uint8Array> = {}): Uint8Array {
   const { visao, ...real } = j.real!, a: Record<string, Uint8Array> = {
     'pacote.json': strToU8(JSON.stringify({ jogo: 'csmanager-cs2', versao: 1, criado: '2026-01-01', mapas: [j.id], ...info })),
     [`${j.id}/mapa.json`]: strToU8(JSON.stringify({ ...j, real })), [`${j.id}/visao.bin`]: visao,
     // Um pixel em WebP.
     [`${j.id}/radar.webp`]: Uint8Array.from(atob('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA'), (c) => c.charCodeAt(0)),
   };
+  Object.assign(a, mais);
   if (tirar) delete a[tirar];
   return zipSync(a);
 }

@@ -3,7 +3,7 @@ import { Mapa, type MapaJson } from '../motor/mapa';
 
 /** Formato do pacote com os mapas do CS2. Fica só no aparelho: nunca no repositório nem no site. */
 export const VERSAO_PACOTE = 1;
-export interface MapaDoPacote { json: MapaJson; radar: Uint8Array }
+export interface MapaDoPacote { json: MapaJson; radar: Uint8Array; /** Pacotes antigos não têm. */ cenario?: Uint8Array }
 export interface PacoteCS2 { versao: number; criado: string; mapas: MapaDoPacote[] }
 /** Erro que o jogador entende; a tela mostra a mensagem como está. */
 export class ErroPacote extends Error {}
@@ -35,7 +35,9 @@ export function abrirPacote(zip: Uint8Array): PacoteCS2 {
     if (!a[`${id}/mapa.json`] || !visao || !radar) throw new ErroPacote(`O pacote está incompleto: faltam arquivos do mapa ${id}.`);
     const j = json<MapaJson>(`${id}/mapa.json`);
     conferirMapa(id, j, visao);
-    return { json: { ...j, real: { ...j.real!, visao } }, radar };
+    // O cenário 3D só vale com a imagem e as medidas dela; sem um dos dois, o jogo mostra o radar.
+    const { cenario: medidas, ...real } = j.real!, cenario = a[`${id}/cenario.webp`], ok = cenario && medidas && [medidas.x, medidas.y, medidas.l, medidas.a, medidas.k, medidas.h0].every(Number.isFinite) && medidas.l > 0 && medidas.a > 0;
+    return { json: { ...j, real: { ...real, visao, ...(ok ? { cenario: medidas } : {}) } }, radar, ...(ok ? { cenario } : {}) };
   });
   return { versao: info.versao, criado: String(info.criado ?? ''), mapas };
 }

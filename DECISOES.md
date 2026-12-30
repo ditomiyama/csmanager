@@ -37,3 +37,10 @@
 - **29/12/2026, um andar só.** A grade do motor é de 1 m e não tem andares sobrepostos: o túnel do Rato por baixo da Varanda ficou de fora. Alturas valem para a visão (calculada na geometria real) e para descidas sem volta, como sair do apartamento para o B.
 - **29/12/2026, posições da Mirage marcadas à mão** sobre o radar (`scripts/mapas/taticas/de_mirage.mjs`). Os nascimentos são aproximados dentro da área verde do radar, porque os pontos exatos não estavam nos dados.
 - **29/12/2026, segunda smoke no ataque ao A descartada.** Com ela e uma flash, a defesa caía para cerca de 40% dos rounds.
+
+## Visual novo (30/12/2026)
+- A Mirage passou a ser um cenário 3D feito da malha de colisão do CS2 (`scripts/cenario/assar-real.mjs`), visto de cima e com os tetos cortados. Planta, paredes, escadas e caixas são as do jogo; cores e texturas são nossas, porque a colisão não traz as originais. Os enfeites em cima dos telhados são inventados e não mudam onde se anda.
+- A imagem vai só no pacote particular (`cenario.webp`, opcional). Pacote antigo continua valendo e mostra o radar, com aviso em Ajustes.
+- A altura do chão entra na projeção: jogador em lugar alto sobe na tela na mesma conta do cenário.
+- A tela de decisão mostra a tática no mapa com `montarTR`/`montarCT`, as mesmas funções do round. Onde o motor sorteia (bomb no Default, posições da defesa), a tela diz que é exemplo.
+- Fonte dos títulos: Saira Condensed (OFL, licença em `public/licencas/`), servida pelo próprio site para funcionar sem internet.

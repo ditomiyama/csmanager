@@ -80,3 +80,7 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 ## Observações
 
 - Rode os testes com `npm test`, não com `npx vitest`: com a pasta aberta em `c:` minúsculo o Vitest falha (ver `scripts/testar.mjs`).
+
+## Visual novo (30/12/2026)
+- Feito: Mirage em 3D no pacote, quadro tático, estilo novo em todas as telas, silhueta de cada arma, rostos dos jogadores nas listas, tiros, smokes e explosões refeitos.
+- Falta: equilíbrio das táticas na Mirage (Rush A, fake B com entrada no A e avanço da defesa), medir quadros por segundo e testar num celular de verdade.

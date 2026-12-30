@@ -68,8 +68,9 @@ test('partida na horizontal cabe na tela', async ({ page }) => {
 
 test('no computador o cenário 3D carrega e ocupa a tela', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto('./');
+  // A capa já carrega o mapa.
   const mapa = page.waitForResponse((r) => r.url().endsWith('/mapas/miragem.webp') && r.ok());
+  await page.goto('./');
   await entrar(page, /Furya/);
   await page.getByRole('button', { name: 'Jogar round' }).click();
   await mapa;

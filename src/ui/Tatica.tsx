@@ -4,6 +4,9 @@ import {
 } from '../motor/partida';
 import { ARMAS, type ArmaId, type Funcao, type TaticaCT, type TaticaTR } from '../motor/tipos';
 import type { Preferencias } from '../dados/save';
+import { Arma } from './Icones';
+import { QuadroTatico } from './QuadroTatico';
+import { Retrato } from './Retrato';
 
 const TR: [TaticaTR, string][] = [
   ['default', 'Espalha e escolhe na hora. Sofre contra avanço.'], ['executeA', 'Smokes e entrada no A. Sofre contra stack A.'], ['executeB', 'Smokes e entrada no B. Sofre contra stack B.'],
@@ -47,30 +50,31 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
     return () => clearTimeout(id);
   }, [resta, prefs.tempoTatica]);
 
+  const time = p.times[0].jogadores.map((j, i) => ({ id: j.id, nick: j.nick, atrib: j.atrib, funcao: funcoes[i]!, ...previa.mochilas[i]! }));
   const catalogo = (Object.entries(ARMAS) as [ArmaId, (typeof ARMAS)[ArmaId]][]).filter(([, a]) => !a.lado || a.lado === l);
   return (
     <main class="tela tatica">
-      <header class="topo">
+      <header class="placar-topo">
         <button class="leve" onClick={sair}>Sair</button>
-        <div class="placar-mini"><b>{p.times[0].nome} {p.placar[0]}</b><span>round {p.round}</span><b>{p.placar[1]} {p.times[1].nome}</b></div>
+        <b style={{ '--cor': p.times[0].cor }}>{p.times[0].nome}</b>
+        <div><strong>{p.placar[0]} : {p.placar[1]}</strong><span>round {p.round}</span></div>
+        <b style={{ '--cor': p.times[1].cor }}>{p.times[1].nome}</b>
         <select aria-label="Tempo para decidir" value={prefs.tempoTatica} onChange={(e) => mudarPrefs({ ...prefs, tempoTatica: Number(e.currentTarget.value) as 0 | 15 | 30 })}>
           <option value={0}>Sem limite</option><option value={30}>30 s</option><option value={15}>15 s</option>
         </select>
       </header>
-      <h1 class={`lado ${l}`}>{l === 'TR' ? 'Vamos atacar' : 'Vamos defender'}{prefs.tempoTatica > 0 && <em>{resta}</em>}</h1>
+      <div style={{ position: 'relative' }}>
+        <h1 class={`vez lado ${l}`}>{l === 'TR' ? 'Vamos atacar' : 'Vamos defender'}{prefs.tempoTatica > 0 && <em>{resta}</em>}</h1>
+        <QuadroTatico mapa={p.mapa} lado={l} time={time} plano={{ tatica, ritmo, utilitario: util }} cor={p.times[0].cor} nome={NOMES[tatica]!} texto={opcoes.find(([k]) => k === tatica)![1]} />
+      </div>
+      <div class={`taticas ${l}`} role="group" aria-label="Tática">
+        {opcoes.map(([k]) => <button key={k} class={tatica === k ? 'ativo' : ''} aria-pressed={tatica === k} onClick={() => setTatica(k)}>{NOMES[k]}</button>)}
+      </div>
       <div class="leitura">
         <p>{leitura.texto}</p>
         <button disabled={!p.pausas[0] || pausou} onClick={() => { setPausou(true); mudar(pausar(p)); }}>Pausa tática ({p.pausas[0]})</button>
         {pausou && <p>Time mais calmo. {p.historico.length > 1 ? `Eles usaram ${[...new Set(p.historico.slice(-3).map((h) => NOMES[h.taticas[1]]))].join(', ')} nos últimos rounds.` : 'Ainda não há padrão deles para mostrar.'}</p>}
       </div>
-      <section>
-        <h2>Tática</h2>
-        <div class="taticas">
-          {opcoes.map(([k, desc]) => (
-            <button key={k} class={tatica === k ? 'ativo' : ''} aria-pressed={tatica === k} onClick={() => setTatica(k)}><b>{NOMES[k]}</b><span>{desc}</span></button>
-          ))}
-        </div>
-      </section>
       <section>
         <h2>Compra</h2>
         <div class="fila">{COMPRAS.map(([k, n]) => <button key={k} class={compra === k ? 'ativo' : ''} aria-pressed={compra === k} onClick={() => setCompra(k)}>{n}</button>)}</div>
@@ -79,9 +83,11 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
             const m = previa.mochilas[i]!;
             return (
               <li key={j.id}>
+                <Retrato id={j.id} cor={p.times[0].cor} />
                 <b>{j.nick}</b>
-                <span class="din">${previa.dinheiro[i]!.toLocaleString('pt-BR')}</span>
+                <Arma id={m.arma} />
                 <span class="itens">{ARMAS[m.arma].nome}{m.capacete ? ', colete e capacete' : m.colete ? ', colete' : ''}{m.kit ? ', kit' : ''}{m.granadas.length ? `, ${m.granadas.length} granada${m.granadas.length > 1 ? 's' : ''}` : ''}</span>
+                <span class="din">${previa.dinheiro[i]!.toLocaleString('pt-BR')}</span>
                 {ajustes && (
                   <span class="escolhas">
                     <select aria-label={`Arma de ${j.nick}`} value={armas[i] ?? ''} onChange={(e) => setArmas(armas.map((a, k) => (k === i ? ((e.currentTarget.value || null) as ArmaId | null) : a)))}>

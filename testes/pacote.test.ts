@@ -2,6 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 import { describe, expect, test } from 'vitest';
 import { abrirPacote } from '../src/dados/pacote';
 import { Mapa } from '../src/motor/mapa';
+import { projecaoPlana } from '../src/render/projecao';
 import { Round } from '../src/motor/round';
 import { miragem } from './motor/apoio';
 import { mapaInventado, zipDe } from './mapa-real';
@@ -40,6 +41,14 @@ describe('abrir o pacote', () => {
     const p = abrirPacote(zipDe(j));
     expect(p.mapas.map((x) => x.json.nome)).toEqual(['Inventado']);
     expect(p.mapas[0]!.json.real!.visao).toEqual(j.real!.visao);
+  });
+  test('cenário 3D só vale com imagem e medidas; sem um dos dois, fica o radar', () => {
+    const medidas = { x: -5, y: -11, l: 50, a: 34, k: 0.42, h0: 1 }, com = { ...j, real: { ...j.real!, cenario: medidas } }, img = { 'inventado/cenario.webp': new Uint8Array([1, 2]) };
+    const cheio = abrirPacote(zipDe(com, {}, '', img)).mapas[0]!, semImagem = abrirPacote(zipDe(com)).mapas[0]!, semMedidas = abrirPacote(zipDe(j, {}, '', img)).mapas[0]!;
+    expect([cheio.cenario?.length, cheio.json.real!.cenario]).toEqual([2, medidas]);
+    for (const m of [semImagem, semMedidas]) expect([m.cenario, m.json.real!.cenario]).toEqual([undefined, undefined]);
+    // Quem está mais alto aparece mais acima na tela.
+    const p = projecaoPlana(cheio.json); expect(p.ponto(10.5, 10.5).y).toBeCloseTo(p.ponto(30.5, 10.5).y - 120 * 0.0254 * 0.42, 3);
   });
   test.each<[string, () => Uint8Array, RegExp]>([
     ['não é zip', () => strToU8('oi'), /não é um zip/],

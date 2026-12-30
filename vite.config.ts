@@ -27,8 +27,8 @@ export default defineConfig({
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone'],
         orientation: 'any',
-        background_color: '#10151c',
-        theme_color: '#10151c',
+        background_color: '#15120f',
+        theme_color: '#15120f',
         categories: ['games', 'sports'],
         icons: [
           { src: 'icones/icone-192.png', sizes: '192x192', type: 'image/png' },

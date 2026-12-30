@@ -1,7 +1,7 @@
 import miragem from '../../mapas/miragem.json';
 import { abrirPacote, type PacoteCS2 } from '../dados/pacote';
 import { guardarPacote, lerPacote } from '../dados/save';
-import type { MapaJson } from '../motor/mapa';
+import { Mapa, type MapaJson } from '../motor/mapa';
 
 const PROPRIO = 'miragem', proprio = miragem as unknown as MapaJson;
 const doPacote = new Map<string, { json: MapaJson; url: string }>();
@@ -10,7 +10,7 @@ let atual: PacoteCS2 | null = null;
 function usar(p: PacoteCS2 | null): void {
   for (const m of doPacote.values()) URL.revokeObjectURL(m.url);
   doPacote.clear(); atual = p;
-  for (const m of p?.mapas ?? []) doPacote.set(m.json.id, { json: m.json, url: URL.createObjectURL(new Blob([m.radar as Uint8Array<ArrayBuffer>], { type: 'image/webp' })) });
+  for (const m of p?.mapas ?? []) doPacote.set(m.json.id, { json: m.json, url: URL.createObjectURL(new Blob([(m.cenario ?? m.radar) as Uint8Array<ArrayBuffer>], { type: 'image/webp' })) });
 }
 /** Lê o pacote guardado no aparelho. Sem ele, o jogo usa o mapa próprio. */
 export async function carregarMapas(): Promise<void> {
@@ -32,7 +32,12 @@ export async function importarPacote(arquivo: File): Promise<void> {
 export async function removerPacote(): Promise<void> { await guardarPacote(null); usar(null); }
 export const pacoteAtual = () => atual;
 export const nomesDoPacote = () => [...doPacote.values()].map((m) => m.json.nome);
+/** O pacote guardado foi feito antes do cenário 3D? */
+export const semCenario = () => !!atual?.mapas.some((m) => !m.cenario);
 export const mapaDaVez = (): string => doPacote.keys().next().value ?? PROPRIO;
 /** Partida salva num mapa cujo pacote foi removido continua no mapa próprio. */
 export const mapaDe = (id: string): MapaJson => doPacote.get(id)?.json ?? proprio;
 export const imagemDe = (id: string): string => doPacote.get(id)?.url ?? `${import.meta.env.BASE_URL}mapas/${PROPRIO}.webp`;
+const malhas = new WeakMap<MapaJson, Mapa>();
+/** Grade pronta para traçar caminhos, feita uma vez por mapa. */
+export function malhaDe(j: MapaJson): Mapa { let m = malhas.get(j); if (!m) malhas.set(j, m = new Mapa(j)); return m; }

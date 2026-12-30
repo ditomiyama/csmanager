@@ -23,6 +23,8 @@ export interface DadosReais {
   visao: Uint8Array;
   /** O radar na grade: canto e lado da imagem, em metros. */
   radar: { x: number; y: number; lado: number };
+  /** Cenário 3D visto de cima: retângulo da imagem em metros, quanto a altura sobe na tela (k) e a altura de referência. */
+  cenario?: { x: number; y: number; l: number; a: number; k: number; h0: number };
 }
 export interface MapaJson {
   real?: DadosReais;

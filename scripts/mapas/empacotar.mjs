@@ -4,7 +4,7 @@ import { strToU8, zipSync } from 'fflate';
 const mapas = readdirSync('pacote-cs2').filter((m) => existsSync(`pacote-cs2/${m}/mapa.json`));
 if (!mapas.length) throw new Error('Nenhum mapa pronto em pacote-cs2/. Rode scripts/mapas/gerar.mjs antes.');
 const a = { 'pacote.json': strToU8(JSON.stringify({ jogo: 'csmanager-cs2', versao: 1, criado: new Date().toISOString().slice(0, 10), mapas })) };
-for (const m of mapas) for (const f of ['mapa.json', 'visao.bin', 'radar.webp']) a[`${m}/${f}`] = new Uint8Array(readFileSync(`pacote-cs2/${m}/${f}`));
+for (const m of mapas) for (const f of ['mapa.json', 'visao.bin', 'radar.webp', 'cenario.webp']) if (f !== 'cenario.webp' || existsSync(`pacote-cs2/${m}/${f}`)) a[`${m}/${f}`] = new Uint8Array(readFileSync(`pacote-cs2/${m}/${f}`));
 const z = zipSync(a, { level: 9 });
 writeFileSync('pacote-cs2.zip', z);
 console.log(`pacote-cs2.zip: ${mapas.join(', ')}, ${(z.length / 1e6).toFixed(1)} MB`);

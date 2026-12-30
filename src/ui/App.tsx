@@ -5,7 +5,7 @@ import type { EstadoPartida } from '../motor/partida';
 import { atualizacao } from './atualizacao';
 import { Jogo, criarPartida } from './Jogo';
 import { PacoteCS2 } from './PacoteCS2';
-import { carregarMapas, nomesDoPacote } from './mapas';
+import { carregarMapas, imagemDe, mapaDaVez, mapaDe, nomesDoPacote } from './mapas';
 import { Times } from './Times';
 import { Carreira } from './Carreira';
 import { Espacos } from './Espacos';
@@ -78,13 +78,9 @@ export function App() {
           <button onClick={() => aplicarAtualizacao(true)}>Atualizar</button>
         </div>
       )}
-      <header>
-        <svg class="planta" viewBox="0 0 390 300" aria-hidden="true">
-          <path class="parede" d="M0 70h120v60h70V40h200M0 215h85v-35h75v80h95v-70h135M255 95h70v45h-70z" />
-          <path class="rota" d="M40 285C55 160 210 175 222 120S300 70 350 72" />
-          <circle class="bomb" cx="350" cy="72" r="17" />
-          <text x="350" y="78" text-anchor="middle">A</text>
-        </svg>
+      <header class="capa">
+        <img src={imagemDe(mapaDaVez())} alt="" />
+        <small>{mapaDe(mapaDaVez()).nome}</small>
         <h1>CS Manager</h1>
         <p class="lema">Você não atira. Você decide o round.</p>
       </header>

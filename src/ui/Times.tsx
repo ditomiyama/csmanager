@@ -4,6 +4,7 @@ import type { Atual, JogadorAtual, TimeAtual } from '../dados/formato';
 import type { TimePartida } from '../motor/partida';
 import type { Atributos, Funcao } from '../motor/tipos';
 import { Escudo } from './Escudo';
+import { Retrato } from './Retrato';
 
 export const FUNCAO: Record<Funcao, string> = { entry: 'Entry', awp: 'AWP', lurker: 'Lurker', suporte: 'Suporte', igl: 'IGL', ancora: 'Âncora' };
 export const ATRIB: [keyof Atributos, string][] = [['mira', 'Mira'], ['reflexo', 'Reflexo'], ['entrada', 'Entrada'], ['awp', 'AWP'], ['utilitario', 'Utilitário'], ['clutch', 'Clutch'], ['posicionamento', 'Posição'], ['disciplina', 'Disciplina'], ['comunicacao', 'Comunicação'], ['lideranca', 'Liderança'], ['consistencia', 'Consistência']];
@@ -26,7 +27,7 @@ export function Times({ dados, apaga, voltar, jogar }: Props) {
       </div>
       <ol class="lista">
         {dados.times.filter((t) => !brasil || t.brasil).map((t) => (
-          <li key={t.id}><button onClick={() => { setMeu(t); scrollTo(0, 0); }}>
+          <li key={t.id} style={{ '--cor': t.cores[0] }}><button onClick={() => { setMeu(t); scrollTo(0, 0); }}>
             <span class="pos">{t.posicao}</span><Escudo id={t.id} nome={t.nome} cores={t.cores} t={44} />
             <span class="quem"><b>{t.nome}</b><small>{t.jogadores.map((j) => j.nick).join(', ')}</small></span>
             <span class="pts">{t.pontos}{t.subiu !== 0 && <small>{t.subiu > 0 ? `▲ ${t.subiu}` : `▼ ${-t.subiu}`}</small>}</span>
@@ -46,14 +47,14 @@ function Time({ dados, t, apaga, voltar, jogar }: { dados: Atual; t: TimeAtual; 
   return (
     <main class="tela">
       <header class="topo"><button class="leve" onClick={voltar}>Trocar time</button></header>
-      <div class="cabeca"><Escudo id={t.id} nome={t.nome} cores={t.cores} t={76} /><div><h1 class="lado">{t.nome}</h1><p>{t.posicao}º do ranking, {t.pontos} pontos</p></div></div>
+      <div class="cabeca" style={{ '--cor': t.cores[0] }}><Escudo id={t.id} nome={t.nome} cores={t.cores} t={92} /><div><h1 class="lado">{t.nome}</h1><p>{t.posicao}º do ranking, {t.pontos} pontos</p></div></div>
       <label class="rival">Adversário
         <select value={rival} onChange={(e) => setRival(e.currentTarget.value)}>{outros.map((x) => <option key={x.id} value={x.id}>{x.posicao}º {x.nome}</option>)}</select>
       </label>
       <ul class="elenco">
         {t.jogadores.map((j) => (
           <li key={j.id}>
-            <button aria-expanded={aberto === j.id} onClick={() => setAberto(aberto === j.id ? null : j.id)}><b>{j.nick}</b><span>{FUNCAO[j.funcao]}</span><strong>{geral(j)}</strong></button>
+            <button aria-expanded={aberto === j.id} onClick={() => setAberto(aberto === j.id ? null : j.id)}><Retrato id={j.id} cor={t.cores[0]} /><b>{j.nick}</b><span>{FUNCAO[j.funcao]}</span><strong>{geral(j)}</strong></button>
             {aberto === j.id && (
               <div class="ficha">
                 <dl>{ATRIB.map(([k, n]) => <div key={k}><dt>{n}</dt><dd><i style={{ width: `${j.atrib[k]}%`, background: t.cores[0] }} /><b>{j.atrib[k]}</b></dd></div>)}</dl>

@@ -9,11 +9,13 @@ import { hash, type Atual } from '../dados/formato';
 import type { Funcao } from '../motor/tipos';
 import { Escudo } from './Escudo';
 import { auxiliarJoga, Jogo } from './Jogo';
+import { Retrato } from './Retrato';
 import { mapaDaVez } from './mapas';
 import { ATRIB, FUNCAO } from './Times';
 
 type Aba = 'inicio' | 'elenco' | 'mercado' | 'tabelas' | 'clube';
 const ABAS: [Aba, string][] = [['inicio', 'Semana'], ['elenco', 'Elenco'], ['mercado', 'Mercado'], ['tabelas', 'Tabelas'], ['clube', 'Clube']];
+const ICONE: Record<Aba, string> = { inicio: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', elenco: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 7M18 14c3 1 4 3 4 7', mercado: 'M3 8h16l-4-4M21 16H5l4 4', tabelas: 'M4 20V11h5v9M9 20V4h6v16M15 20v-7h5v7M2 20h20', clube: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z' };
 const TREINO: Record<Treino, string> = { mira: 'Mira', tatica: 'Tática', utilitario: 'Utilitário', entrosamento: 'Entrosamento', descanso: 'Descanso' };
 const FASE: Record<Evento['fase'], string> = { liga: 'Rodada', suico: 'Fase suíça', oitavas: 'Oitavas', quartas: 'Quartas', semi: 'Semifinal', final: 'Final', fim: 'Encerrado' };
 const num = (v: number, c = 0) => v.toFixed(c).replace('.', ',');
@@ -70,11 +72,12 @@ export function Carreira({ inicial, espaco, dados, jogarJa, sair }: { inicial: E
         : aba === 'mercado' ? <Mercado c={c} agir={agir} />
         : aba === 'tabelas' ? <Tabelas c={c} />
         : <Clube c={c} agir={agir} sair={sair} />}
-      {!auxiliar && <nav class="abas" aria-label="Carreira">{ABAS.map(([k, n]) => <button key={k} aria-current={aba === k ? 'page' : undefined} disabled={c.diretoria.demitido} onClick={() => ir(k)}>{n}{k === 'mercado' && c.propostas.length > 0 && <i>{c.propostas.length}</i>}</button>)}</nav>}
+      {!auxiliar && <nav class="abas" aria-label="Carreira">{ABAS.map(([k, n]) => <button key={k} aria-current={aba === k ? 'page' : undefined} disabled={c.diretoria.demitido} onClick={() => ir(k)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONE[k]} /></svg>{n}{k === 'mercado' && c.propostas.length > 0 && <i>{c.propostas.length}</i>}</button>)}</nav>}
     </main>
   );
 }
 
+const Cinco = ({ c, id }: { c: Estado; id: string }) => <span class="cinco">{c.clubes[id]!.elenco.slice(0, 5).map((x) => <Retrato key={x} id={x} cor={c.clubes[id]!.cores[0]} />)}</span>;
 function Demitido({ c, agir }: { c: Estado; agir: Agir }) {
   return (
     <section>
@@ -100,9 +103,9 @@ function Semana({ c, agir, jogar, comAuxiliar }: { c: Estado; agir: Agir; jogar(
           <h1>{ev.nome}</h1>
           <p>{FASE[ev.fase]}{ev.fase === 'liga' || ev.fase === 'suico' ? ` ${ev.rodada + 1}` : ''}, {s.md === 1 ? 'um mapa' : `melhor de ${s.md}`}</p>
           <div class="lados">
-            <div><Escudo id={eu.id} nome={eu.nome} cores={eu.cores} t={72} /><b>{eu.nome}</b><span>{posicaoDe(c, c.meu)}º, força {num(forca(c, c.meu))}</span></div>
+            <div><Escudo id={eu.id} nome={eu.nome} cores={eu.cores} t={72} /><b>{eu.nome}</b><span>{posicaoDe(c, c.meu)}º, força {num(forca(c, c.meu))}</span><Cinco c={c} id={c.meu} /></div>
             <strong>{s.md === 1 ? 'x' : `${s.mapas[0]} a ${s.mapas[1]}`}</strong>
-            <div><Escudo id={r.id} nome={r.nome} cores={r.cores} t={72} /><b>{r.nome}</b><span>{posicaoDe(c, s.rival)}º, força {num(forca(c, s.rival))}</span></div>
+            <div><Escudo id={r.id} nome={r.nome} cores={r.cores} t={72} /><b>{r.nome}</b><span>{posicaoDe(c, s.rival)}º, força {num(forca(c, s.rival))}</span><Cinco c={c} id={s.rival} /></div>
           </div>
           {s.placares.length > 0 && <p>Mapas: {s.placares.map((x) => `${x[0]} a ${x[1]}`).join(', ')}</p>}
           <button class="principal" onClick={jogar}>{s.partida && s.partida.round > 1 ? `Continuar: ${s.partida.placar[0]} a ${s.partida.placar[1]}` : s.placares.length ? `Jogar o mapa ${s.placares.length + 1}` : 'Jogar'}</button>
@@ -154,7 +157,7 @@ function Elenco({ c, agir }: { c: Estado; agir: Agir }) {
     return (
       <li key={id}>
         <button aria-expanded={sel} onClick={() => { if (novo) { agir((n) => { const e = n.clubes[n.meu]!.elenco, a = e.indexOf(trocar), b = e.indexOf(id); [e[a], e[b]] = [e[b]!, e[a]!]; n.clubes[n.meu]!.entrosamento = Math.max(20, n.clubes[n.meu]!.entrosamento - 3); }); setTrocar(null); } else { setAberto(sel ? null : id); setCerteza(false); } }}>
-          <span class="quem"><b>{p.nick}</b><small>{novo ? 'Toque para trocar' : `${FUNCAO[p.funcao]}, ${p.idade} anos, cansaço ${num(p.cansaco)}, moral ${num(p.moral)}`}</small></span><strong>{num(geral(p))}</strong>
+          <Retrato id={p.id} cor={eu.cores[0]} /><span class="quem"><b>{p.nick}</b><small>{novo ? 'Toque para trocar' : `${FUNCAO[p.funcao]}, ${p.idade} anos, cansaço ${num(p.cansaco)}, moral ${num(p.moral)}`}</small></span><strong>{num(geral(p))}</strong>
         </button>
         {sel && <div class="ficha">
           <Barras p={p} />
@@ -174,7 +177,7 @@ function Elenco({ c, agir }: { c: Estado; agir: Agir }) {
       <section><h2>Titulares</h2>{c.serie?.partida && <p class="nota">O mapa em andamento segue com quem começou.</p>}{trocar && <p class="nota">Escolha com quem trocar {c.pessoas[trocar]!.nick}. <button class="leve" onClick={() => setTrocar(null)}>Cancelar</button></p>}<ul class="elenco duas">{eu.elenco.slice(0, 5).map(linha)}</ul></section>
       <section><h2>Banco ({Math.max(0, eu.elenco.length - 5)} de {MAX_ELENCO - 5})</h2>{eu.elenco.length > 5 ? <ul class="elenco duas">{eu.elenco.slice(5).map((id, i) => linha(id, i + 5))}</ul> : <p class="nota">Sem reservas. Contrate no mercado ou suba alguém da base.</p>}</section>
       <section><h2>Base</h2><p class="nota">Jovens inventados pelo jogo. A turma muda a cada temporada.</p>
-        {c.prospectos.length ? <ul class="elenco duas">{c.prospectos.map((id) => { const p = c.pessoas[id]!; return <li key={id} class="jovem"><span class="quem"><b>{p.nick}</b><small>{FUNCAO[p.funcao]}, {p.idade} anos, {futuro(p)}</small></span><strong>{num(geral(p))}</strong><button disabled={eu.elenco.length >= MAX_ELENCO} onClick={() => agir((n) => promover(n, id))}>Subir</button></li>; })}</ul> : <p class="nota">A primeira turma chega na próxima temporada.</p>}
+        {c.prospectos.length ? <ul class="elenco duas">{c.prospectos.map((id) => { const p = c.pessoas[id]!; return <li key={id} class="jovem"><Retrato id={p.id} cor={eu.cores[0]} /><span class="quem"><b>{p.nick}</b><small>{FUNCAO[p.funcao]}, {p.idade} anos, {futuro(p)}</small></span><strong>{num(geral(p))}</strong><button disabled={eu.elenco.length >= MAX_ELENCO} onClick={() => agir((n) => promover(n, id))}>Subir</button></li>; })}</ul> : <p class="nota">A primeira turma chega na próxima temporada.</p>}
       </section>
     </>
   );
@@ -197,7 +200,7 @@ function Mercado({ c, agir }: { c: Estado; agir: Agir }) {
           <select aria-label="Situação" value={quem} onChange={(e) => setQuem(e.currentTarget.value as typeof quem)}><option value="cabe">Ao meu alcance</option><option value="livres">Sem clube</option><option value="todos">Todos</option></select>
         </div>
         <p class="nota">A nota é a faixa que seus olheiros enxergam.</p>
-        <ul class="elenco duas">{lista.slice(0, n).map(({ p, v }) => <li key={p.id}><button onClick={() => { setAberto(p.id); scrollTo(0, 0); }}><span class="quem"><b>{p.nick}</b><small>{FUNCAO[p.funcao]}, {p.idade} anos, {p.clube ? c.clubes[p.clube]!.nome : 'sem clube'}</small></span><strong class="faixa-nota">{v.texto}<small>{p.clube ? dinheiro(pedido(c, p).valor) : 'grátis'}</small></strong></button></li>)}</ul>
+        <ul class="elenco duas">{lista.slice(0, n).map(({ p, v }) => <li key={p.id}><button onClick={() => { setAberto(p.id); scrollTo(0, 0); }}><Retrato id={p.id} cor={p.clube ? c.clubes[p.clube]!.cores[0] : '#6d6459'} /><span class="quem"><b>{p.nick}</b><small>{FUNCAO[p.funcao]}, {p.idade} anos, {p.clube ? c.clubes[p.clube]!.nome : 'sem clube'}</small></span><strong class="faixa-nota">{v.texto}<small>{p.clube ? dinheiro(pedido(c, p).valor) : 'grátis'}</small></strong></button></li>)}</ul>
         {lista.length > n && <button class="largo" onClick={() => setN(n + 30)}>Mostrar mais</button>}
         {!lista.length && <p class="nota">Ninguém com esses filtros.</p>}
       </section>
@@ -221,7 +224,7 @@ function Negociacao({ c, p, agir, voltar }: { c: Estado; p: Pessoa; agir: Agir; 
   return (
     <section class="negocio">
       <button class="leve" onClick={voltar}>Voltar ao mercado</button>
-      <h1 class="lado">{p.nick}</h1>
+      <div class="cabeca" style={{ '--cor': p.clube ? c.clubes[p.clube]!.cores[0] : '#6d6459' }}><Retrato id={p.id} cor={p.clube ? c.clubes[p.clube]!.cores[0] : '#6d6459'} /><h1 class="lado">{p.nick}</h1></div>
       <p>{FUNCAO[p.funcao]}, {p.idade} anos (estimada), {p.clube ? c.clubes[p.clube]!.nome : 'sem clube'}. Nota {v.texto}. {c.estrutura.olheiros >= 3 || meu ? `Os olheiros dizem: ${futuro(p)}.` : 'Olheiros de nível 3 avaliam o futuro dele.'}</p>
       <Numeros p={p} />
       {meu ? <p class="recado">Já está no seu elenco.</p> : <>

@@ -8,12 +8,16 @@ export interface Visual { cores: string[]; nicks: string[]; ids: string[]; meu: 
 /** Centro da vista em metros de imagem (ver projecao.ts) e zoom. */
 export interface Camera { x: number; y: number; z: number; auto: boolean }
 export interface Fundo { img: HTMLImageElement; pronta: boolean; pr: Projecao; j: MapaJson }
-const FONTE = "system-ui, 'Segoe UI', Roboto, sans-serif";
+const FONTE = "'Saira Condensed', system-ui, 'Segoe UI', Roboto, sans-serif";
 /** TR sempre laranja e CT sempre azul no mapa; a cor do time fica na camisa. */
 export const COR_LADO = ['#f07d1c', '#2f7fe0'] as const;
 
+let ultimo: { url: string; f: Fundo } | null = null;
+/** A imagem do mapa fica pronta de um round para o outro. */
 export function carregarFundo(j: MapaJson, url: string): Fundo {
-  const f: Fundo = { img: new Image(), pronta: false, pr: (j.real ? projecaoPlana : projecao)(j.largura, j.altura), j };
+  if (ultimo?.url === url && ultimo.f.j === j) return ultimo.f;
+  const f: Fundo = { img: new Image(), pronta: false, pr: j.real ? projecaoPlana(j) : projecao(j.largura, j.altura), j };
+  ultimo = { url, f };
   f.img.onload = () => { f.pronta = true; };
   f.img.src = url;
   return f;
@@ -42,6 +46,12 @@ function planta(g: CanvasRenderingContext2D, f: Fundo): void {
   for (const b of f.j.blocos ?? []) forma(b, '#a8926d');
   for (const b of Object.values(f.j.bombs)) forma(contorno({ nome: '', r: b.plante }), '#8f3a2e');
   for (const c of f.j.coberturas) forma(contorno({ nome: '', r: c.r }), '#8d6a45');
+}
+
+/** O mapa: a imagem pronta ou, enquanto ela não chega, a planta simples. */
+export function desenharImagem(g: CanvasRenderingContext2D, f: Fundo): void {
+  const i = f.pr.imagem;
+  if (f.pronta) g.drawImage(f.img, i.x, i.y, i.l, i.a); else planta(g, f);
 }
 
 const CORES_G = { flash: '#ffffff', smoke: '#c5d0da', he: '#ff7b54', fogo: '#ff9a3c' } as const;
@@ -82,9 +92,11 @@ function areasDoMapa(j: MapaJson) {
 /** Nomes das áreas em tamanho fixo na tela; só entram os que cabem sem encostar em outro. */
 function nomes(g: CanvasRenderingContext2D, f: Fundo, esc: number): void {
   const px = 1 / esc, postos: number[][] = f.j.real ? [] : Object.values(f.j.bombs).map((b) => { const p = f.pr.ponto(...b.centro); return [p.x - 3, p.y - 3, p.x + 3, p.y + 3]; });
-  g.font = `700 ${14 * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.font = `700 ${15 * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   for (const a of areasDoMapa(f.j)) {
     const p = f.pr.ponto(...a.p), l = g.measureText(a.nome).width / 2 + 5 * px, h = 11 * px, c = [p.x - l, p.y - h, p.x + l, p.y + h];
+    // O cenário já tem a letra do bomb pintada no chão.
+    if (f.j.real?.cenario && a.nome.startsWith('Bomb ')) continue;
     // Nome maior que a própria área só confunde com o nome dos jogadores.
     if (l * 2 > a.l * 1.3 || postos.some((q) => c[0]! < q[2]! && c[2]! > q[0]! && c[1]! < q[3]! && c[3]! > q[1]!)) continue;
     postos.push(c);
@@ -100,12 +112,10 @@ export function desenharQuadro(
   const { pr, j } = fundo, esc = escalaBase(fundo, larg, alt) * cam.z, t = q0.t + f, px = 1 / esc;
   const P = pr.ponto;
   g.save();
-  g.fillStyle = j.real ? '#15181c' : '#3d3222'; g.fillRect(0, 0, larg, alt);
+  g.fillStyle = j.real ? '#15120f' : '#3d3222'; g.fillRect(0, 0, larg, alt);
   g.translate(larg / 2, alt / 2); g.scale(esc, esc); g.translate(-cam.x, -cam.y);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  if (!fundo.pronta) planta(g, fundo);
-  else if (j.real) { const o = P(j.real.radar.x, j.real.radar.y), l = j.real.radar.lado; g.drawImage(fundo.img, o.x, o.y, l, l); }
-  else g.drawImage(fundo.img, 0, 0, pr.largura, pr.altura);
+  desenharImagem(g, fundo);
   nomes(g, fundo, esc);
 
   let visiveis = 0;
@@ -159,13 +169,20 @@ export function desenharQuadro(
     if (e.t > t || e.tipo !== 'tiro' || t - e.t >= 3 || !aparece(e.de)) continue;
     const idade = t - e.t, b = q0.b[e.de]!, dx = e.x - b.x, dy = e.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
     const desvio = e.acerto ? 0 : (((e.t * 37) % 7) / 7 - 0.5) * 3, p = P(b.x + dx / d, b.y + dy / d), q = P(e.x - (dy / d) * desvio, e.y + (dx / d) * desvio);
-    g.strokeStyle = `rgba(255,236,170,${0.95 - idade * 0.3})`; g.lineWidth = 1.5 * px; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
-    g.fillStyle = 'rgba(255,225,130,.95)'; g.beginPath(); g.arc(p.x, p.y, 0.5, 0, 7); g.fill();
+    const forca = 1 - idade / 3, rastro = g.createLinearGradient(p.x, p.y, q.x, q.y), giro = Math.atan2(q.y - p.y, q.x - p.x), clarao = Math.max(1.1, 7 * px) * (0.6 + forca * 0.6);
+    rastro.addColorStop(0, 'rgba(255,214,120,0)'); rastro.addColorStop(0.35, `rgba(255,226,150,${0.55 * forca})`); rastro.addColorStop(1, `rgba(255,250,225,${forca})`);
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = rastro; g.lineWidth = 1.8 * px; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+    g.fillStyle = `rgba(255,190,80,${0.9 * forca})`; g.beginPath(); for (let n = 0; n < 8; n++) { const l = n % 2 ? clarao * 0.3 : n === 0 ? clarao * 1.7 : clarao * 0.75, w = giro + (n * Math.PI) / 4; g.lineTo(p.x + Math.cos(w) * l, p.y + Math.sin(w) * l); } g.fill();
+    if (e.acerto) { g.fillStyle = `rgba(255,90,60,${0.8 * forca})`; g.beginPath(); g.arc(q.x, q.y, Math.max(0.35, 2.5 * px) * (1.6 - forca * 0.6), 0, 7); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
   }
   const nuvem = fumaca();
   for (const s of q1.smokes) {
     const n = Math.ceil(s.c.length * s.f);
-    g.globalAlpha = 0.72 * s.fim;
+    g.globalAlpha = 0.3 * s.fim; g.fillStyle = '#1a140e';
+    for (let k = 0; k < n; k++) { const c = s.c[k]!, p = P((c % j.largura) + 0.8, Math.floor(c / j.largura) + 0.9); g.beginPath(); g.arc(p.x, p.y, 0.85, 0, 7); g.fill(); }
+    g.globalAlpha = 0.78 * s.fim;
     for (let k = 0; k < n; k++) {
       const c = s.c[k]!, x = (c % j.largura) + 0.5, y = Math.floor(c / j.largura) + 0.5;
       if (q1.buracos.some((h) => Math.abs(h.x - x) < 2 && Math.abs(h.y - y) < 2)) continue;
@@ -210,7 +227,10 @@ export function desenharQuadro(
     if (e.tipo === 'detona' && (e.granada === 'flash' || e.granada === 'he') && idade < 9) {
       const p = P(e.x, e.y, 1);
       g.fillStyle = e.granada === 'flash' ? `rgba(255,255,255,${0.8 - idade * 0.088})` : `rgba(255,120,60,${0.75 - idade * 0.08})`;
-      g.beginPath(); g.arc(p.x, p.y, (e.granada === 'flash' ? 1.5 : 0.8) + idade * 0.5, 0, 7); g.fill();
+      const raio = (e.granada === 'flash' ? 2.4 : 1.4) + idade * 0.6, l = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, raio);
+      l.addColorStop(0, `rgba(255,255,235,${1 - idade / 9})`); l.addColorStop(0.45, g.fillStyle as string); l.addColorStop(1, 'rgba(255,140,60,0)');
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = l; g.beginPath(); g.arc(p.x, p.y, raio, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
+      g.strokeStyle = `rgba(255,240,215,${0.7 - idade * 0.075})`; g.lineWidth = 1.5 * px; g.beginPath(); g.arc(p.x, p.y, raio * 1.15, 0, 7); g.stroke();
     } else if (e.tipo === 'dano' && idade < 16 && e.regiao !== 'fogo' && aparece(e.em)) {
       const b = q0.b[e.em]!, p = P(b.x, b.y);
       g.globalAlpha = 1 - idade / 16; g.fillStyle = e.regiao === 'cabeca' ? '#ffd166' : '#fff'; g.strokeStyle = 'rgba(12,14,18,.9)'; g.lineWidth = 3 * px; g.textAlign = 'left'; g.textBaseline = 'middle';
@@ -221,7 +241,7 @@ export function desenharQuadro(
     }
   }
   // Nomes por último, sempre legíveis
-  const T = larg > 900 ? 16 : 12.5;
+  const T = larg > 900 ? 18 : 14;
   g.font = `800 ${T * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const usados: { x: number; y: number; l: number }[] = [];
   for (let k = vivos.length - 1; k >= 0; k--) {

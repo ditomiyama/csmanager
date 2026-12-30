@@ -20,7 +20,7 @@ export function NovaCarreira({ dados, voltar, comecar }: { dados: Atual; voltar(
         <h1 class="lado">Que clube você assume?</h1>
         <button class="largo" onClick={() => abrir('proprio')}>Fundar meu clube, do último lugar</button>
         <ol class="lista">{dados.times.map((x) => (
-          <li key={x.id}><button onClick={() => abrir(x)}><span class="pos">{x.posicao}</span><Escudo id={x.id} nome={x.nome} cores={x.cores} t={44} /><span class="quem"><b>{x.nome}</b><small>{x.jogadores.map((j) => j.nick).join(', ')}</small></span><span class="pts">{NIVEL(x.posicao)}</span></button></li>
+          <li key={x.id} style={{ '--cor': x.cores[0] }}><button onClick={() => abrir(x)}><span class="pos">{x.posicao}</span><Escudo id={x.id} nome={x.nome} cores={x.cores} t={44} /><span class="quem"><b>{x.nome}</b><small>{x.jogadores.map((j) => j.nick).join(', ')}</small></span><span class="pts">{NIVEL(x.posicao)}</span></button></li>
         ))}</ol>
       </main>
     );
@@ -36,13 +36,13 @@ export function NovaCarreira({ dados, voltar, comecar }: { dados: Atual; voltar(
       <header class="topo"><button class="leve" onClick={() => setT(null)}>Trocar clube</button></header>
       {proprio ? (
         <>
-          <div class="cabeca"><Escudo id="meu-clube" nome={limpo || '?'} cores={CORES[cor]!} t={76} /><div><h1 class="lado">{limpo || 'Seu clube'}</h1><p>Cinco jogadores inventados, último do ranking.</p></div></div>
+          <div class="cabeca" style={{ '--cor': CORES[cor]![0] }}><Escudo id="meu-clube" nome={limpo || '?'} cores={CORES[cor]!} t={92} /><div><h1 class="lado">{limpo || 'Seu clube'}</h1><p>Cinco jogadores inventados, último do ranking.</p></div></div>
           <label class="rival">Nome do clube<input class="campo" type="text" maxLength={18} value={nome} onInput={(e) => setNome(e.currentTarget.value)} /></label>
           {repetido && <p class="nota">Já existe um time com esse nome.</p>}
           <div class="paleta" role="group" aria-label="Cor do clube">{CORES.map((k, i) => <button key={k[0]} aria-pressed={cor === i} aria-label={`Cor ${i + 1}`} style={{ background: k[0] }} onClick={() => setCor(i)}>{cor === i ? '✓' : ''}</button>)}</div>
         </>
       ) : (
-        <div class="cabeca"><Escudo id={t.id} nome={t.nome} cores={t.cores} t={76} /><div><h1 class="lado">{t.nome}</h1><p>{t.posicao}º do ranking. {NIVEL(t.posicao)}.</p></div></div>
+        <div class="cabeca" style={{ '--cor': t.cores[0] }}><Escudo id={t.id} nome={t.nome} cores={t.cores} t={92} /><div><h1 class="lado">{t.nome}</h1><p>{t.posicao}º do ranking. {NIVEL(t.posicao)}.</p></div></div>
       )}
       <fieldset class="modo"><legend>Como o mundo segue</legend>
         <label><input type="radio" name="modo" checked={modo === 'vivo'} onChange={() => setModo('vivo')} /><span><b>Mundo vivo</b>Os atributos acompanham os dados do dia. Suas transferências ficam.</span></label>

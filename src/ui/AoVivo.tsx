@@ -5,8 +5,8 @@ import type { FimDoWorker, Quadro } from '../motor/quadro';
 import { ARMAS, type ArmaId, type Evento, type Ordem } from '../motor/tipos';
 import type { Pedido, Resposta } from '../motor/worker';
 import { cameraInicial, carregarFundo, desenharQuadro, escalaBase, prender, seguirAcao, type Camera } from '../render/cena';
-import { retrato } from '../render/retrato';
 import { Arma, Granadas } from './Icones';
+import { Retrato } from './Retrato';
 import type { Preferencias } from '../dados/save';
 
 interface Props {
@@ -18,11 +18,6 @@ const ORDENS: Record<'TR' | 'CT', [Ordem, string][]> = {
   CT: [['rotaciona', 'Rotaciona'], ['executa', 'Entra no retake'], ['segura', 'Fica no bomb'], ['salva', 'Recua e salva']],
 };
 const relogio = (s: number) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
-
-function Retrato({ id, cor }: { id: string; cor: string }) {
-  const url = useMemo(() => retrato(id, cor).toDataURL(), [id, cor]);
-  return <img src={url} alt="" />;
-}
 
 export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou }: Props) {
   const tela = useRef<HTMLCanvasElement>(null);
@@ -117,7 +112,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou }: P
           if (i < 5 !== tr) return null;
           const b = q?.b[i], vida = b?.v ?? 100, e = p.estat[c.id], ordem = p.times[time(tr)]!.jogadores.findIndex((x) => x.id === c.id);
           return (
-            <li key={c.id} class={vida <= 0 ? 'morto' : ''}>
+            <li key={c.id} class={vida <= 0 ? 'morto' : vida <= 30 ? 'fraco' : ''}>
               <Retrato id={c.id} cor={tr ? corTR : corCT} />
               <b>{c.nick}</b>
               <Arma id={b?.arma ?? c.arma} />
@@ -148,7 +143,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou }: P
           onWheel={(e) => { cam.current.z = Math.max(1, Math.min(4, cam.current.z * (e.deltaY < 0 ? 1.15 : 0.87))); setAuto(false); }} />
         <ol class="feed">
           {painel?.feed.map((k) => (
-            <li key={`${k.t}-${k.em}`}><b style={{ color: k.de < 5 ? '#ffb163' : '#86bbff' }}>{k.de >= 0 ? nicks[k.de] : 'C4'}</b> {k.arma in ARMAS ? <Arma id={k.arma as ArmaId} /> : { he: 'HE', molotov: 'fogo' }[k.arma] ?? ''}{k.hs ? ' na cabeça' : ''} <b style={{ color: k.em < 5 ? '#ffb163' : '#86bbff' }}>{nicks[k.em]}</b></li>
+            <li key={`${k.t}-${k.em}`}><b class={k.de < 5 ? 'TR' : 'CT'}>{k.de >= 0 ? nicks[k.de] : 'C4'}</b> {k.arma in ARMAS ? <Arma id={k.arma as ArmaId} /> : { he: 'HE', molotov: 'fogo' }[k.arma] ?? ''}{k.hs && <svg class="hs" viewBox="0 0 20 20" role="img" aria-label="na cabeça"><circle cx="10" cy="10" r="6" /><path d="M10 1v5M10 14v5M1 10h5M14 10h5" /></svg>} <b class={k.em < 5 ? 'TR' : 'CT'}>{nicks[k.em]}</b></li>
           ))}
         </ol>
         {!auto && <button class="recentrar" onClick={() => setAuto(true)}>Câmera automática</button>}

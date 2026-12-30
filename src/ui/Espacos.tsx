@@ -28,8 +28,8 @@ export function Espacos({ podeCriar, abrir, criar }: { podeCriar: boolean; abrir
         const c = lista[i]!;
         if (c === null) return null;
         const k = c === 'ruim' ? null : c.clubes[c.meu]!;
-        return <li key={e}>
-          {k && c !== 'ruim' ? <button class="abrir" onClick={() => abrir(e, c)}><Escudo id={k.id} nome={k.nome} cores={k.cores} t={44} /><span class="quem"><b>{k.nome}</b><small>Temporada {c.temporada}, semana {c.semana}, {posicaoDe(c, c.meu)}º</small></span></button> : <p>O espaço {e} tem uma carreira que esta versão não consegue abrir.</p>}
+        return <li key={e} style={k ? { '--cor': k.cores[0] } : undefined}>
+          {k && c !== 'ruim' ? <button class="abrir" onClick={() => abrir(e, c)}><Escudo id={k.id} nome={k.nome} cores={k.cores} t={52} /><span class="quem"><b>{k.nome}</b><small>Temporada {c.temporada}, semana {c.semana}, {posicaoDe(c, c.meu)}º</small></span></button> : <p>O espaço {e} tem uma carreira que esta versão não consegue abrir.</p>}
           <button class="leve" onClick={() => { if (apagar === e) void guardarCarreira(e, null).then(ler); setApagar(apagar === e ? null : e); }}>{apagar === e ? 'Apagar mesmo' : 'Apagar'}</button>
         </li>;
       })}</ul>

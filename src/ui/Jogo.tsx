@@ -8,6 +8,7 @@ import { AoVivo } from './AoVivo';
 import { atualizacao } from './atualizacao';
 import { imagemDe, mapaDaVez, mapaDe } from './mapas';
 import { Tatica } from './Tatica';
+import { Retrato } from './Retrato';
 
 /** O auxiliar comanda o mapa inteiro no mesmo motor da partida ao vivo, sem travar a tela. */
 export async function auxiliarJoga(inicial: EstadoPartida, andamento: (p: EstadoPartida) => void): Promise<EstadoPartida> {
@@ -53,13 +54,12 @@ export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' 
     const seguir = () => { setResumo(null); setPrep(null); };
     return (
       <main class="tela resumo">
-        <p class={`selo ${ult.venci ? 'bom' : 'ruim'}`}>{resumo.titulo}</p>
-        <p class="grande">{p.placar[0]} <span>a</span> {p.placar[1]}</p>
+        <Cartaz p={p} venci={ult.venci} titulo={resumo.titulo} />
         <Tira p={p} />
-        <dl>
-          <dt>Por quê</dt><dd>{resumo.porque}</dd>
-          <dt>Quem decidiu</dt><dd>{resumo.destaque}</dd>
-          <dt>Auxiliar</dt><dd>{resumo.conselho}</dd>
+        <dl class="motivos">
+          <div><dt>Por quê</dt><dd>{resumo.porque}</dd></div>
+          <div><dt>Quem decidiu</dt><dd>{resumo.destaque}</dd></div>
+          <div><dt>Auxiliar</dt><dd>{resumo.conselho}</dd></div>
         </dl>
         {p.vencedor === null && p.round > 1 && (ehPistola(p.round) || p.round > 24 && (p.round - 25) % 3 === 0) && <p class="nota">{p.round > 24 ? 'Prorrogação: ' : ''}Os times trocam de lado ou recomeçam a economia agora.</p>}
         <div class="rodape"><button class="principal" onClick={seguir}>{p.vencedor === null ? 'Próximo round' : 'Ver resultado final'}</button></div>
@@ -70,15 +70,25 @@ export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' 
   return <Tatica key={p.round} p={p} prefs={prefs} mudarPrefs={mudarPrefs} mudar={setP} sair={() => sair(p)} jogar={(d: Decisao) => setPrep(prepararRound(p, d))} />;
 }
 
+function Cartaz({ p, venci, titulo, final }: { p: EstadoPartida; venci: boolean; titulo: string; final?: boolean }) {
+  return (
+    <header class={`cartaz ${venci ? 'bom' : 'ruim'}`}>
+      <p class={`selo ${venci ? 'bom' : 'ruim'}`}>{titulo}</p>
+      <p class="grande" data-testid={final ? 'placar-final' : undefined}>{p.placar[0]} <span>a</span> {p.placar[1]}</p>
+      <p class="confronto"><b>{p.times[0].nome}</b><b style={{ textAlign: 'left' }}>{p.times[1].nome}</b></p>
+    </header>
+  );
+}
 function Tira({ p }: { p: EstadoPartida }) {
-  return <ol class="tira" aria-label="Rounds jogados">{p.historico.map((h) => <li key={h.n} class={h.venci ? 'v' : 'd'} title={`Round ${h.n}`}>{h.venci ? 'V' : 'D'}</li>)}</ol>;
+  return <ol class="tira" aria-label="Rounds jogados">{p.historico.map((h) => <li key={h.n} class={`${h.venci ? 'v' : 'd'}${h.n === 13 ? ' troca' : ''}`} title={`Round ${h.n}`}>{h.venci ? 'V' : 'D'}</li>)}</ol>;
 }
 function Final({ p, texto, sair }: { p: EstadoPartida; texto: string; sair(): void }) {
+  const m = p.times.flatMap((t) => t.jogadores.map((j) => ({ t, j, e: p.estat[j.id]!, r: rating(p.estat[j.id]!) }))).sort((a, b) => b.r - a.r)[0]!;
   return (
     <main class="tela resumo">
-      <p class={`selo ${p.vencedor === 0 ? 'bom' : 'ruim'}`}>{p.vencedor === 0 ? 'Vitória' : 'Derrota'}</p>
-      <p class="grande" data-testid="placar-final">{p.placar[0]} <span>a</span> {p.placar[1]}</p>
+      <Cartaz p={p} venci={p.vencedor === 0} titulo={p.vencedor === 0 ? 'Vitória' : 'Derrota'} final />
       <Tira p={p} />
+      <section><h2>Melhor em campo</h2><div class="melhor" style={{ '--cor': m.t.cor }}><Retrato id={m.j.id} cor={m.t.cor} /><div><b>{m.j.nick}</b><span>{m.t.nome}, {m.e.kills} abates e {m.e.mortes} mortes</span></div><strong>{m.r.toFixed(2).replace('.', ',')}</strong></div></section>
       {p.times.map((t) => (
         <table key={t.id}>
           <caption style={{ color: t.cor }}>{t.nome}</caption>
