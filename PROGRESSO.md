@@ -85,4 +85,5 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Feito: Mirage em 3D no pacote, quadro tático, estilo novo em todas as telas, silhueta de cada arma, rostos dos jogadores nas listas, tiros, smokes e explosões refeitos.
 - Armas redesenhadas em cores (`src/ui/armas.ts`): 15 desenhos próprios, maiores, com contorno e o nome ao lado durante a partida.
 - Bonecos no mapa (`src/render/boneco.ts`), no lugar dos retratos flutuando, com a arma na mão e a farda na cor do lado; nomes sem sobreposição (`src/render/rotulos.ts`, com teste). Mirage na tela de celular neste PC: 43 quadros por segundo (eram 55). Falta: com o celular deitado, os botões ainda cobrem a parte de baixo do mapa.
+- Fotos realistas de pessoas inventadas (`scripts/retratos`, 288 fotos) no lugar dos rostos desenhados. Há 2 lugares livres para jogador novo dos times; depois disso é preciso gerar outra folha.
 - Falta: equilíbrio das táticas na Mirage (Rush A, fake B com entrada no A e avanço da defesa), medir quadros por segundo e testar num celular de verdade.

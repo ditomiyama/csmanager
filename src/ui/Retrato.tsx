@@ -1,9 +1,11 @@
-import { retrato } from '../render/retrato';
+import { useEffect, useState } from 'preact/hooks';
+import { foto, fotoPronta } from '../render/retrato';
 
-const urls = new Map<string, string>();
-/** Rosto inventado do jogador, com a camisa na cor do time. */
-export function Retrato({ id, cor, t }: { id: string; cor: string; t?: number }) {
-  const k = id + cor; let u = urls.get(k);
-  if (!u) { if (urls.size > 400) urls.clear(); urls.set(k, u = retrato(id, cor).toDataURL()); }
-  return <img class="retrato" src={u} alt="" width={t} height={t} />;
+const VAZIA = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22/%3E';
+/** Foto de uma pessoa inventada, com a camisa na cor do time. */
+export function Retrato({ id, cor }: { id: string; cor: string }) {
+  const chave = id + cor, [u, setU] = useState({ chave, url: fotoPronta(id, cor) });
+  const url = u.chave === chave ? u.url : fotoPronta(id, cor);
+  useEffect(() => { let vivo = true; if (!url) foto(id, cor).then((f) => { if (vivo) setU({ chave, url: f }); }, () => {}); return () => { vivo = false; }; }, [chave]);
+  return <img class="retrato" src={url ?? VAZIA} alt="" />;
 }

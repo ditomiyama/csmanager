@@ -21,7 +21,7 @@ function sprite(id: string, camisa: string, tr: boolean, arma: ArmaId, q: Pose, 
   if (feito) return feito;
   if (prontos.size > 260) prontos.clear();
   const c = document.createElement('canvas'); c.width = L * res; c.height = A * res;
-  const g = c.getContext('2d')!, { pele, cabelo, corte, fone } = aparencia(id), preto = '#100d0b', farda = tr ? '#f58220' : '#3a8cf0';
+  const g = c.getContext('2d')!, { pele, cabelo, corte } = aparencia(id), preto = '#100d0b', farda = tr ? '#f58220' : '#3a8cf0';
   g.scale(res, res); g.lineJoin = g.lineCap = 'round';
   // Espelhado quando olha para a esquerda: a arma nunca aparece de cabeça para baixo.
   if (q.esquerda) { g.translate(0, A); g.scale(1, -1); }
@@ -42,7 +42,6 @@ function sprite(id: string, camisa: string, tr: boolean, arma: ArmaId, q: Pose, 
   }
   el(OX + 3, OY, 16, 16, pele); g.fillStyle = cabelo; g.beginPath(); g.arc(OX, OY, corte === 4 ? 12 : 16, 0.9, Math.PI * 2 - 0.9); g.fill();
   if (corte === 3) el(OX - 13, OY, 7, 11, cabelo, 0);
-  if (fone) { g.strokeStyle = '#1d2227'; g.lineWidth = 5; g.beginPath(); g.moveTo(OX + 1, OY - 16); g.lineTo(OX + 1, OY + 16); g.stroke(); el(OX + 1, OY - 17, 6, 4, '#e8e4dc', 1.5); el(OX + 1, OY + 17, 6, 4, '#e8e4dc', 1.5); }
   if (!q.morto) {
     let f = formas.get(arma); if (!f) formas.set(arma, f = DESENHOS[arma].map(([t, d]) => [t, new Path2D(d)]));
     const k = K * (CURTA.has(arma) ? 0.8 : 1);

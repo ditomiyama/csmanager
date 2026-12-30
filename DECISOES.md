@@ -46,3 +46,8 @@
 - A altura do chão entra na projeção: jogador em lugar alto sobe na tela na mesma conta do cenário.
 - A tela de decisão mostra a tática no mapa com `montarTR`/`montarCT`, as mesmas funções do round. Onde o motor sorteia (bomb no Default, posições da defesa), a tela diz que é exemplo.
 - Fonte dos títulos: Saira Condensed (OFL, licença em `public/licencas/`), servida pelo próprio site para funcionar sem internet.
+
+## Fotos dos jogadores (30/12/2026)
+- Cada jogador tem a foto de uma pessoa inventada, montada em 3D com o material livre do MakeHuman (CC0) em `scripts/retratos/`. O sorteio do rosto só recebe o número da foto, então não imita o jogador real: tom de pele, cabelo e barba são ao acaso.
+- São 288 fotos em 6 folhas (1,9 MB, guardadas para uso sem internet): 192 lugares para jogadores dos times, sem repetir, e 96 de reserva para quem surge na carreira. Entre os da reserva pode haver rosto repetido.
+- A camisa é pintada na hora com a cor do time, por uma máscara. O boneco do mapa usa a pele e o cabelo da foto.
