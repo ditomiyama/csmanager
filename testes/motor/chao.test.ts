@@ -25,6 +25,23 @@ test('não troca por arma pior ou igual, nem atravessa o mapa', () => {
   expect(buscar(0, 'glock', 'ak47', [], 25).b.c.arma).toBe('glock');
   expect(valorDaArma('awp', 'awp')).toBeGreaterThan(valorDaArma('m4a1s', 'awp')); expect(valorDaArma('awp', 'entry')).toBeLessThan(valorDaArma('ak47', 'entry'));
 });
+test('AWP no chão e ninguém do time com uma: alguém pega e não larga mais', () => {
+  const { r, b } = buscar(0, 'ak47', 'awp');
+  expect(b.c.arma).toBe('awp'); expect(r.chao.map((c) => c.item)).toEqual(['ak47']);
+  expect(buscar(0, 'ak47', 'awp', [], 17).b.c.arma).toBe('awp'); expect(buscar(6, 'm4a4', 'awp').b.c.arma).toBe('awp');
+  // Com um AWP vivo no time, o rifle fica na mão.
+  const cena = (armas: ArmaId[], mira: number[]) => {
+    const x = new Round(patio, entrada(3)) as unknown as Aberto;
+    x.bonecos.forEach((q) => { q.vivo = q.i < 2; });
+    armas.forEach((a, i) => { const q = x.bonecos[i]!; Object.assign(q, { x: 30.5 + i, y: 30.5, granadas: [], caminho: [], meta: null }); q.c = { ...q.c, arma: a, funcao: 'entry', atrib: { ...q.c.atrib, awp: mira[i]! } }; });
+    x.chao.push({ x: 36.5, y: 30.5, item: 'awp', bala: 5 });
+    for (x.t = 1; x.t < 160; x.t++) for (const q of x.bonecos) if (q.vivo) x.agir(q);
+    return x.bonecos.slice(0, 2).map((q) => q.c.arma);
+  };
+  expect(cena(['ak47', 'awp'], [50, 50])).toEqual(['ak47', 'awp']);
+  // Dois perto: vai quem atira melhor de AWP, e só ele.
+  expect(cena(['ak47', 'ak47'], [80, 40])).toEqual(['awp', 'ak47']); expect(cena(['ak47', 'ak47'], [40, 80])).toEqual(['ak47', 'awp']);
+});
 test('pega granada que falta, respeita o limite, e só o CT pega o kit', () => {
   expect(buscar(0, 'ak47', 'smoke').b.granadas).toEqual(['smoke']);
   expect(buscar(0, 'ak47', 'smoke', ['smoke']).b.granadas).toEqual(['smoke']);

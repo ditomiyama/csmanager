@@ -75,6 +75,12 @@ describe('compra', () => {
       for (const m of c.mochilas) expect(m.granadas.length).toBeLessThanOrEqual(4);
     }
   });
+  test('AWP recolhida por outro volta para o AWP do time, sem comprar uma segunda', () => {
+    const p = nova(), awp = p.times[0].jogadores.findIndex((j) => j.funcao === 'awp'), outro = (awp + 1) % 5;
+    p.dinheiro[0] = [9000, 9000, 9000, 9000, 9000]; p.mochilas[0][outro]!.arma = 'awp';
+    const c = comprar(p, 0, { compra: 'full' });
+    expect(c.mochilas[awp]!.arma).toBe('awp'); expect(c.mochilas.filter((x) => x.arma === 'awp')).toHaveLength(1);
+  });
   test('quem não pode pagar recebe a arma de um companheiro rico', () => {
     const p = nova(); p.dinheiro[0] = [12000, 500, 500, 500, 500];
     const c = comprar(p, 0, { compra: 'eco', armas: [null, 'ak47', null, null, null] });

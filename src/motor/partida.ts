@@ -107,6 +107,9 @@ export function comprar(p: EstadoPartida, t: 0 | 1, d: Pick<Decisao, 'compra' | 
     din[rico]! -= preco; m[i]!.arma = arma; drops.push({ de: rico, para: i, arma });
     return true;
   };
+  // AWP recolhida por outro no round passado: na base, volta para a mão de quem joga com ela.
+  const dono = jog.findIndex((j) => j.funcao === 'awp'), leva = m.findIndex((x, i) => x.arma === 'awp' && jog[i]!.funcao !== 'awp');
+  if (dono >= 0 && leva >= 0 && m[dono]!.arma !== 'awp' && !d.armas?.[dono] && !d.armas?.[leva]) [m[dono]!.arma, m[leva]!.arma] = ['awp', m[dono]!.arma];
   const maos = new Set<number>();
   d.armas?.forEach((a, i) => { if (a && dar(i, a)) maos.add(i); });
 

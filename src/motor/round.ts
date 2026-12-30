@@ -30,7 +30,7 @@ export interface Boneco {
 }
 /** O que cai de quem morre, ou a arma velha de quem trocou. */
 export interface NoChao { x: number; y: number; item: ArmaId | Granada | 'kit'; bala: number }
-/** Quanto a arma vale na mão deste jogador. AWP só compensa para quem joga de AWP. */
+/** Quanto a arma vale na mão deste jogador. Quem não joga de AWP só a pega quando o time está sem nenhuma (`faltaAwp`). */
 export const valorDaArma = (a: ArmaId, f: Combatente['funcao']) => (a === 'awp' ? (f === 'awp' ? 5000 : 2500) : a === 'ssg08' ? (f === 'awp' ? 2000 : 1300) : ARMAS[a].preco);
 const ehArma = (x: NoChao['item']): x is ArmaId => x in ARMAS;
 /** No CS2, quem morre deixa cair uma granada. A mais disputada vem primeiro. */
@@ -324,8 +324,15 @@ export class Round {
   /** Este item melhora o que o jogador leva? Mesmos limites da compra: 4 granadas, 2 flashes e 1 das outras. */
   private quer(b: Boneco, x: NoChao['item']): boolean {
     if (x === 'kit') return b.lado === 'CT' && !b.c.kit;
+    if (ehArma(x) && b.c.arma === 'awp') return false;
     if (ehArma(x)) return valorDaArma(x, b.c.funcao) >= valorDaArma(b.c.arma, b.c.funcao) + 300;
     return b.granadas.length < 4 && b.granadas.filter((g) => g === x).length < (x === 'flash' ? 2 : 1);
+  }
+  /** AWP no chão e ninguém vivo do time com uma: pega quem atira melhor com ela entre os que estão perto. */
+  private faltaAwp(b: Boneco, q: NoChao): boolean {
+    const time = this.bonecos.filter((o) => o.vivo && o.lado === b.lado);
+    if (q.item !== 'awp' || time.some((o) => o.c.arma === 'awp' || (o !== b && o.pegar?.item === 'awp'))) return false;
+    return !time.some((o) => o !== b && o.c.atrib.awp > b.c.atrib.awp && o.alvo < 0 && !o.acao && !o.pegar && o.i !== this.buscaC4 && dist(o.x, o.y, q.x, q.y) < 12 && this.mapa.caminhaReto(o.x, o.y, q.x, q.y));
   }
   /** Sem inimigo à vista, pega do chão arma melhor, granada que falta e kit. */
   private catar(b: Boneco): void {
@@ -352,8 +359,9 @@ export class Round {
     let a: NoChao | null = null, nota = 0;
     for (const q of this.chao) {
       const d = dist(b.x, b.y, q.x, q.y), arma = ehArma(q.item);
-      if (d > (aperto ? 2.5 : arma ? 12 : tenso ? 2.5 : 7) || !this.quer(b, q.item) || this.chamas[this.mapa.indice(q.x, q.y)]) continue;
-      const n = (arma ? 20 : q.item === 'kit' ? 10 : 8) - d;
+      const falta = q.item === 'awp' && d < 20 && this.faltaAwp(b, q);
+      if (d > (aperto ? 2.5 : falta ? 20 : arma ? 12 : tenso ? 2.5 : 7) || (!falta && !this.quer(b, q.item)) || this.chamas[this.mapa.indice(q.x, q.y)]) continue;
+      const n = (falta ? 30 : arma ? 20 : q.item === 'kit' ? 10 : 8) - d;
       if (n <= nota || this.bonecos.some((o) => o.pegar === q && o.vivo) || !this.mapa.caminhaReto(b.x, b.y, q.x, q.y)) continue;
       a = q; nota = n;
     }
