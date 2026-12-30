@@ -154,9 +154,9 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou }: P
       <div class="equipes">{equipe(meuTR)}{equipe(!meuTR)}</div>
       <div class="ordens" aria-label="Ordens rápidas">
         {ORDENS[meuLado].map(([o, n]) => (
-          <button key={o} class={ordens.includes(o) ? 'ativo' : ''} disabled={acabou || ordens.length >= 2 || ordens.includes(o)} onClick={() => { setOrdens([...ordens, o]); pedir({ tipo: 'ordem', lado: meuLado, ordem: o }); }}>{n}</button>
+          <button key={o} class={ordens.includes(o) ? 'ativo' : ''} disabled={acabou || ordens.length >= 2 || ordens.includes(o) || (o === 'salva' && prep.entrada.tudoOuNada?.[meuLado])} onClick={() => { setOrdens([...ordens, o]); pedir({ tipo: 'ordem', lado: meuLado, ordem: o }); }}>{n}</button>
         ))}
-        <p>{ordens.length < 2 ? `${2 - ordens.length} ${ordens.length ? 'ordem restante' : 'ordens restantes'}` : 'Ordens usadas neste round'}</p>
+        <p>{ordens.length < 2 ? `${2 - ordens.length} ${ordens.length ? 'ordem restante' : 'ordens restantes'}` : 'Ordens usadas neste round'}{prep.entrada.tudoOuNada?.[meuLado] ? '. Round decisivo: sem salvar' : ''}</p>
       </div>
       <div class="controles">
         <button onClick={() => setPausado(!pausado)}>{pausado ? 'Continuar' : 'Pausar'}</button>

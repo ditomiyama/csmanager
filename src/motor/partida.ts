@@ -64,6 +64,11 @@ export const lado = (p: EstadoPartida, time: 0 | 1): Lado => ladoNoRound(p, time
 const primeiroDoLado = (n: number) => (n <= normais ? (n - 1) % R.roundsPorLado === 0 : (n - normais - 1) % R.prorrogacaoPorLado === 0);
 export const ehPistola = (n: number) => n <= normais && primeiroDoLado(n);
 
+/** Perder este round encerra o half ou a partida para o time: arma guardada não serviria para nada. */
+export function semProximo(p: EstadoPartida, t: 0 | 1): boolean {
+  return primeiroDoLado(p.round + 1) || p.placar[t === 0 ? 1 : 0] + 1 >= alvoDaVitoria(p);
+}
+
 /** Placar necessário para fechar. Recebe o placar ANTES do round: 15 a 14 ainda é a primeira prorrogação (16). */
 export function alvoDaVitoria(p: Pick<EstadoPartida, 'placar'>): number {
   const total = p.placar[0] + p.placar[1];
@@ -155,8 +160,7 @@ export function sugerirCompra(p: EstadoPartida, t: 0 | 1): Compra {
   if (ehPistola(p.round)) return 'full';
   const cheia = comprar(p, t, { compra: 'full' });
   if (armado(cheia.mochilas)) return 'full';
-  const rival = t === 0 ? 1 : 0, ultimo = primeiroDoLado(p.round + 1), decide = p.placar[rival] + 1 >= alvoDaVitoria(p);
-  if (ultimo || decide) return 'force';
+  if (semProximo(p, t)) return 'force';
   const media = p.dinheiro[t].reduce((a, b) => a + b, 0) / 5;
   // Depois de vencer com pouco dinheiro vale investir; depois de perder, juntar.
   return p.derrotas[t] <= 1 && media > 1900 ? 'force' : media > 3300 ? 'half' : 'eco';
@@ -245,6 +249,7 @@ export function prepararRound(p: EstadoPartida, minha: Decisao, rival: Decisao =
     entrada: {
       tr: montar(tr), ct: montar(ct), semente: (p.semente + Math.imul(p.round, 0x9e3779b1)) | 0,
       planoTR: decisoes[tr].plano as Plano<TaticaTR>, planoCT: decisoes[ct].plano as Plano<TaticaCT>,
+      tudoOuNada: { TR: semProximo(p, tr), CT: semProximo(p, ct) },
     },
   };
 }

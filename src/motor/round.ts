@@ -36,6 +36,8 @@ interface Aviso { t: number; lado: Lado; em: number; s: Saber }
 
 export interface EntradaRound {
   tr: Combatente[]; ct: Combatente[]; planoTR: Plano<TaticaTR>; planoCT: Plano<TaticaCT>; semente: number;
+  /** Lados que não têm por que guardar arma: se perderem, o half ou a partida acaba. */
+  tudoOuNada?: Record<Lado, boolean>;
 }
 
 /** Um round completo, sem nada de tela. Mesma entrada e mesmas ordens = mesmo resultado. */
@@ -72,7 +74,7 @@ export class Round {
   private recuoEm: { t: number; z: Bomb } | null = null;
   private sinais: { t: number; bomb: Bomb }[] = [];
 
-  constructor(readonly mapa: Mapa, ent: EntradaRound) {
+  constructor(readonly mapa: Mapa, private readonly ent: EntradaRound) {
     this.rng = new Rng(ent.semente);
     this.fumaca = new Uint8Array(mapa.celulas.length);
     this.chamas = new Uint8Array(mapa.celulas.length);
@@ -596,7 +598,7 @@ export class Round {
       } else return;
     }
     if (this.faseTR === 'entrar') {
-      const salvar = resta < 14 && !time.some((b) => b.i === this.c4.com && dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 30);
+      const salvar = resta < 14 && !this.ent.tudoOuNada?.TR && !time.some((b) => b.i === this.c4.com && dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 30);
       const dominado = time.filter((b) => dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 14).length;
       for (const b of time) {
         if (b.i === buscando || b.acao) continue;
@@ -667,7 +669,7 @@ export class Round {
   private posPlante(time: Boneco[]): void {
     const c: Ponto = [this.c4.x, this.c4.y], a = this.mapa.json.ataque[this.c4.bomb!];
     const desarmando = this.bonecos.some((b) => b.acao === 'desarmando' && dist(b.x, b.y, c[0], c[1]) < 3);
-    const acabando = this.restante() < 6;
+    const acabando = this.restante() < 6 && !this.ent.tudoOuNada?.TR;
     time.forEach((b, k) => {
       if (b.acao) return;
       const p = a.pos[k % a.pos.length]!;
@@ -780,7 +782,7 @@ export class Round {
     const emDesarme = time.find((b) => b.acao === 'desarmando');
     const longe = Math.min(...time.map((b) => dist(b.x, b.y, ...c)));
     const precisa = time.some((b) => b.c.kit) ? regras.tempo.desarmeKit : regras.tempo.desarme;
-    const perdido = !emDesarme && (resta < precisa + longe / 6 || (time.length === 1 && tr >= 3) || (time.length === 2 && tr === 5));
+    const perdido = !emDesarme && !this.ent.tudoOuNada?.CT && (resta < precisa + longe / 6 || (time.length === 1 && tr >= 3) || (time.length === 2 && tr === 5));
     if (perdido || this.faseCT === 'salvar') {
       if (this.faseCT !== 'salvar') { this.faseCT = 'salvar'; this.eventos.push({ t: this.t, tipo: 'fase', texto: 'salvar' }); }
       const fuga = this.mapa.json.bombs[this.c4.bomb === 'A' ? 'B' : 'A'].centro;

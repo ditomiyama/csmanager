@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { TIMES_EXIBICAO } from '../../src/dados/exibicao';
-import { alvoDaVitoria, comprar, concluirRound, decidir, lado, ladoNoRound, lerRival, novaPartida, pausar, prepararRound, rating, type EstadoPartida } from '../../src/motor/partida';
+import { alvoDaVitoria, comprar, concluirRound, decidir, lado, ladoNoRound, lerRival, novaPartida, pausar, prepararRound, rating, semProximo, type EstadoPartida } from '../../src/motor/partida';
 import { Round } from '../../src/motor/round';
 import type { Lado, ResultadoRound } from '../../src/motor/tipos';
-import { miragem } from './apoio';
+import { entrada, miragem } from './apoio';
 
 const nova = (s = 1) => novaPartida('miragem', ...TIMES_EXIBICAO, s, 'TR');
 const simular = (p: EstadoPartida) => {
@@ -113,3 +113,27 @@ test('partidas inteiras terminam, sobrevivem ao save e repetem o resultado', () 
     expect(media).toBeGreaterThan(0.8); expect(media).toBeLessThan(1.25);
   }
 }, 60_000);
+
+describe('último round do half ou da partida', () => {
+  const em = (round: number, placar: [number, number]): EstadoPartida => ({ ...nova(), round, placar });
+  test('sabe quando não há round seguinte para cada time', () => {
+    const casos: [number, [number, number], boolean, boolean][] = [
+      [11, [5, 5], false, false], [12, [6, 5], true, true], [13, [6, 6], false, false], [24, [12, 11], true, true],
+      [21, [8, 12], true, false], [21, [12, 8], false, true], [25, [12, 12], false, false], [27, [13, 13], true, true], [30, [15, 14], true, true], [29, [13, 15], true, false],
+    ];
+    for (const [n, placar, eu, rival] of casos) expect([n, semProximo(em(n, placar), 0), semProximo(em(n, placar), 1)]).toEqual([n, eu, rival]);
+  });
+  test('a informação chega ao lado certo do round', () => {
+    const p = em(21, [8, 12]), e = prepararRound(p, decidir(p, 0)).entrada;
+    expect(e.tudoOuNada![lado(p, 0)]).toBe(true); expect(e.tudoOuNada![lado(p, 1)]).toBe(false);
+  });
+  test('ninguém guarda arma quando não há round seguinte, e continua guardando nos outros', () => {
+    let comum = 0;
+    for (let s = 0; s < 60; s++) for (const tudo of [false, true]) {
+      const r = new Round(miragem, { ...entrada(s), tudoOuNada: { TR: tudo, CT: tudo } }); let guardou = false;
+      while (!r.fim) { r.tick(); guardou ||= r.bonecos.some((b) => b.salvando) || r.faseCT === 'salvar'; }
+      if (tudo) expect([s, guardou]).toEqual([s, false]); else if (guardou) comum++;
+    }
+    expect(comum).toBeGreaterThan(5);
+  });
+});

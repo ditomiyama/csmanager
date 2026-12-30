@@ -51,3 +51,6 @@
 - Cada jogador tem a foto de uma pessoa inventada, montada em 3D com o material livre do MakeHuman (CC0) em `scripts/retratos/`. O sorteio do rosto só recebe o número da foto, então não imita o jogador real: tom de pele, cabelo e barba são ao acaso.
 - São 288 fotos em 6 folhas (1,9 MB, guardadas para uso sem internet): 192 lugares para jogadores dos times, sem repetir, e 96 de reserva para quem surge na carreira. Entre os da reserva pode haver rosto repetido.
 - A camisa é pintada na hora com a cor do time, por uma máscara. O boneco do mapa usa a pele e o cabelo da foto.
+
+## Guardar arma (30/12/2026)
+- Ninguém guarda arma se perder o round encerra o half ou a partida para aquele time (`semProximo`): último round de cada lado, inclusive na prorrogação, e quando o rival fecha o jogo com a vitória. O TR segue para o bomb e não foge da explosão; o CT tenta o retake até o fim. Nesses rounds o botão "Recua e salva" fica desligado.
