@@ -29,6 +29,13 @@ test('carreira: do início ao primeiro round em 4 toques, guarda no meio do mapa
   await page.getByRole('button', { name: /Furya.*Temporada 1, semana 1/ }).click();
   await expect(page.getByRole('button', { name: /^Continuar: \d a \d/ })).toBeVisible();
   await conferir(page, 'duelo');
+  // A placa do clube fica no topo da página e sobe com ela, sem cobrir nada.
+  const placa = page.locator('.placa-clube'), y = async () => (await placa.boundingBox())!.y;
+  expect(await placa.evaluate((e) => { const r = e.getBoundingClientRect(), n = e.nextElementSibling!.getBoundingClientRect(); return [Math.round(r.top + scrollY), Math.round(r.width) === innerWidth, n.top >= r.bottom - 1]; })).toEqual([0, true, true]);
+  await page.evaluate(() => scrollTo(0, 300));
+  expect(await y()).toBeLessThan(-200);
+  await page.screenshot({ path: 'test-results/carreira-rolada.png' });
+  await page.evaluate(() => scrollTo(0, 0));
   await page.getByRole('button', { name: /^Continuar/ }).click();
   await expect(page.getByText('round 2')).toBeVisible();
   expect(erros).toEqual([]);

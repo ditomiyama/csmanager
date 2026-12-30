@@ -58,7 +58,7 @@ export function Carreira({ inicial, espaco, dados, jogarJa, sair }: { inicial: E
   const eu = c.clubes[c.meu]!;
   return (
     <main class="tela carreira" style={{ '--clube': eu.cores[0], '--clube2': eu.cores[1] }}>
-      <header class="faixa">
+      <header class="placa-clube">
         <Escudo id={eu.id} nome={eu.nome} cores={eu.cores} t={46} />
         <div><b>{eu.nome}</b><span>Temporada {c.temporada}, semana {c.semana} de {SEMANAS}</span></div>
         <div class="direita"><b>{posicaoDe(c, c.meu)}º</b><span class={eu.caixa < 0 ? 'mal' : ''}>{dinheiro(eu.caixa)}</span></div>
