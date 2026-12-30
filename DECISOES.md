@@ -40,6 +40,7 @@
 
 ## Visual novo (30/12/2026)
 - Armas: desenho próprio em peças coloridas, e não silhueta branca, que em 42 px não se distinguia. Cada arma ocupa o quadro todo, então o tamanho entre elas não é real. No celular o K/D da partida ao vivo só aparece em quem morreu, para caber o nome da arma; no computador aparecem os dois.
+- Bonecos: maiores que o real e com a arma deitada de lado, para dar para reconhecer. Colados, eles se afastam um pouco e um ponto marca o lugar certo. A farda é laranja ou azul e o colete leva a cor do time, porque camisa turquesa em TR parecia CT. Cada boneco é desenhado já na resolução da tela, porque a suavização de alta qualidade ao girar derrubava os quadros pela metade.
 - A Mirage passou a ser um cenário 3D feito da malha de colisão do CS2 (`scripts/cenario/assar-real.mjs`), visto de cima e com os tetos cortados. Planta, paredes, escadas e caixas são as do jogo; cores e texturas são nossas, porque a colisão não traz as originais. Os enfeites em cima dos telhados são inventados e não mudam onde se anda.
 - A imagem vai só no pacote particular (`cenario.webp`, opcional). Pacote antigo continua valendo e mostra o radar, com aviso em Ajustes.
 - A altura do chão entra na projeção: jogador em lugar alto sobe na tela na mesma conta do cenário.

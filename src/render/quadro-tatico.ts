@@ -2,8 +2,8 @@ import type { Bomb, Mapa, Ponto } from '../motor/mapa';
 import type { Rng } from '../motor/rng';
 import { montarCT, montarTR } from '../motor/taticas';
 import type { Combatente, Lado, Plano, TaticaCT, TaticaTR } from '../motor/tipos';
-import { cameraInicial, COR_LADO, desenharImagem, escalaBase, type Fundo } from './cena';
-import { retrato } from './retrato';
+import { cameraInicial, COR_LADO, desenharImagem, escalaBase, escreverNomes, type Fundo } from './cena';
+import { afastar, CORPO, desenharBoneco, pontaDoCano } from './boneco';
 
 /** Nestas táticas o motor sorteia o bomb no começo do round. */
 export const SEM_BOMB: string[] = ['default', 'meio', 'contato', 'pick'];
@@ -54,15 +54,14 @@ export function desenharPrancha(g: CanvasRenderingContext2D, larg: number, alt: 
     if (p.entra.length > 1) { const a = P(...p.entra.at(-2)!), b = P(...p.entra.at(-1)!), w = Math.atan2(b.y - a.y, b.x - a.x), t = 9 * px; g.fillStyle = claro; g.beginPath(); g.moveTo(b.x + Math.cos(w) * t, b.y + Math.sin(w) * t); for (const d of [2.5, -2.5]) g.lineTo(b.x + Math.cos(w + d) * t, b.y + Math.sin(w + d) * t); g.fill(); }
     if (p.olhar) { const a = P(...p.onde), b = P(...p.olhar), w = Math.atan2(b.y - a.y, b.x - a.x), l = g.createRadialGradient(a.x, a.y, 0, a.x, a.y, 15); l.addColorStop(0, 'rgba(130,195,255,.62)'); l.addColorStop(1, 'rgba(130,195,255,0)'); g.fillStyle = l; g.beginPath(); g.moveTo(a.x, a.y); g.arc(a.x, a.y, 15, w - 0.42, w + 0.42); g.fill(); }
   }
-  // Rostos, afastados quando nascem juntos.
-  const R = (larg > 600 ? 17 : 13) * px, c = pl.gente.map((p) => { const q = P(...p.onde); return { x: q.x, y: q.y, i: p.i }; });
-  for (let n = 0; n < 12; n++) for (let a = 0; a < c.length; a++) for (let b = a + 1; b < c.length; b++) { const A = c[a]!, B = c[b]!, dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 0.01, m = R * 2.05; if (d < m) { const s = (m - d) / 2, ux = d > 0.02 ? dx / d : 1, uy = d > 0.02 ? dy / d : 0; A.x -= ux * s; A.y -= uy * s; B.x += ux * s; B.y += uy * s; } }
-  for (const p of c) {
-    const j = time[p.i]!; g.fillStyle = c0; g.beginPath(); g.arc(p.x, p.y, R, 0, 7); g.fill();
-    g.save(); g.beginPath(); g.arc(p.x, p.y, R * 0.86, 0, 7); g.clip(); g.fillStyle = lado === 'TR' ? '#7c3b0c' : '#143f78'; g.fillRect(p.x - R, p.y - R, R * 2, R * 2); g.drawImage(retrato(j.id, cor), p.x - R, p.y - R, R * 2, R * 2); g.restore();
-    g.strokeStyle = 'rgba(16,12,9,.8)'; g.lineWidth = 1.2 * px; g.beginPath(); g.arc(p.x, p.y, R, 0, 7); g.stroke();
-  }
-  g.font = `700 ${14 * px}px 'Saira Condensed', sans-serif`; const postos: number[][] = [];
-  for (const p of c.slice().sort((a, b) => b.y - a.y)) { const n = time[p.i]!.nick, w = g.measureText(n).width / 2, x = Math.max(cam.x - larg / 2 / esc + w + 3 * px, Math.min(cam.x + larg / 2 / esc - w - 3 * px, p.x)), y = p.y + R + 7 * px, q = [x - w, y - 7 * px, x + w, y + 7 * px]; if (postos.some((o) => q[0]! < o[2]! && q[2]! > o[0]! && q[1]! < o[3]! && q[3]! > o[1]!) || c.some((o) => o !== p && Math.abs(o.x - x) < w + R * 0.8 && Math.abs(o.y - y) < R)) continue; postos.push(q); g.strokeStyle = 'rgba(16,12,9,.9)'; g.lineWidth = 3.2 * px; g.strokeText(n, x, y); g.fillStyle = '#fff'; g.fillText(n, x, y); }
+  // Bonecos com a arma que cada um vai levar, afastados quando nascem juntos.
+  const U = (larg > 600 ? 0.62 : 0.44) * px, R = CORPO * U, pes = pl.gente.map((p) => P(...p.onde)), c = afastar(pes, R * 1.95, R * 5);
+  const nomes = pl.gente.map((p, k) => {
+    const q = c[k]!, alvo = p.olhar ?? p.entra.find((e) => Math.hypot(e[0] - p.onde[0], e[1] - p.onde[1]) > 2), a = pes[k]!, b = alvo ? P(...alvo) : { x: a.x + 1, y: a.y }, giro = Math.atan2(b.y - a.y, b.x - a.x);
+    g.fillStyle = c0; g.globalAlpha = 0.5; g.beginPath(); g.arc(q.x, q.y, R * 1.05, 0, 7); g.fill(); g.globalAlpha = 1; g.strokeStyle = claro; g.lineWidth = 1.6 * px; g.stroke();
+    desenharBoneco(g, q.x, q.y, giro, U, time[p.i]!.id, cor, lado === 'TR', time[p.i]!.arma);
+    return { i: p.i, ...q, ponta: pontaDoCano(q.x, q.y, giro, U, time[p.i]!.arma) };
+  });
+  escreverNomes(g, nomes, time.map((j) => j.nick), R * 1.1, larg > 600 ? 17 : 14, esc, [cam.x - larg / 2 / esc, cam.y - alt / 2 / esc - (f.j.real ? 0 : 0.5), cam.x + larg / 2 / esc, cam.y + alt / 2 / esc - 0.5], () => '#fff');
   g.restore();
 }

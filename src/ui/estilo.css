@@ -163,6 +163,8 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
   .controles { position: absolute; left: 50%; translate: -50% 0; bottom: 6px; } .controles button { padding: 0 12px; white-space: nowrap; }
 }
 @media (orientation: landscape) and (min-width: 1100px) and (min-height: 620px) {
+  /* Os botões ficam embaixo do mapa, para não cobrir um bomb. */
+  .palco { inset: 0 0 106px; }
   .equipes { padding: 0 14px; }
   .equipe h2 { display: block; margin: 0 0 8px; padding: 4px 14px; font-size: 28px; border-left: 5px solid var(--l); background: rgba(21, 18, 15, 0.82); } .equipe ul { gap: 6px; } .equipe:last-child h2 { text-align: right; border: 0; border-right: 5px solid var(--l); }
   .equipe { width: clamp(264px, 21%, 350px); }

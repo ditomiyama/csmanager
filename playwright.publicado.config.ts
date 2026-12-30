@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  workers: 3,
+  workers: 2,
   timeout: 60_000,
   use: { baseURL: 'https://csmanager.extrafy.com.br/', viewport: { width: 390, height: 844 }, channel: 'chrome', launchOptions: { args: ['--disable-gpu'] } },
 });

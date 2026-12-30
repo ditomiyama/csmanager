@@ -2,11 +2,12 @@ import { contorno, type MapaJson, type Ponto } from '../motor/mapa';
 import type { Quadro } from '../motor/quadro';
 import type { Evento } from '../motor/tipos';
 import { projecao, projecaoPlana, type Projecao } from './projecao';
-import { retrato } from './retrato';
+import { afastar, CORPO, desenharBoneco, pontaDoCano } from './boneco';
+import { colocarNomes, type Rotulo } from './rotulos';
 
-export interface Visual { cores: string[]; nicks: string[]; ids: string[]; meu: number[]; soMeuTime: boolean }
+export interface Visual { cores: string[]; nicks: string[]; ids: string[]; meu: number[]; soMeuTime: boolean; /** Partes do mapa cobertas por painéis, em pixels do canvas. */ tapado?: number[][] }
 /** Centro da vista em metros de imagem (ver projecao.ts) e zoom. */
-export interface Camera { x: number; y: number; z: number; auto: boolean }
+export interface Camera { x: number; y: number; z: number; auto: boolean; /** Lado do nome de cada um no quadro anterior. */ nomes?: Map<number, number> }
 export interface Fundo { img: HTMLImageElement; pronta: boolean; pr: Projecao; j: MapaJson }
 const FONTE = "'Saira Condensed', system-ui, 'Segoe UI', Roboto, sans-serif";
 /** TR sempre laranja e CT sempre azul no mapa; a cor do time fica na camisa. */
@@ -109,7 +110,7 @@ export function desenharQuadro(
   g: CanvasRenderingContext2D, larg: number, alt: number, fundo: Fundo,
   q0: Quadro, q1: Quadro, f: number, eventos: Evento[], cam: Camera, v: Visual,
 ): void {
-  const { pr, j } = fundo, esc = escalaBase(fundo, larg, alt) * cam.z, t = q0.t + f, px = 1 / esc;
+  const grande = larg > 900, { pr, j } = fundo, esc = escalaBase(fundo, larg, alt) * cam.z, t = q0.t + f, px = 1 / esc;
   const P = pr.ponto;
   g.save();
   g.fillStyle = j.real ? '#15120f' : '#3d3222'; g.fillRect(0, 0, larg, alt);
@@ -130,12 +131,15 @@ export function desenharQuadro(
     g.fillStyle = `rgba(255,${140 + k * 80},50,.6)`; g.beginPath(); g.ellipse(p.x + (k2 - 0.5) * 0.4, p.y - 0.25 - k * 0.35, 0.3 + k * 0.2, 0.45 + k * 0.45, 0, 0, 7); g.fill();
   }
   g.globalCompositeOperation = 'source-over';
+  // Tamanho dos bonecos: bem maior que o real, senão somem na tela do celular.
+  const U = (0.36 + 0.1 * Math.min(2.5, cam.z)) * (grande ? 1.4 : 1) * px, R = CORPO * U;
   // Quem caiu
   for (const e of eventos) {
     if (e.tipo !== 'kill' || e.t > t) continue;
     const b = q0.b[e.em]!;
     if (!aparece(e.em) && !v.meu.includes(e.de)) continue;
-    const p = P(b.x, b.y), k = 4.5 * px;
+    const p = P(b.x, b.y), k = 3.6 * px;
+    g.globalAlpha = 0.8; desenharBoneco(g, p.x, p.y, b.a, U * 0.85, v.ids[e.em]!, v.cores[e.em]!, e.em < 5, b.arma, { morto: true }); g.globalAlpha = 1;
     for (const [cor, w] of [['rgba(15,10,6,.8)', 5], [COR_LADO[e.em < 5 ? 0 : 1], 2.4]] as const) {
       g.strokeStyle = cor; g.lineWidth = w * px; g.lineCap = 'round';
       g.beginPath(); g.moveTo(p.x - k, p.y - k); g.lineTo(p.x + k, p.y + k); g.moveTo(p.x + k, p.y - k); g.lineTo(p.x - k, p.y + k); g.stroke();
@@ -147,28 +151,33 @@ export function desenharQuadro(
     g.beginPath(); g.roundRect(p.x - l, p.y - l * 0.7, l * 2, l * 1.4, l * 0.25); g.fill(); g.stroke();
     if (q1.c4.plantada && t % ritmo < ritmo / 2) { g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(p.x, p.y, l * 0.4, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,59,48,.6)'; g.beginPath(); g.arc(p.x, p.y, l * 1.9, 0, 7); g.stroke(); }
   }
-  // Posição exata de cada um no chão: ponto aceso e direção do olhar.
-  const vivos: { i: number; x: number; y: number; e: number }[] = [];
+  // Cada um no chão: direção do olhar, círculo do lado e vida em volta.
   const mix = (a: number, b: number) => a + (b - a) * f;
+  const vivos: { i: number; x: number; y: number; a: number; anda: boolean }[] = [];
   q1.b.forEach((b1, i) => {
     if (b1.v <= 0 || !aparece(i)) return;
-    const b0 = q0.b[i]!, x = mix(b0.x, b1.x), y = mix(b0.y, b1.y), p = P(x, y), cor = COR_LADO[i < 5 ? 0 : 1];
+    const b0 = q0.b[i]!, p = P(mix(b0.x, b1.x), mix(b0.y, b1.y));
     let da = b1.a - b0.a;
     if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
-    const a = b0.a + da * f, r = Math.max(0.55, 4.4 * px), luz = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, 7);
-    luz.addColorStop(0, i < 5 ? 'rgba(255,176,80,.55)' : 'rgba(120,190,255,.55)'); luz.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = luz; g.beginPath(); g.moveTo(p.x, p.y); g.arc(p.x, p.y, 7, a - 0.42, a + 0.42); g.closePath(); g.fill();
-    g.strokeStyle = '#20242a'; g.lineWidth = Math.max(0.26, 2 * px); g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + Math.cos(a) * r * 2.1, p.y + Math.sin(a) * r * 2.1); g.stroke();
-    g.fillStyle = b1.cego ? '#fff' : cor; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
-    g.strokeStyle = '#fff'; g.lineWidth = 1.3 * px; g.stroke();
-    vivos.push({ i, ...p });
+    vivos.push({ i, x: p.x, y: p.y, a: b0.a + da * f, anda: Math.hypot(b1.x - b0.x, b1.y - b0.y) > 0.04 });
+  });
+  // Colados, os bonecos se afastam um pouco; um ponto ligado por um traço marca o lugar certo.
+  const corpo = afastar(vivos, R * 2.05, R * 2.6), onde = new Map(vivos.map((p, k) => [p.i, { ...corpo[k]!, a: p.a }]));
+  vivos.forEach((p, k) => {
+    const c = corpo[k]!, b = q1.b[p.i]!, cor = COR_LADO[p.i < 5 ? 0 : 1], luz = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, 8);
+    luz.addColorStop(0, p.i < 5 ? 'rgba(255,176,80,.6)' : 'rgba(120,190,255,.6)'); luz.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = luz; g.beginPath(); g.moveTo(c.x, c.y); g.arc(c.x, c.y, 8, p.a - 0.42, p.a + 0.42); g.closePath(); g.fill();
+    if (Math.hypot(c.x - p.x, c.y - p.y) > R * 0.6) { g.strokeStyle = g.fillStyle = cor; g.lineWidth = 1.6 * px; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(p.x, p.y); g.stroke(); g.beginPath(); g.arc(p.x, p.y, 2.4 * px, 0, 7); g.fill(); }
+    g.globalAlpha = 0.42; g.fillStyle = cor; g.beginPath(); g.arc(c.x, c.y, R * 1.08, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.lineCap = 'butt'; g.lineWidth = 4.4 * px; g.strokeStyle = 'rgba(12,14,18,.8)'; g.beginPath(); g.arc(c.x, c.y, R * 1.08, 0, 7); g.stroke(); g.lineWidth = 2.4 * px;
+    g.strokeStyle = b.v > 50 ? (p.i < 5 ? '#ff9a3d' : '#5fb0ff') : b.v > 25 ? '#ffd166' : '#ff5c5c'; g.beginPath(); g.arc(c.x, c.y, R * 1.08, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * b.v) / 100); g.stroke();
   });
   for (let i = eventos.length - 1; i >= 0; i--) {
     const e = eventos[i]!;
     if (e.t < t - 60) break;
     if (e.t > t || e.tipo !== 'tiro' || t - e.t >= 3 || !aparece(e.de)) continue;
     const idade = t - e.t, b = q0.b[e.de]!, dx = e.x - b.x, dy = e.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-    const desvio = e.acerto ? 0 : (((e.t * 37) % 7) / 7 - 0.5) * 3, p = P(b.x + dx / d, b.y + dy / d), q = P(e.x - (dy / d) * desvio, e.y + (dx / d) * desvio);
+    const desvio = e.acerto ? 0 : (((e.t * 37) % 7) / 7 - 0.5) * 3, de = onde.get(e.de), p = de ? pontaDoCano(de.x, de.y, de.a, U, b.arma) : P(b.x + dx / d, b.y + dy / d), q = P(e.x - (dy / d) * desvio, e.y + (dx / d) * desvio);
     const forca = 1 - idade / 3, rastro = g.createLinearGradient(p.x, p.y, q.x, q.y), giro = Math.atan2(q.y - p.y, q.x - p.x), clarao = Math.max(1.1, 7 * px) * (0.6 + forca * 0.6);
     rastro.addColorStop(0, 'rgba(255,214,120,0)'); rastro.addColorStop(0.35, `rgba(255,226,150,${0.55 * forca})`); rastro.addColorStop(1, `rgba(255,250,225,${forca})`);
     g.globalCompositeOperation = 'lighter';
@@ -196,29 +205,13 @@ export function desenharQuadro(
     g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(c.x, c.y, r, r * 0.7, 0, 0, 7); g.fill();
     g.fillStyle = CORES_G[p.g]; g.strokeStyle = '#1b1e22'; g.lineWidth = px; g.beginPath(); g.arc(a.x, a.y, r * 1.2, 0, 7); g.fill(); g.stroke();
   }
-  // Retratos flutuando sobre cada jogador. Quem está mais ao sul fica na frente.
-  const R = Math.min(17, 11.5 + 3.2 * cam.z) * px * (larg > 900 ? 1.45 : 1), alto = R * 2.35;
-  vivos.sort((a, b) => a.y - b.y);
-  // Colados, os retratos se afastam para os lados; a seta continua apontando para o lugar certo.
-  const cab = vivos.map((p) => ({ x: p.x, y: p.y - alto }));
-  for (let n = 0; n < 6; n++) for (let a = 0; a < cab.length; a++) for (let b = a + 1; b < cab.length; b++) {
-    const A = cab[a]!, B = cab[b]!, dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), min = R * 1.75;
-    if (d >= min) continue;
-    const s = (min - d) / 2, ux = d > 0.01 ? dx / d : vivos[a]!.i < vivos[b]!.i ? -1 : 1, uy = d > 0.01 ? dy / d : 0;
-    A.x -= ux * s; A.y -= uy * s * 0.5; B.x += ux * s; B.y += uy * s * 0.5;
+  // Bonecos por cima da fumaça: o técnico nunca perde o time de vista. Quem está mais ao sul fica na frente.
+  for (const k of vivos.map((_, n) => n).sort((a, b) => corpo[a]!.y - corpo[b]!.y)) {
+    const p = vivos[k]!, b = q1.b[p.i]!, c = corpo[k]!, passo = p.anda ? (Math.floor(t / 4 + p.i * 0.5) % 2 ? 1 : 2) : 0;
+    desenharBoneco(g, c.x, c.y, p.a, U, v.ids[p.i]!, v.cores[p.i]!, p.i < 5, b.arma, { passo, c4: q1.c4.com === p.i });
+    if (b.cego) { g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath(); g.arc(c.x, c.y, R * 0.6, 0, 7); g.fill(); }
+    if (b.prog > 0) { const y = c.y - R * 1.3 - 6 * px; g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(c.x - R, y, R * 2, 5 * px); g.fillStyle = b.acao === 'desarmando' ? '#5cb3ff' : '#ffc94d'; g.fillRect(c.x - R, y, R * 2 * b.prog, 5 * px); }
   }
-  vivos.forEach((p, k) => {
-    const b = q1.b[p.i]!, c = cab[k]!, cor = COR_LADO[p.i < 5 ? 0 : 1], lim = R * 1.6, dx = c.x - p.x;
-    c.x = p.x + Math.max(-lim, Math.min(lim, dx));
-    g.fillStyle = cor; g.beginPath(); g.moveTo(c.x - R * 0.5, c.y + R * 0.8); g.lineTo(p.x, p.y - R * 0.5); g.lineTo(c.x + R * 0.5, c.y + R * 0.8); g.fill();
-    g.fillStyle = b.cego ? '#fff' : cor; g.beginPath(); g.arc(c.x, c.y, R, 0, 7); g.fill();
-    g.save(); g.beginPath(); g.arc(c.x, c.y, R * 0.86, 0, 7); g.clip(); g.fillStyle = p.i < 5 ? '#7c3b0c' : '#143f78'; g.fillRect(c.x - R, c.y - R, R * 2, R * 2);
-    g.drawImage(retrato(v.ids[p.i]!, v.cores[p.i]!), c.x - R, c.y - R * 0.98, R * 2, R * 2); g.restore();
-    g.lineWidth = 2.4 * px; g.lineCap = 'butt'; g.strokeStyle = 'rgba(12,14,18,.75)'; g.beginPath(); g.arc(c.x, c.y, R, 0, 7); g.stroke();
-    g.strokeStyle = b.v > 50 ? '#fff' : b.v > 25 ? '#ffd166' : '#ff5c5c'; g.beginPath(); g.arc(c.x, c.y, R, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * b.v) / 100); g.stroke();
-    if (q1.c4.com === p.i) { g.fillStyle = '#ffc94d'; g.strokeStyle = '#241a0b'; g.lineWidth = px; g.beginPath(); g.roundRect(c.x + R * 0.45, c.y - R * 1.05, R * 0.75, R * 0.6, R * 0.12); g.fill(); g.stroke(); }
-    if (b.prog > 0) { g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(c.x - R, c.y - R - 6 * px, R * 2, 4 * px); g.fillStyle = b.acao === 'desarmando' ? '#5cb3ff' : '#ffc94d'; g.fillRect(c.x - R, c.y - R - 6 * px, R * 2 * b.prog, 4 * px); }
-  });
   for (let i = eventos.length - 1; i >= 0; i--) {
     const e = eventos[i]!;
     if (e.t < t - 60) break;
@@ -232,26 +225,28 @@ export function desenharQuadro(
       g.globalCompositeOperation = 'lighter'; g.fillStyle = l; g.beginPath(); g.arc(p.x, p.y, raio, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
       g.strokeStyle = `rgba(255,240,215,${0.7 - idade * 0.075})`; g.lineWidth = 1.5 * px; g.beginPath(); g.arc(p.x, p.y, raio * 1.15, 0, 7); g.stroke();
     } else if (e.tipo === 'dano' && idade < 16 && e.regiao !== 'fogo' && aparece(e.em)) {
-      const b = q0.b[e.em]!, p = P(b.x, b.y);
+      const b = q0.b[e.em]!, p = onde.get(e.em) ?? P(b.x, b.y);
       g.globalAlpha = 1 - idade / 16; g.fillStyle = e.regiao === 'cabeca' ? '#ffd166' : '#fff'; g.strokeStyle = 'rgba(12,14,18,.9)'; g.lineWidth = 3 * px; g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.font = `800 ${13 * px}px ${FONTE}`; const y = p.y - alto - idade * 0.5 * px; g.strokeText(String(e.valor), p.x + R * 1.15, y); g.fillText(String(e.valor), p.x + R * 1.15, y); g.globalAlpha = 1;
+      g.font = `800 ${13 * px}px ${FONTE}`; const y = p.y - R - idade * 0.5 * px; g.strokeText(String(e.valor), p.x + R * 1.15, y); g.fillText(String(e.valor), p.x + R * 1.15, y); g.globalAlpha = 1;
     } else if (e.tipo === 'c4' && e.acao === 'explodiu') {
       const p = P(q1.c4.x, q1.c4.y);
       g.fillStyle = `rgba(255,150,50,${Math.max(0, 0.8 - idade * 0.02)})`; g.beginPath(); g.arc(p.x, p.y, Math.min(24, 2 + idade * 1.5), 0, 7); g.fill();
     }
   }
-  // Nomes por último, sempre legíveis
-  const T = larg > 900 ? 18 : 14;
-  g.font = `800 ${T * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  const usados: { x: number; y: number; l: number }[] = [];
-  for (let k = vivos.length - 1; k >= 0; k--) {
-    const c = cab[k]!, n = v.nicks[vivos[k]!.i]!, l = g.measureText(n).width, y = c.y + R + T * 0.42 * px;
-    // Aglomerado demais: o nome continua nos cartões dos times.
-    if (usados.some((u) => Math.abs(u.x - c.x) < (u.l + l) / 2 && Math.abs(u.y - y) < T * 0.9 * px)) continue;
-    usados.push({ x: c.x, y, l });
-    g.strokeStyle = 'rgba(12,14,18,.92)'; g.lineWidth = 3.4 * px; g.strokeText(n, c.x, y); g.fillStyle = '#fff'; g.fillText(n, c.x, y);
-  }
+  // Nomes por último, sempre legíveis e sem encostar um no outro.
+  escreverNomes(g, vivos.map((p, k) => ({ i: p.i, ...corpo[k]!, ponta: pontaDoCano(corpo[k]!.x, corpo[k]!.y, p.a, U, q1.b[p.i]!.arma) })), v.nicks, R * 1.15, grande ? 18 : 14, esc, [cam.x - larg / 2 / esc, cam.y - alt / 2 / esc, cam.x + larg / 2 / esc, cam.y + alt / 2 / esc], (i) => (i < 5 ? '#ffd9b0' : '#cfe5ff'), (cam.nomes ??= new Map()), v.tapado);
   g.restore();
+}
+
+/** Escreve os nomes em volta dos bonecos; quem ficou longe do seu ganha um traço. */
+export function escreverNomes(g: CanvasRenderingContext2D, gente: { i: number; x: number; y: number; ponta: { x: number; y: number } }[], nicks: string[], r: number, T: number, esc: number, vista: [number, number, number, number], cor: (i: number) => string, antes?: Map<number, number>, tapado?: number[][]): Rotulo[] {
+  const px = 1 / esc;
+  g.font = `800 ${T * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const [x0, y0, x1, y1] = vista, dentro = gente.filter((p) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1).sort((a, b) => a.i - b.i);
+  const n = colocarNomes(dentro.map((p) => ({ i: p.i, x: (p.x - x0) * esc, y: (p.y - y0) * esc, l: g.measureText(nicks[p.i]!).width * esc, ponta: { x: (p.ponta.x - x0) * esc, y: (p.ponta.y - y0) * esc } })), r * esc, T + 1, [3, 3, (x1 - x0) * esc - 3, (y1 - y0) * esc - 3], antes, tapado);
+  for (const k of n) if (k.longe) { const p = dentro.find((q) => q.i === k.i)!; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.3 * px; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(x0 + k.x * px, y0 + k.y * px); g.stroke(); }
+  for (const k of n) { const x = x0 + k.x * px, y = y0 + k.y * px; g.strokeStyle = 'rgba(12,14,18,.92)'; g.lineWidth = 3.4 * px; g.strokeText(nicks[k.i]!, x, y); g.fillStyle = cor(k.i); g.fillText(nicks[k.i]!, x, y); }
+  return n;
 }
 
 /** Câmera automática: enquadra onde há disputa e volta ao mapa todo quando não há. */

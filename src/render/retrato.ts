@@ -1,12 +1,17 @@
 /** Retrato inventado de um jogador, desenhado a partir do id. Não usa foto nem imita ninguém. */
 const PELE = ['#f0c8a4', '#e2b088', '#c98f64', '#a56b45', '#f5d6ba', '#7d4f33'], CABELO = ['#2a1d16', '#4a3222', '#15120f', '#8a5f34', '#c79a55', '#6b2f1c'];
 const guardados = new Map<string, HTMLCanvasElement>();
+const sorteio = (id: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return (k: number, m: number) => ((Math.imul(h ^ (k * 0x9e3779b1), 0x85ebca6b) >>> 13) % m);
+};
+/** O que o boneco do mapa tem em comum com o retrato. */
+export function aparencia(id: string) { const n = sorteio(id); return { pele: PELE[n(1, PELE.length)]!, cabelo: CABELO[n(2, CABELO.length)]!, corte: n(3, 5), fone: n(7, 3) === 0 }; }
 export function retrato(id: string, cor: string): HTMLCanvasElement {
   const chave = id + cor, pronto = guardados.get(chave);
   if (pronto) return pronto;
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
-  const n = (k: number, m: number) => ((Math.imul(h ^ (k * 0x9e3779b1), 0x85ebca6b) >>> 13) % m);
+  const n = sorteio(id);
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d')!, pele = PELE[n(1, PELE.length)]!, cab = CABELO[n(2, CABELO.length)]!, corte = n(3, 5), barba = n(4, 4), larg = 21 + n(5, 4);
   const el = (x: number, y: number, a: number, b: number, k: string, i = 0, f = 7) => { g.fillStyle = k; g.beginPath(); g.ellipse(x, y, a, b, 0, i, f); g.fill(); };

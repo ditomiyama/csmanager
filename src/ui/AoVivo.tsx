@@ -44,7 +44,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou }: P
     worker.current = w;
     const quadros: Quadro[] = [], eventos: Evento[] = [];
     let fim: FimDoWorker | null = null, esperando = false, pos = 0, antes = performance.now(), id = 0, ultimoPainel = 0, vivo = true;
-    let tFim = 0;
+    let tFim = 0, tapado: number[][] = [];
     w.onmessage = (m: MessageEvent<Resposta>) => {
       esperando = false;
       quadros.push(...m.data.quadros); eventos.push(...m.data.eventos); fim = m.data.fim ?? fim;
@@ -70,10 +70,11 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou }: P
         const g = cv.getContext('2d')!;
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         seguirAcao(cam.current, q0, eventos, fundo, dt, l, a);
-        desenharQuadro(g, l, a, fundo, q0, q1, pos - i, eventos, cam.current, { cores, nicks, ids: comb.map((x) => x.id), meu, soMeuTime: c.soMeu });
+        desenharQuadro(g, l, a, fundo, q0, q1, pos - i, eventos, cam.current, { cores, nicks, ids: comb.map((x) => x.id), meu, soMeuTime: c.soMeu, tapado });
       }
       if (agora - ultimoPainel > 120) {
         ultimoPainel = agora;
+        if (cv) { const o = cv.getBoundingClientRect(); tapado = [...cv.closest('main')!.querySelectorAll('.placar, .vivos, .feed li, .equipe, .ordens button, .controles')].map((e) => { const r = e.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; }); }
         const k = new Array<number>(10).fill(0);
         for (const e of eventos) if (e.tipo === 'kill' && e.t <= q0.t && e.de >= 0) k[e.de]!++;
         setPainel({ k, q: q0, feed: eventos.filter((e): e is Extract<Evento, { tipo: 'kill' }> => e.tipo === 'kill' && e.t <= q0.t && e.t > q0.t - 110).slice(-4) });
