@@ -1,4 +1,4 @@
-// O que acontece com o que cai no chão: armas, granadas, kit e C4. Uso: MAPA=de_mirage node scripts/rodar.mjs scripts/medir-chao.ts [partidas]
+// O que acontece com o que cai no chão: armas, granadas, kit e C4. Uso: MAPA=de_mirage node scripts/rodar.mjs scripts/medir-chao.ts [partidas] [semente]
 import { lerMapa } from './ler-mapa';
 import { Mapa } from '../src/motor/mapa';
 import { concluirRound, decidir, novaPartida, prepararRound, type TimePartida } from '../src/motor/partida';
@@ -6,12 +6,12 @@ import { recolher } from '../src/motor/quadro';
 import { Round } from '../src/motor/round';
 import { ARMAS } from '../src/motor/tipos';
 
-const nome = process.env.MAPA ?? 'miragem', mapa = new Mapa(lerMapa(nome)), N = Number(process.argv[2] ?? 12);
+const SEM = Number(process.argv[3] ?? 0), nome = process.env.MAPA ?? 'miragem', mapa = new Mapa(lerMapa(nome)), N = Number(process.argv[2] ?? 12);
 const at = { mira: 60, reflexo: 60, entrada: 60, awp: 60, utilitario: 60, clutch: 60, posicionamento: 60, disciplina: 60, comunicacao: 60, lideranca: 60, consistencia: 60 };
 const time = (k: string): TimePartida => ({ id: k, nome: k, cor: '#fff', jogadores: (['entry', 'awp', 'lurker', 'suporte', 'igl'] as const).map((funcao, i) => ({ id: k + i, nick: k + i, funcao, atrib: at })) } as unknown as TimePartida);
 const t = { rounds: 0, armas: 0, granadas: 0, kits: 0, c4caiu: 0, c4pegou: 0, c4esquecida: 0, ct: 0 };
 for (let s = 0; s < N; s++) {
-  let p = novaPartida(nome, time('a'), time('b'), s * 77 + 5, s % 2 ? 'TR' : 'CT');
+  let p = novaPartida(nome, time('a'), time('b'), s * 77 + 5 + SEM, s % 2 ? 'TR' : 'CT');
   while (p.vencedor === null) {
     const prep = prepararRound(p, decidir(p, 0)), r = new Round(mapa, prep.entrada); let solta = 0, ox = 0, oy = 0;
     while (!r.fim) { r.tick(); const livre = r.c4.com < 0 && !r.c4.plantada && r.vivos('TR') > 0; if (!livre) solta = 0; else if (solta++ % 60 === 0) {

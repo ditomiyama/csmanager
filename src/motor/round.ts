@@ -401,13 +401,25 @@ export class Round {
     return { p: limitar(p, 0.01, 0.97), cabeca };
   }
 
+  /** CT avançado com dois ou mais em cima: larga o duelo e volta para o posto. */
+  private cercado(b: Boneco): boolean {
+    const p = b.lado === 'CT' ? this.guiaCT.papeis[b.i - 5]! : null;
+    if (!p?.casa || this.c4.plantada) return false;
+    const contra = this.bonecos.filter((o) => o.vivo && o.lado === 'TR' && b.ve[o.i]).length;
+    const junto = this.bonecos.filter((o) => o.vivo && o.lado === 'CT' && dist(o.x, o.y, b.x, b.y) < 9).length;
+    if (contra <= junto || dist(b.x, b.y, ...p.casa.p) < 6) return false;
+    p.pos = p.casa; p.volta = undefined;
+    this.ir(b, p.pos.p, true);
+    return true;
+  }
+
   private duelar(b: Boneco, e: Boneco): void {
     const arma = ARMAS[b.c.arma], d = dist(b.x, b.y, e.x, e.y);
     const desvio = this.girar(b, Math.atan2(e.y - b.y, e.x - b.x), 0.3 + b.c.atrib.reflexo * 0.002);
     // Só avança atirando quem está de SMG ou muito agressivo e perto; o resto para para mirar.
     const avanca = b.caminho.length > 0 && b.lado === 'TR' && d > 5 && this.faseTR === 'entrar' && this.agr.TR + (arma.tipo === 'smg' ? 2 : 0) >= 5;
     if (avanca) this.mover(b, 0.75);
-    else if (b.salvando && b.caminho.length) { this.mover(b, 1); return; }
+    else if ((b.salvando || this.cercado(b)) && b.caminho.length) { this.mover(b, 1); return; }
     if (b.reagir > 0) { b.reagir--; return; }
     if (b.recarregando > 0 || b.espera > 0 || desvio > 0.12) return;
     if (b.bala <= 0) { b.recarregando = seg(arma.recarga); return; }
@@ -682,7 +694,7 @@ export class Round {
   }
   private trocarBomb(time: Boneco[]): void {
     const g = this.guiaTR;
-    g.bomb = g.bomb === 'A' ? 'B' : 'A';
+    g.bomb = g.bomb === 'A' ? 'B' : 'A'; g.peloMeio = [];
     const a = this.mapa.json.ataque[g.bomb];
     time.forEach((b, k) => {
       Object.assign(g.papeis[b.i]!, { espera: a.espera[k]!, via: [], entrada: a.entrada[k]!, pos: a.pos[k]! });
@@ -701,6 +713,7 @@ export class Round {
   private jogarSerie(time: Boneco[], bomb: Bomb, maximo: number): number {
     const a = this.mapa.json.ataque[bomb];
     const lista: [Granada, Ponto][] = [
+      ...(this.faseTR === 'preparar' && bomb === this.guiaTR.bomb ? this.guiaTR.peloMeio : []),
       ...a.smokes.map((p) => ['smoke', p] as [Granada, Ponto]),
       ...a.molotovs.map((p) => ['fogo', p] as [Granada, Ponto]),
       ...a.flashes.map((p) => ['flash', p] as [Granada, Ponto]),

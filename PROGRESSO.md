@@ -92,4 +92,5 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Feito: cone de visão real, névoa, câmera no jogador tocado, zoom em volta dos dedos, ordens com destino, avisos, replay com linha do tempo, coleta de arma, granada e kit, correção da C4 esquecida no chão, telas refeitas para celular deitado e computador.
 - Medido na Mirage: 0,61 arma e 1,11 granada recolhidas por round; C4 parada no chão em 2 momentos de 283 rounds. Times iguais no laboratório: CT 51,9% (era 49,8%). Com a correção do TR parado na porta (`scripts/medir-parado.ts`): 52,8%. Em 36 partidas com economia: CT 56,5%, acima da meta de 47% a 55%.
 - 40 a 53 quadros por segundo neste PC, em resolução de celular.
-- Falta: equilíbrio da Mirage (CT forte com economia, Rush A, fake B com entrada no A, avanço) e teste em celular de verdade.
+- Equilíbrio da Mirage (`scripts/medir-taticas.ts`): cada tática do TR vence de 38% a 60% entre times iguais (era de 31% a 77%) e cada defesa do CT de 45% a 60% (era de 29% a 63%). Partidas com economia: CT 51,9% e 52,9% em duas medições (era 56,5%). Poço dos Ventos com economia: CT 45,2% e 47,6%, no limite de baixo da meta (47 a 55%).
+- Falta: Stack A no Poço (CT vence 64%), Stack B na Mirage (60%), `CALIBRAGEM.md` e teste em celular de verdade.

@@ -1,14 +1,16 @@
 import type { Bomb, Mapa, Ponto, PosDefesa } from './mapa';
 import type { Rng } from './rng';
-import type { Combatente, Plano, TaticaCT, TaticaTR } from './tipos';
+import type { Combatente, Granada, Plano, TaticaCT, TaticaTR } from './tipos';
 
 /** O que cada TR faz: esperar em um ponto, entrar por outro e segurar o pós-plant. */
 export interface PapelTR { espera: Ponto; via: Ponto[]; entrada: Ponto; pos: Ponto; atraso: number }
 export interface GuiaTR {
   bomb: Bomb; papeis: PapelTR[]; execSeg: number; junto: boolean; correr: boolean;
   usaUtil: boolean; fake: Bomb | null; portador: number;
+  /** Granadas para quem entra pelo meio: smokes em quem olha a passagem, nunca nela, e uma flash para passar. */
+  peloMeio: [Granada, Ponto][];
 }
-export interface PapelCT { pos: PosDefesa; zona: Bomb | 'meio'; ancora: boolean; /** Para onde volta depois de avançar. */ volta?: PosDefesa }
+export interface PapelCT { pos: PosDefesa; zona: Bomb | 'meio'; ancora: boolean; /** Para onde volta depois de avançar. */ volta?: PosDefesa; /** Posto de quem avançou, para recuar no meio do duelo. */ casa?: PosDefesa }
 export interface GuiaCT { papeis: PapelCT[]; recuado: boolean; sensivel: number }
 
 const outro = (b: Bomb): Bomb => (b === 'A' ? 'B' : 'A');
@@ -44,11 +46,23 @@ export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>,
     if (rush) caminho = [espera];
     papeis[i] = { espera, via: caminho, entrada, pos: a.pos[k % a.pos.length]!, atraso: k * 0.35 };
   });
+  // Entrada por mais de um lado: quem tem o caminho curto espera, para todos chegarem juntos.
+  if (t === 'meio' || t === 'splitA' || t === 'splitB' || t === 'default') {
+    const anda = (p: PapelTR) => {
+      let [x, y] = p.espera, d = 0;
+      for (const q of [...p.via, p.entrada]) for (const [u, v] of mapa.caminho(x, y, ...q) ?? []) { d += Math.hypot(u - x, v - y); x = u; y = v; }
+      return d / 5.4;
+    };
+    const tempos = papeis.map(anda), maior = Math.max(...tempos);
+    papeis.forEach((p, i) => { p.atraso = Math.min(7, maior - tempos[i]!) + p.atraso * 0.4; });
+  }
   // Quem leva a C4: o suporte, nunca o primeiro a entrar.
   const portador = ordem[1]!;
   return {
     bomb, papeis, execSeg: rush ? 0 : base[t] * (1 - 0.25 * ritmo), junto: !rush, correr: rush || (t !== 'contato' && ritmo > 0),
     usaUtil: t !== 'contato', fake: fake ? outro(bomb) : null, portador,
+    peloMeio: t === 'meio' || t === 'splitA' || t === 'splitB' || t === 'default'
+      ? [...at.meio.smokes.filter((p) => Math.hypot(p[0] - via[0], p[1] - via[1]) > 4).map((p): [Granada, Ponto] => ['smoke', p]), ['flash', via]] : [],
   };
 }
 
@@ -72,14 +86,22 @@ export function montarCT(mapa: Mapa, time: Combatente[], plano: Plano<TaticaCT>,
     A: rng.embaralhar(d.A.slice()), B: rng.embaralhar(d.B.slice()), meio: rng.embaralhar(d.meio.slice()),
   };
   const papeis: PapelCT[] = new Array(time.length);
-  let avancos = 0;
+  // Avanço é em dupla e num lugar só: quem vai na frente morre vingado, em vez de três sozinhos em três lados.
+  const frente = t === 'avanco' && d.avanco.length ? d.avanco[Math.floor(rng.num() * d.avanco.length)]! : null;
+  const longe = (z: Bomb) => frente ? Math.hypot(frente.p[0] - mapa.json.bombs[z].centro[0], frente.p[1] - mapa.json.bombs[z].centro[1]) : 0;
+  const dupla = [2, longe('A') <= longe('B') ? 3 : 4];
   const conta = { A: 0, B: 0, meio: 0 };
   ordem.forEach((i, k) => {
     const zona = zonas[t][k]!;
     let pos = livres[zona][conta[zona]++ % livres[zona].length]!;
     let volta: PosDefesa | undefined;
-    if (t === 'avanco' && k >= 2 && avancos < d.avanco.length) { volta = pos; pos = d.avanco[avancos++]!; }
-    papeis[i] = { pos, zona, ancora: zona !== 'meio' && conta[zona] === 1, volta };
+    if (frente && dupla.includes(k)) {
+      volta = pos;
+      // O segundo fica ao lado, com a mesma visão.
+      const lado = k === 2 ? null : ([[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1]] as Ponto[]).map(([x, y]): Ponto => [frente.p[0] + x, frente.p[1] + y]).find((p) => mapa.livre(...p) && mapa.ve(...p, ...frente.olhar));
+      pos = lado ? { ...frente, p: lado } : frente;
+    }
+    papeis[i] = { pos, zona, ancora: zona !== 'meio' && conta[zona] === 1, volta, casa: volta };
   });
   return { papeis, recuado: t === 'retake', sensivel: 2 };
 }
