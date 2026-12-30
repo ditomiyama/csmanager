@@ -95,17 +95,32 @@ export function comprar(p: EstadoPartida, t: 0 | 1, d: Pick<Decisao, 'compra' | 
     if (pode(i, Q.coleteCapacete + minimo)) { din[i]! -= Q.coleteCapacete; x.colete = 100; x.capacete = true; }
     else if (x.colete < 60 && pode(i, Q.colete + minimo)) { din[i]! -= Q.colete; x.colete = 100; }
   };
+  const precoGranada: Record<Granada, number> = { smoke: Q.smoke, flash: Q.flash, he: Q.he, fogo: l === 'TR' ? Q.molotov : Q.incendiaria };
+  const pedido: Granada[] = d.compra === 'force' ? ['flash'] : ['smoke', 'flash', 'fogo', 'flash', 'he'];
+  /** Quanto falta para colete, capacete e as granadas deste jogador. */
+  const resto = (i: number) => {
+    const tem = m[i]!.granadas.slice(); let n = tem.length, custo = m[i]!.colete >= 60 && m[i]!.capacete ? 0 : Q.coleteCapacete;
+    for (const g of pedido) { const k = tem.indexOf(g); if (k >= 0) tem.splice(k, 1); else if (n < 4) { n++; custo += precoGranada[g]; } }
+    return custo;
+  };
+  /** Drop: paga quem tem mais sobra depois de garantir a própria arma e o próprio colete. */
+  const dropar = (i: number, arma: ArmaId, comGranadas: boolean): boolean => {
+    let quem = -1, sobra = -1;
+    for (let k = 0; k < 5; k++) {
+      if (k === i) continue;
+      const x = m[k]!, precisa = (valor(x.arma) >= 1800 ? 0 : ARMAS[RIFLE[l][0]!].preco) + (comGranadas ? resto(k) : x.colete >= 60 && x.capacete ? 0 : Q.coleteCapacete);
+      const r = din[k]! - ARMAS[arma].preco - piso - precisa;
+      if (r > sobra) { sobra = r; quem = k; }
+    }
+    if (quem < 0) return false;
+    din[quem]! -= ARMAS[arma].preco; m[i]!.arma = arma; drops.push({ de: quem, para: i, arma });
+    return true;
+  };
   const dar = (i: number, arma: ArmaId): boolean => {
     if (m[i]!.arma === arma) return true;
     const preco = ARMAS[arma].preco;
     if (pode(i, preco)) { din[i]! -= preco; m[i]!.arma = arma; return true; }
-    // Drop: o mais rico paga, se ainda sobrar para a própria compra.
-    let rico = -1;
-    for (let k = 0; k < 5; k++) if (k !== i && (rico < 0 || din[k]! > din[rico]!)) rico = k;
-    const reserva = valor(m[rico]!.arma) >= 1800 ? Q.coleteCapacete : ARMAS[RIFLE[l][0]!].preco + Q.coleteCapacete;
-    if (din[rico]! - preco - piso < reserva) return false;
-    din[rico]! -= preco; m[i]!.arma = arma; drops.push({ de: rico, para: i, arma });
-    return true;
+    return dropar(i, arma, false);
   };
   // AWP recolhida por outro no round passado: na base, volta para a mão de quem joga com ela.
   const dono = jog.findIndex((j) => j.funcao === 'awp'), leva = m.findIndex((x, i) => x.arma === 'awp' && jog[i]!.funcao !== 'awp');
@@ -128,6 +143,10 @@ export function comprar(p: EstadoPartida, t: 0 | 1, d: Pick<Decisao, 'compra' | 
       const x = m[i]!;
       if (querAwp.has(i) && x.arma !== 'awp' && pode(i, ARMAS.awp.preco + Q.colete)) dar(i, 'awp');
       if (valor(x.arma) < 1500) {
+        // O dinheiro não dá para rifle, colete e granadas juntos: quem tem sobra dropa o rifle, e o amigo gasta o dele no resto.
+        // Quem dropa guarda antes o próprio colete e as próprias granadas.
+        const bom = RIFLE[l][0]!;
+        if (!pode(i, ARMAS[bom].preco + resto(i)) && dropar(i, bom, true)) { colete(i, 0); continue; }
         const op: ArmaId[] = [...RIFLE[l], l === 'TR' ? 'mac10' : 'mp9'];
         const escolha = op.find((a) => pode(i, ARMAS[a].preco + (valor(a) > 2000 ? Q.coleteCapacete : Q.colete)));
         if (escolha && valor(escolha) > valor(x.arma)) dar(i, escolha);
@@ -138,19 +157,20 @@ export function comprar(p: EstadoPartida, t: 0 | 1, d: Pick<Decisao, 'compra' | 
           if (q) dar(i, q);
         }
       }
+      // Sobrou do round passado com Galil, FAMAS ou SMG: troca pelo rifle bom se houver folga, dele ou de um companheiro.
+      const bom = RIFLE[l][0]!;
+      if (d.compra !== 'force' && valor(x.arma) >= 1500 && valor(x.arma) < 2700) { if (pode(i, ARMAS[bom].preco + Q.coleteCapacete + 600)) dar(i, bom); else dropar(i, bom, true); }
       colete(i, 0);
     }
     // Quem ficou sem rifle em compra cheia tenta receber um.
     if (d.compra === 'full' || d.compra === 'duplaAwp') for (const i of [0, 1, 2, 3, 4]) if (!maos.has(i) && valor(m[i]!.arma) < 1500) dar(i, RIFLE[l][0]!);
-    const pedido: Granada[] = d.compra === 'force' ? ['flash'] : ['smoke', 'flash', 'fogo', 'flash', 'he'];
-    const preco: Record<Granada, number> = { smoke: Q.smoke, flash: Q.flash, he: Q.he, fogo: l === 'TR' ? Q.molotov : Q.incendiaria };
     m.forEach((x, i) => {
       // Três kits bastam para o time; do quarto em diante, só com dinheiro sobrando.
       if (l === 'CT' && !x.kit && valor(x.arma) > 0 && pode(i, Q.kit + (m.filter((y) => y.kit).length >= 3 ? 1500 : 0))) { din[i]! -= Q.kit; x.kit = true; }
       for (const g of pedido) {
         const tem = x.granadas.filter((y) => y === g).length;
-        if (x.granadas.length >= 4 || tem >= (g === 'flash' ? 2 : 1) || !pode(i, preco[g])) continue;
-        din[i]! -= preco[g]; x.granadas.push(g);
+        if (x.granadas.length >= 4 || tem >= (g === 'flash' ? 2 : 1) || !pode(i, precoGranada[g])) continue;
+        din[i]! -= precoGranada[g]; x.granadas.push(g);
       }
     });
   }

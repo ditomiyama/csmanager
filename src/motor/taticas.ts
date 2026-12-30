@@ -1,5 +1,7 @@
 import type { Bomb, Mapa, Ponto, PosDefesa } from './mapa';
 import type { Rng } from './rng';
+/** O que as táticas usam do sorteio. A prévia do quadro passa um fixo: se faltar algo nele, o TypeScript acusa. */
+export type Sorteio = Pick<Rng, 'num' | 'chance' | 'embaralhar'>;
 import type { Combatente, Granada, Plano, TaticaCT, TaticaTR } from './tipos';
 
 /** O que cada TR faz: esperar em um ponto, entrar por outro e segurar o pós-plant. */
@@ -17,7 +19,7 @@ const outro = (b: Bomb): Bomb => (b === 'A' ? 'B' : 'A');
 const ORDEM: Record<string, number> = { entry: 0, suporte: 1, ancora: 2, igl: 3, awp: 4, lurker: 5 };
 
 /** Leitura do time (IGL) ao escolher o bomb nas táticas que não o fixam. */
-export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>, rng: Rng): GuiaTR {
+export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>, rng: Sorteio): GuiaTR {
   const at = mapa.json.ataque, t = plano.tatica, ritmo = plano.ritmo ?? 0;
   const fixo: Partial<Record<TaticaTR, Bomb>> = {
     rushA: 'A', splitA: 'A', executeA: 'A', fakeBA: 'A', rushB: 'B', splitB: 'B', executeB: 'B', fakeAB: 'B',
@@ -66,7 +68,7 @@ export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>,
   };
 }
 
-export function montarCT(mapa: Mapa, time: Combatente[], plano: Plano<TaticaCT>, rng: Rng): GuiaCT {
+export function montarCT(mapa: Mapa, time: Combatente[], plano: Plano<TaticaCT>, rng: Sorteio): GuiaCT {
   const d = mapa.json.defesa, t = plano.tatica;
   const zonas: Record<TaticaCT, (Bomb | 'meio')[]> = {
     '212': ['A', 'B', 'meio', 'A', 'B'],

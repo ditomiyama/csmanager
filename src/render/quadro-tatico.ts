@@ -1,6 +1,5 @@
 import type { Bomb, Mapa, Ponto } from '../motor/mapa';
-import type { Rng } from '../motor/rng';
-import { montarCT, montarTR } from '../motor/taticas';
+import { montarCT, montarTR, type Sorteio } from '../motor/taticas';
 import type { Combatente, Lado, Plano, TaticaCT, TaticaTR } from '../motor/tipos';
 import { cameraInicial, COR_LADO, desenharImagem, escalaBase, escreverNomes, type Fundo } from './cena';
 import { afastar, CORPO, desenharBoneco, pontaDoCano } from './boneco';
@@ -13,7 +12,7 @@ export interface Prancha { ate: Ponto[]; entra: Ponto[]; onde: Ponto; olhar: Pon
 export interface Plan { gente: Prancha[]; bomb: Bomb | null; smokes: Ponto[]; zonas: Bomb[] }
 /** Monta a prancha com a mesma função que o round usa, para o desenho não prometer outra coisa. */
 export function planejar(mapa: Mapa, lado: Lado, time: Combatente[], plano: Plano<TaticaTR | TaticaCT>, bomb: Bomb): Plan {
-  const fixo = { chance: () => bomb === 'A', embaralhar: <T,>(l: T[]) => l } as unknown as Rng, j = mapa.json;
+  const fixo: Sorteio = { num: () => 0, chance: () => bomb === 'A', embaralhar: <T,>(l: T[]) => l }, j = mapa.json;
   if (lado === 'CT') {
     const g = montarCT(mapa, time, plano as Plano<TaticaCT>, fixo), n = { A: 0, B: 0 };
     for (const p of g.papeis) if (p.zona !== 'meio') n[p.zona]++;
@@ -24,7 +23,7 @@ export function planejar(mapa: Mapa, lado: Lado, time: Combatente[], plano: Plan
   const temSmoke = time.reduce((s, c) => s + c.granadas.filter((x) => x === 'smoke').length, 0);
   return {
     gente: g.papeis.map((p, i) => { const s = j.spawns.TR[i % j.spawns.TR.length]!; return { ate: rush ? [] : rota(s, p.espera), entra: rush ? rota(s, ...p.via, p.entrada) : rota(p.espera, ...p.via, p.entrada), onde: rush ? s : p.espera, olhar: null, i }; }),
-    bomb: g.bomb, smokes: rush || !g.usaUtil || g.fake ? [] : j.ataque[g.bomb].smokes.slice(0, Math.min(temSmoke, plano.utilitario === 0 ? 1 : 5)), zonas: [g.bomb],
+    bomb: g.bomb, smokes: rush || !g.usaUtil || g.fake ? [] : [...g.peloMeio.flatMap(([q, p]) => (q === 'smoke' ? [p] : [])), ...j.ataque[g.bomb].smokes].slice(0, Math.min(temSmoke, plano.utilitario === 0 ? 1 : 5)), zonas: [g.bomb],
   };
 }
 

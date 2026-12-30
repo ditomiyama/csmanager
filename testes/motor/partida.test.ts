@@ -75,6 +75,37 @@ describe('compra', () => {
       for (const m of c.mochilas) expect(m.granadas.length).toBeLessThanOrEqual(4);
     }
   });
+  test('sem dinheiro para arma boa, o companheiro com sobra dropa o rifle em vez de deixar comprar arma pior', () => {
+    for (const compra of ['full', 'force'] as const) {
+      const p = nova(); p.dinheiro[0] = [9000, 2200, 4500, 4500, 4500];
+      const c = comprar(p, 0, { compra }), bom = c.mochilas[0]!.arma;
+      expect(['ak47', 'm4a1s']).toContain(bom);
+      expect(c.mochilas[1]).toMatchObject({ arma: bom, colete: 100 }); expect(c.drops).toEqual([{ de: 0, para: 1, arma: bom }]);
+      // Quem dropou continua armado e protegido.
+      expect(c.mochilas[0]).toMatchObject({ colete: 100, capacete: true });
+    }
+  });
+  test('quem só tem dinheiro para a arma recebe o drop e compra colete e granadas', () => {
+    const p = nova(); p.dinheiro[0] = [9000, 3000, 5500, 5500, 5500];
+    const c = comprar(p, 0, { compra: 'full' }), amigo = c.mochilas[1]!;
+    expect(['ak47', 'm4a1s']).toContain(amigo.arma); expect(c.drops).toMatchObject([{ de: 0, para: 1 }]);
+    expect(amigo).toMatchObject({ colete: 100, capacete: true }); expect(amigo.granadas).toHaveLength(4);
+    // Quem dropou também não fica sem as dele.
+    expect(c.mochilas[0]).toMatchObject({ colete: 100, capacete: true }); expect(c.mochilas[0]!.granadas).toHaveLength(4);
+  });
+  test('quem sobrou com arma mediana recebe o rifle bom quando há folga', () => {
+    const p = nova(); p.dinheiro[0] = [12000, 1200, 5000, 5000, 5000]; p.mochilas[0][1]!.arma = 'galil';
+    const c = comprar(p, 0, { compra: 'full' });
+    expect(['ak47', 'm4a1s']).toContain(c.mochilas[1]!.arma); expect(c.drops).toMatchObject([{ de: 0, para: 1 }]);
+  });
+  test('ninguém dropa se for ficar sem a própria arma, e no eco todos guardam', () => {
+    const p = nova(); p.dinheiro[0] = [4500, 2200, 2200, 2200, 2200];
+    expect(comprar(p, 0, { compra: 'force' }).drops).toEqual([]);
+    p.dinheiro[0] = [16000, 500, 500, 500, 500];
+    expect(comprar(p, 0, { compra: 'eco' }).drops).toEqual([]);
+    // Um só rico ajuda quantos puder.
+    expect(comprar(p, 0, { compra: 'full' }).drops.length).toBeGreaterThanOrEqual(3);
+  });
   test('AWP recolhida por outro volta para o AWP do time, sem comprar uma segunda', () => {
     const p = nova(), awp = p.times[0].jogadores.findIndex((j) => j.funcao === 'awp'), outro = (awp + 1) % 5;
     p.dinheiro[0] = [9000, 9000, 9000, 9000, 9000]; p.mochilas[0][outro]!.arma = 'awp';

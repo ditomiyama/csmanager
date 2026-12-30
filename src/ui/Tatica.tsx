@@ -82,6 +82,7 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
       {aba !== 'tatica' && <section>
         {aba === 'ajustes' && <h3>Arma e função de cada um</h3>}
         {aba === 'compra' && <div class="fila">{COMPRAS.map(([k, n]) => <button key={k} class={compra === k ? 'ativo' : ''} aria-pressed={compra === k} onClick={() => setCompra(k)}>{n}</button>)}</div>}
+        {previa.drops.map((d) => <p class="nota" key={`${d.para}`}>{p.times[0].jogadores[d.de]!.nick} dropa {ARMAS[d.arma].nome} para {p.times[0].jogadores[d.para]!.nick}.</p>)}
         <ul class="time">
           {p.times[0].jogadores.map((j, i) => {
             const m = previa.mochilas[i]!;
@@ -107,7 +108,6 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
             );
           })}
         </ul>
-        {previa.drops.map((d) => <p class="nota" key={`${d.para}`}>{p.times[0].jogadores[d.de]!.nick} compra {ARMAS[d.arma].nome} para {p.times[0].jogadores[d.para]!.nick}.</p>)}
       </section>}
       {aba === 'ajustes' && (
         <section class="ajustes">

@@ -36,6 +36,26 @@ test('começa em poucos toques, mostra o round ao vivo e guarda a partida', asyn
   expect(erros).toEqual([]);
 });
 
+test('todas as táticas abrem no quadro, no ataque e na defesa', async ({ browser, baseURL }) => {
+  const erros: string[] = [], lados = new Set<string>();
+  // O lado é sorteado: recomeça até ver os dois.
+  for (let k = 0; k < 12 && lados.size < 2; k++) {
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } }), page = await ctx.newPage();
+    page.on('pageerror', (e) => erros.push(e.message));
+    await page.goto('./');
+    await entrar(page, /Furya/);
+    const lado = (await page.getByText(/Vamos (atacar|defender)/i).textContent())!;
+    if (lados.has(lado)) { await ctx.close(); continue; }
+    lados.add(lado);
+    const botoes = page.locator('.taticas button'), n = await botoes.count();
+    expect(n).toBeGreaterThanOrEqual(9);
+    for (let i = 0; i < n; i++) { await botoes.nth(i).click(); await expect(botoes.nth(i)).toHaveClass(/ativo/); }
+    await ctx.close();
+  }
+  expect(lados.size).toBe(2);
+  expect(erros).toEqual([]);
+});
+
 test('uma partida inteira, do primeiro round ao placar final', async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto('./');
