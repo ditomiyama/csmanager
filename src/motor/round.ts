@@ -75,6 +75,8 @@ export class Round {
   private segurando = false;
   /** Quem está indo buscar a C4: não desvia por nada. */
   private buscaC4 = -1;
+  /** Desde quando quem leva a C4 espera na entrada do bomb. */
+  private naPorta = 0;
   private agr: Record<Lado, number>;
   private util: Record<Lado, number>;
   private fakeFeito = false;
@@ -634,7 +636,7 @@ export class Round {
       if (g.fake && !this.fakeFeito && hora) { this.fakeFeito = true; this.jogarSerie(time, g.fake, 2); }
       const extra = g.fake ? 7 : 0;
       const vantagem = this.t > seg(22) && time.length > this.vivos('CT') && this.mortes.length > 0;
-      if ((hora && this.t >= (g.execSeg + extra) * TPS && perto >= time.length * 0.6) || this.t > (g.execSeg + extra + 9) * TPS || resta < 42 || (vantagem && perto >= 3)) this.preparar(time);
+      if ((hora && this.t >= (g.execSeg + extra) * TPS && perto >= time.length * 0.6) || this.t > (g.execSeg + extra + 9) * TPS || resta < 42 || (vantagem && perto >= Math.min(3, Math.ceil(time.length * 0.6)))) this.preparar(time);
       return;
     }
     if (this.faseTR === 'preparar') {
@@ -646,7 +648,11 @@ export class Round {
     }
     if (this.faseTR === 'entrar') {
       const salvar = resta < 14 && !this.ent.tudoOuNada?.TR && !time.some((b) => b.i === this.c4.com && dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 30);
-      const dominado = time.filter((b) => dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 14).length;
+      // Com mais gente que o CT, entra logo: basta um já dentro, e quem foi segurar um ângulo longe do centro também conta.
+      const mais = time.length > this.vivos('CT');
+      const dominado = time.filter((b) => { const p = g.papeis[b.i]!.pos; return dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 14 || (mais && b.i !== this.c4.com && b.meta?.[0] === p[0] && b.meta[1] === p[1]); }).length;
+      const basta = mais ? 1 : Math.min(2, time.length), leva = this.bonecos[this.c4.com];
+      if (!leva || !this.chegou(leva, g.papeis[leva.i]!.entrada, 2.2)) this.naPorta = this.t;
       for (const b of time) {
         if (b.i === buscando || b.acao) continue;
         if (salvar || b.salvando) { b.salvando = true; this.ir(b, this.mapa.json.spawns.TR[0]!, true); continue; }
@@ -656,7 +662,7 @@ export class Round {
           const seguro = this.ameaca('TR', bomb.centro[0], bomb.centro[1], 12, 1.5) === 0 || resta < 15 || dominado >= 3;
           if (zona && b.alvo < 0 && seguro && dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 5) {
             this.parar(b); b.acao = 'plantando'; b.ocupado = seg(regras.tempo.plante);
-          } else if (dominado >= Math.min(2, time.length) || resta < 25) this.ir(b, bomb.centro, true);
+          } else if (dominado >= basta || resta < 25 || this.t - this.naPorta > seg(mais ? 4 : 8)) this.ir(b, bomb.centro, true);
           else this.ir(b, this.passo(b, p.via, p.entrada), true);
           continue;
         }

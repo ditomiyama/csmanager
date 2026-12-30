@@ -65,3 +65,4 @@
 - **Itens no chão:** quem morre deixa a arma, uma granada (regra do CS2) e o kit. Pega quem melhora com aquilo: diferença de preço de pelo menos $300, AWP só para quem joga de AWP, limites de granada da compra.
 - **C4 caída:** um só jogador é escolhido, pelo caminho a pé, e vai até o fim. Antes, dois quase empatados trocavam de papel a cada instante e ficavam parados.
 - **Layout:** deitado e no computador, os botões ficam embaixo de cada time e nada cobre o mapa. Tática, Compra e Ajustes viraram abas.
+- **TR em vantagem não espera na porta:** quem leva a C4 entrava só com dois companheiros a menos de 14 m do centro do bomb; quem já tinha ido segurar um ângulo mais longe não contava, e o time ficava parado até faltarem 25 s. Com mais gente que o CT basta um já dentro, e a espera na entrada tem limite (4 s em vantagem, 8 s nos outros casos). `scripts/medir-parado.ts`: de 26 em 262 rounds para 1 em 403.

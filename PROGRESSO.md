@@ -90,6 +90,6 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 
 ## Visão, jogabilidade e layout (30/12/2026)
 - Feito: cone de visão real, névoa, câmera no jogador tocado, zoom em volta dos dedos, ordens com destino, avisos, replay com linha do tempo, coleta de arma, granada e kit, correção da C4 esquecida no chão, telas refeitas para celular deitado e computador.
-- Medido na Mirage: 0,61 arma e 1,11 granada recolhidas por round; C4 parada no chão em 2 momentos de 283 rounds. Times iguais no laboratório: CT 51,9% (era 49,8%). Em 12 partidas com economia: CT 58,7%, acima da meta de 47% a 55%.
+- Medido na Mirage: 0,61 arma e 1,11 granada recolhidas por round; C4 parada no chão em 2 momentos de 283 rounds. Times iguais no laboratório: CT 51,9% (era 49,8%). Com a correção do TR parado na porta (`scripts/medir-parado.ts`): 52,8%. Em 36 partidas com economia: CT 56,5%, acima da meta de 47% a 55%.
 - 40 a 53 quadros por segundo neste PC, em resolução de celular.
 - Falta: equilíbrio da Mirage (CT forte com economia, Rush A, fake B com entrada no A, avanço) e teste em celular de verdade.
