@@ -107,3 +107,8 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Feito: planta, dois andares, visão, cenário 3D, táticas e escolha de mapa. `scripts/impressao.ts` mostrou que os rounds da Mirage e do Poço não mudaram.
 - Medido: CT vence 51,3% (2.160 rounds, todas as táticas) e 52,2% com economia (630). C4 esquecida em 1 de 359 rounds.
 - Falta: Stack A, Stack B, Split A, Meio e Fake no A favorecem o CT (61 a 62%) e o Avanço agressivo é fraco (39%). Demais mapas: Inferno, Nuke, Ancient, Anubis e Cache. Veto.
+
+## Inferno (30/12/2026)
+- Feito: planta, dois andares, visão, cenário 3D e táticas.
+- Medido: CT vence 49,5% (2.160 rounds, todas as táticas) e 46,7% com economia (739), pouco abaixo da meta de 47%, dentro da margem. Nenhuma C4 esquecida.
+- Falta: "Recuado para retake" é fraco (25%) e Split B é forte (CT 34%); mancha preta no pátio da Cozinha, fora de onde se anda. Demais mapas: Nuke, Ancient, Anubis e Cache.

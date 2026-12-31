@@ -37,13 +37,13 @@ test('pacote CS2: recusa arquivo errado, importa, fica no aparelho e pode ser re
 });
 
 // Só no computador de quem gerou o pacote: o arquivo não vai para o repositório.
-for (const [nome, pasta] of [['Mirage', 'mirage'], ['Dust II', 'dust2']] as const) test(`${nome} do pacote local: importa, escolhe o mapa e joga um round`, async ({ page }) => {
+for (const [nome, pasta] of [['Mirage', 'mirage'], ['Dust II', 'dust2'], ['Inferno', 'inferno']] as const) test(`${nome} do pacote local: importa, escolhe o mapa e joga um round`, async ({ page }) => {
   test.setTimeout(90_000);
   test.skip(!existsSync('pacote-cs2.zip'), 'sem pacote-cs2.zip nesta máquina');
   const erros: string[] = []; page.on('pageerror', (e) => erros.push(e.message));
   await page.goto('/');
   await page.getByLabel('Arquivo do pacote CS2').setInputFiles('pacote-cs2.zip');
-  await expect(page.getByText('Pacote importado: Dust II, Mirage')).toBeVisible();
+  await expect(page.getByText('Pacote importado: Dust II, Inferno, Mirage')).toBeVisible();
   await page.screenshot({ path: 'test-results/pacote-inicio.png', fullPage: true });
   await escolher(page, nome);
   await page.waitForTimeout(800);

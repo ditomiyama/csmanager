@@ -4,9 +4,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { lerMalha, lerNav } from './nav.mjs';
 /** Mapas em que uma passagem cruza por baixo de outra: a célula guarda os dois chãos. */
-const DOIS_ANDARES = new Set(['de_dust2']);
-/** Janelas por onde se pula: caixa e parapeito estreitos também são chão. Retângulos em metros. */
-const JANELAS = { de_dust2: [[20, 10, 6, 5]] }; // janela do B
+const DOIS_ANDARES = new Set(['de_dust2', 'de_inferno']);
+/** Janelas, parapeitos e túneis estreitos por onde se passa: contam como chão mesmo cobrindo pouco da célula. Retângulos em metros. */
+const ESTREITOS = { de_dust2: [[20, 10, 6, 5]], de_inferno: [[51, 72, 2, 17]] }; // janela do B; túnel do meio
+/** Quedas que a malha liga por um parapeito fino demais para a grade: [x, y inicial, y final, bit do rumo em VIZ]. */
+const QUEDAS = { de_inferno: [[97, 94, 98, 0]] }; // da sacada para o Buraco
 const M = 0.0254, VIZ = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** Árvore de caixas sobre os triângulos; responde se algo tapa o segmento. */
@@ -69,7 +71,7 @@ if (!isMainThread) {
   const vivos = [...areas.values()].filter((a) => maior.has(a.id)), xs = vivos.flatMap((a) => a.pol.map((q) => q[0])), ys = vivos.flatMap((a) => a.pol.map((q) => q[1]));
   const x0 = Math.min(...xs) - 1 / M, y1 = Math.max(...ys) + 1 / M, l = Math.ceil((Math.max(...xs) - x0) * M) + 1, h = Math.ceil((y1 - Math.min(...ys)) * M) + 1;
   const dentro = (p, x, y) => { let d = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const [ax, ay] = p[i], [bx, by] = p[k]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) d = !d; } return d; };
-  const janela = (i) => (JANELAS[mapa] ?? []).some(([x, y, w, a]) => i % l >= x && i % l < x + w && Math.floor(i / l) >= y && Math.floor(i / l) < y + a);
+  const estreito = (i) => (ESTREITOS[mapa] ?? []).some(([x, y, w, a]) => i % l >= x && i % l < x + w && Math.floor(i / l) >= y && Math.floor(i / l) < y + a);
   const S = 5, G = l * h, cel = new Array(G * 2).fill(null), conta = Array.from({ length: l * h }, () => new Map());
   for (const a of vivos) {
     const X = a.pol.map((q) => (q[0] - x0) * M), Y = a.pol.map((q) => (y1 - q[1]) * M);
@@ -80,11 +82,11 @@ if (!isMainThread) {
   }
   // Nós de 0 a G são o chão de cima; de G em diante, o de baixo da mesma célula.
   if (DOIS_ANDARES.has(mapa)) conta.forEach((m, i) => {
-    const alto = Math.max(...[...m].filter(([, v]) => v >= 3).map(([k]) => areas.get(k).c[2])), sob = [...m].filter(([k]) => areas.get(k).c[2] < alto - 100), soma = (q) => q.reduce((s, [, v]) => s + v, 0);
-    if (soma(sob) < 7) return;
-    if (soma([...m]) - soma(sob) >= 7) { cel[G + i] = sob.sort((p, q) => q[1] - p[1])[0][0]; for (const [k] of sob) m.delete(k); } else for (const [k] of m) if (!sob.some(([q]) => q === k)) m.delete(k);
+    const alto = Math.max(...[...m].filter(([, v]) => v >= 3).map(([k]) => areas.get(k).c[2])), sob = [...m].filter(([k]) => areas.get(k).c[2] < alto - 75), soma = (q) => q.reduce((s, [, v]) => s + v, 0);
+    const min = estreito(i) ? 3 : 7; if (soma(sob) < min) return;
+    if (soma([...m]) - soma(sob) >= min) { cel[G + i] = sob.sort((p, q) => q[1] - p[1])[0][0]; for (const [k] of sob) m.delete(k); } else for (const [k] of m) if (!sob.some(([q]) => q === k)) m.delete(k);
   });
-  conta.forEach((m, i) => { let tot = 0, id = 0, q = 0; for (const [k, v] of m) { tot += v; if (v > q) { q = v; id = k; } } if (tot >= (janela(i) ? 3 : 7)) cel[i] = id; });
+  conta.forEach((m, i) => { let tot = 0, id = 0, q = 0; for (const [k, v] of m) { tot += v; if (v > q) { q = v; id = k; } } if (tot >= (estreito(i) ? 3 : 7)) cel[i] = id; });
   /** Altura do chão no centro da célula, pelo plano da área. */
   const alt = (i) => { const a = areas.get(cel[i]), wx = x0 + (((i % G) % l) + 0.5) / M, wy = y1 - (Math.floor((i % G) / l) + 0.5) / M, [p, q, r] = a.pol, u = [0, 1, 2].map((e) => q[e] - p[e]), w = [0, 1, 2].map((e) => r[e] - p[e]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (Math.abs(n[2]) < 1e-3) return a.c[2]; const zs = a.pol.map((k) => k[2]); return Math.max(Math.min(...zs), Math.min(Math.max(...zs), p[2] - (n[0] * (wx - p[0]) + n[1] * (wy - p[1])) / n[2])); };
   // Há passagem entre duas células se a malha liga uma à outra sem sair de um raio curto em volta delas.
@@ -94,9 +96,10 @@ if (!isMainThread) {
   const pisa = (de, c) => (cel[c + G] && Math.abs(alt(c + G) - alt(de)) < Math.abs(alt(c) - alt(de)) ? c + G : c);
   const passa = new Uint8Array(G * 2);
   for (let i = 0; i < G * 2; i++) { if (!cel[i]) continue; const x = (i % G) % l, y = Math.floor((i % G) / l); VIZ.forEach(([dx, dy], k) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= l || Y >= h || !cel[Y * l + X]) return; const j = pisa(i, Y * l + X); if (alt(j) - alt(i) < 66 && liga(i, j)) passa[i] |= 1 << k; }); }
+  for (const [x, y0, y1, k] of QUEDAS[mapa] ?? []) for (let y = y0; y <= y1; y++) passa[y * l + x] |= 1 << k;
   // Topo de caixa: degrau alto e pequeno no meio do chão vira cobertura, não chão.
   const cob = new Uint8Array(l * h), feito = new Uint8Array(l * h);
-  for (let i = 0; i < l * h; i++) { if (!cel[i] || feito[i] || janela(i)) continue; const f = [i], borda = []; feito[i] = 1; for (let q = 0; q < f.length; q++) for (const d of [1, -1, l, -l]) { const j = f[q] + d; if (!cel[j]) continue; if (Math.abs(alt(j) - alt(f[q])) < 36) { if (!feito[j]) { feito[j] = 1; f.push(j); } } else borda.push(alt(f[q]) - alt(j)); } if (f.length <= 25 && borda.length >= 2 && borda.filter((b) => b > 0).length > borda.length * 0.7) { const b = borda.sort((p, q) => p - q)[borda.length >> 1]; for (const q of f) { cel[q] = null; cob[q] = b < 58 ? 2 : 1; } } }
+  for (let i = 0; i < l * h; i++) { if (!cel[i] || feito[i] || estreito(i)) continue; const f = [i], borda = []; feito[i] = 1; for (let q = 0; q < f.length; q++) for (const d of [1, -1, l, -l]) { const j = f[q] + d; if (!cel[j]) continue; if (Math.abs(alt(j) - alt(f[q])) < 36) { if (!feito[j]) { feito[j] = 1; f.push(j); } } else borda.push(alt(f[q]) - alt(j)); } if (f.length <= 25 && borda.length >= 2 && borda.filter((b) => b > 0).length > borda.length * 0.7) { const b = borda.sort((p, q) => p - q)[borda.length >> 1]; for (const q of f) { cel[q] = null; cob[q] = b < 58 ? 2 : 1; } } }
   // Só fica o que os TR alcançam e de onde se chega aos CT.
   const alcance = (ini, volta) => { const v = new Uint8Array(G * 2), f = [ini]; v[ini] = 1; for (let q = 0; q < f.length; q++) { const i = f[q]; VIZ.slice(0, 4).forEach(([dx, dy], k) => { const c = (i % G) + dy * l + dx; if (!cel[c]) return; const j = pisa(i, c); if (v[j] || (volta && pisa(j, i % G) !== i) || !(volta ? passa[j] & (1 << (k ^ 1)) : passa[i] & (1 << k))) return; v[j] = 1; f.push(j); }); } return [v, f.length]; };
   const centro = (n) => { const c = [...cel.keys()].filter((i) => i < G && cel[i] && areas.get(cel[i]).nome === n), x = c.reduce((q, i) => q + (i % l), 0) / c.length, y = c.reduce((q, i) => q + Math.floor(i / l), 0) / c.length; return c.sort((p, q) => Math.hypot((p % l) - x, p / l - y) - Math.hypot((q % l) - x, q / l - y))[0]; };
