@@ -118,3 +118,11 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Medido: CT vence 52,3% (2.160 rounds, todas as táticas) e 53,5% com economia (775). Nenhuma C4 esquecida, ninguém do TR parado em vantagem (151 rounds).
 - Testes: 148 de unidade e 23 de tela.
 - Falta: "Controle de meio" é forte (CT 36%); Execute A, Pick e Fake A são fracos (CT 60%). Demais mapas: Anubis, Cache e Nuke.
+## Anubis, Cache e Nuke (31/12/2026)
+- Feito: planta, visão, cenário 3D e táticas dos três. Com eles, os 7 mapas do prompt estão no pacote (4,8 MB; a importação leva 0,6 s neste PC).
+- Medido, CT vence: Anubis 54,0% (1.620 rounds, todas as táticas) e 51,4% com economia (706); Cache 49,8% (1.080) e 51,7%; Nuke 46,9% (1.620), no limite de baixo da meta, e 48,6% com economia (625).
+- 85 pontos conferidos em cada um: no chão e alcançáveis. TR parado em vantagem: 1 em 112 rounds na Anubis, nenhum na Cache e na Nuke.
+- Mapas antigos medidos de novo depois da mudança nos caminhos (2.160 rounds cada): Poço 51,0%, Mirage 52,2%, Dust II 53,0%, Inferno 49,0%, Ancient 51,9%.
+- Testes: 168 de unidade e 26 de tela.
+- Falta, táticas fora do equilíbrio (vitória do CT): Anubis com Stack A 68%, Pick 73%, Meio 39% e retake 43%; Cache com Stack B 70% e Split A 66%; Nuke com Execute B 30%, retake e avanço 38%.
+- Falta, geral: testar num celular de verdade, Heaven da Nuke, veto e editor de táticas (Fase 7).

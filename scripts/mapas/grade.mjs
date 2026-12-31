@@ -4,11 +4,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { lerMalha, lerNav } from './nav.mjs';
 /** Mapas em que uma passagem cruza por baixo de outra: a célula guarda os dois chãos. */
-const DOIS_ANDARES = new Set(['de_dust2', 'de_inferno']);
+const DOIS_ANDARES = new Set(['de_dust2', 'de_inferno', 'de_anubis', 'de_cache']);
 /** Janelas, parapeitos e túneis estreitos por onde se passa: contam como chão mesmo cobrindo pouco da célula. Retângulos em metros. */
 const ESTREITOS = { de_dust2: [[20, 10, 6, 5]], de_inferno: [[51, 72, 2, 17]] }; // janela do B; túnel do meio
 /** Quedas que a malha liga por um parapeito fino demais para a grade: [x, y inicial, y final, bit do rumo em VIZ]. */
 const QUEDAS = { de_inferno: [[97, 94, 98, 0]] }; // da sacada para o Buraco
+/** Andar inteiro embaixo de outro: vai para um canto vazio da grade, deslocado de (dx, dy) metros. `corte` é a altura em que o radar do CS2 troca de andar; a sala da rampa (ao norte de `norte`) fica inteira em cima. `tira`: telhados e passarelas altas, que cairiam em cima do que se joga. */
+export const ANEXO = { de_nuke: { corte: -495, norte: 203, dx: -61, dy: 46, /* do chão do A para o duto: buraco reto na geometria, com uma grade que se quebra */ quedas: [[88, 59, 88, 61], [90, 61, 89, 61], [90, 60, 89, 61]], tira: /^(Roof|Rafters|Crane|Heaven|Catwalk|Silo|HutRoof)$/ } };
 const M = 0.0254, VIZ = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** Árvore de caixas sobre os triângulos; responde se algo tapa o segmento. */
@@ -65,10 +67,12 @@ if (!isMainThread) {
   const areas = new Map(nav.areas.map((a) => [a.id, { ...a, c: meio(a.pol) }]));
   // Na Mirage, a parte funda do Rato cruza por baixo de outra rua e ficou de fora.
   for (const a of areas.values()) { a.nome = lugar(a.c[0], a.c[1], a.c[2] + 20); if (a.nome === 'Underpass' && a.c[2] < -230) areas.delete(a.id); }
+  const anexo = ANEXO[mapa]; if (anexo) for (const a of areas.values()) { if (anexo.tira.test(a.nome) || (a.c[2] > -290 && a.c[0] > -500 && a.c[0] < 1500)) { areas.delete(a.id); continue; } a.sob = a.c[2] < anexo.corte && a.c[1] < anexo.norte; }
   // Ligações valem nos dois sentidos aqui: de uma janela se desce, mas não se sobe.
   const lig = new Map([...areas.keys()].map((k) => [k, new Set()])); for (const a of areas.values()) for (const o of a.liga) if (areas.has(o)) { lig.get(a.id).add(o); lig.get(o).add(a.id); }
   const visto = new Set(); let maior = new Set(); for (const a of areas.keys()) { if (visto.has(a)) continue; const f = new Set([a]); for (const i of f) for (const o of lig.get(i)) f.add(o); for (const i of f) visto.add(i); if (f.size > maior.size) maior = f; }
   const vivos = [...areas.values()].filter((a) => maior.has(a.id)), xs = vivos.flatMap((a) => a.pol.map((q) => q[0])), ys = vivos.flatMap((a) => a.pol.map((q) => q[1]));
+  if (anexo) { for (const a of vivos) if (a.sob) for (const p of (a.pol = a.pol.map((q) => q.slice()))) { p[0] += anexo.dx / M; p[1] -= anexo.dy / M; } xs.push(...vivos.flatMap((a) => a.pol.map((q) => q[0]))); ys.push(...vivos.flatMap((a) => a.pol.map((q) => q[1]))); }
   const x0 = Math.min(...xs) - 1 / M, y1 = Math.max(...ys) + 1 / M, l = Math.ceil((Math.max(...xs) - x0) * M) + 1, h = Math.ceil((y1 - Math.min(...ys)) * M) + 1;
   const dentro = (p, x, y) => { let d = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const [ax, ay] = p[i], [bx, by] = p[k]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) d = !d; } return d; };
   const estreito = (i) => (ESTREITOS[mapa] ?? []).some(([x, y, w, a]) => i % l >= x && i % l < x + w && Math.floor(i / l) >= y && Math.floor(i / l) < y + a);
@@ -97,27 +101,32 @@ if (!isMainThread) {
   const passa = new Uint8Array(G * 2);
   for (let i = 0; i < G * 2; i++) { if (!cel[i]) continue; const x = (i % G) % l, y = Math.floor((i % G) / l); VIZ.forEach(([dx, dy], k) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= l || Y >= h || !cel[Y * l + X]) return; const j = pisa(i, Y * l + X); if (alt(j) - alt(i) < 66 && liga(i, j)) passa[i] |= 1 << k; }); }
   for (const [x, y0, y1, k] of QUEDAS[mapa] ?? []) for (let y = y0; y <= y1; y++) passa[y * l + x] |= 1 << k;
+  const noAnexo = (i) => !!anexo && areas.get(cel[i])?.sob === true, D = anexo ? anexo.dy * l + anexo.dx : 0;
+  // Passagens entre os andares: células encostadas na posição de verdade, na mesma altura e ligadas na malha. Queda: só desce.
+  const portas = [], cai = []; if (anexo) for (let j = 0; j < G; j++) { if (!noAnexo(j)) continue; for (const d of [0, 1, -1, l, -l]) { const i = j - D + d; if (i < 0 || i >= G || !cel[i] || noAnexo(i)) continue; const a = areas.get(cel[i]), b = areas.get(cel[j]), dz = alt(i) - alt(j), perto = lig.get(a.id).has(b.id) || [...lig.get(a.id)].some((o) => lig.get(o)?.has(b.id)); if (!perto) continue; if (Math.abs(dz) < 40) portas.push(i, j); else if (dz > 0 && a.liga.includes(b.id)) cai.push(i, j); } }
+  for (const [x, y, u, w] of anexo?.quedas ?? []) if (cel[y * l + x] && cel[w * l + u + D]) cai.push(y * l + x, w * l + u + D);
   // Topo de caixa: degrau alto e pequeno no meio do chão vira cobertura, não chão.
   const cob = new Uint8Array(l * h), feito = new Uint8Array(l * h);
   for (let i = 0; i < l * h; i++) { if (!cel[i] || feito[i] || estreito(i)) continue; const f = [i], borda = []; feito[i] = 1; for (let q = 0; q < f.length; q++) for (const d of [1, -1, l, -l]) { const j = f[q] + d; if (!cel[j]) continue; if (Math.abs(alt(j) - alt(f[q])) < 36) { if (!feito[j]) { feito[j] = 1; f.push(j); } } else borda.push(alt(f[q]) - alt(j)); } if (f.length <= 25 && borda.length >= 2 && borda.filter((b) => b > 0).length > borda.length * 0.7) { const b = borda.sort((p, q) => p - q)[borda.length >> 1]; for (const q of f) { cel[q] = null; cob[q] = b < 58 ? 2 : 1; } } }
   // Só fica o que os TR alcançam e de onde se chega aos CT.
-  const alcance = (ini, volta) => { const v = new Uint8Array(G * 2), f = [ini]; v[ini] = 1; for (let q = 0; q < f.length; q++) { const i = f[q]; VIZ.slice(0, 4).forEach(([dx, dy], k) => { const c = (i % G) + dy * l + dx; if (!cel[c]) return; const j = pisa(i, c); if (v[j] || (volta && pisa(j, i % G) !== i) || !(volta ? passa[j] & (1 << (k ^ 1)) : passa[i] & (1 << k))) return; v[j] = 1; f.push(j); }); } return [v, f.length]; };
+  const alcance = (ini, volta) => { const v = new Uint8Array(G * 2), f = [ini]; v[ini] = 1; for (let q = 0; q < f.length; q++) { const i = f[q]; VIZ.slice(0, 4).forEach(([dx, dy], k) => { const c = (i % G) + dy * l + dx; if (!cel[c]) return; const j = pisa(i, c); if (v[j] || (volta && pisa(j, i % G) !== i) || !(volta ? passa[j] & (1 << (k ^ 1)) : passa[i] & (1 << k))) return; v[j] = 1; f.push(j); }); for (let k = 0; k < portas.length; k += 2) { const o = portas[k] === i ? portas[k + 1] : portas[k + 1] === i ? portas[k] : -1; if (o >= 0 && cel[o] && !v[o]) { v[o] = 1; f.push(o); } } } return [v, f.length]; };
   const centro = (n) => { const c = [...cel.keys()].filter((i) => i < G && cel[i] && areas.get(cel[i]).nome === n), x = c.reduce((q, i) => q + (i % l), 0) / c.length, y = c.reduce((q, i) => q + Math.floor(i / l), 0) / c.length; return c.sort((p, q) => Math.hypot((p % l) - x, p / l - y) - Math.hypot((q % l) - x, q / l - y))[0]; };
   const [ida] = alcance(centro('TSpawn'), false), [volta] = alcance(centro('CTSpawn'), true), melhor = [ida.map((q, i) => q & volta[i])];
   const total = cel.filter(Boolean).length; cel.forEach((c, i) => { if (c && !melhor[0][i]) cel[i] = null; });
   // Embaixo só existe com algo em cima: se o de cima caiu, o de baixo vira o chão.
   for (let i = 0; i < G; i++) if (!cel[i] && cel[G + i]) { cel[i] = cel[G + i]; passa[i] = passa[G + i]; cel[G + i] = null; }
-  const pts = [], idx = []; cel.forEach((id, i) => { if (!id) return; const x = (i % G) % l, y = Math.floor((i % G) / l), _ = idx.push(i); const wx = x0 + (x + 0.5) / M, wy = y1 - (y + 0.5) / M, z = alt(i); pts.push(wx, wy, z); });
+  const pts = [], idx = []; cel.forEach((id, i) => { if (!id) return; const x = (i % G) % l, y = Math.floor((i % G) / l), _ = idx.push(i); const s = noAnexo(i), wx = x0 + (x + 0.5 - (s ? anexo.dx : 0)) / M, wy = y1 - (y + 0.5 - (s ? anexo.dy : 0)) / M, z = alt(i); pts.push(wx, wy, z); });
   console.log(`${mapa}: grade ${l}x${h}, ${idx.length} células de chão, ${idx.filter((i) => i >= G).length} delas embaixo de outra (${total - idx.length} soltas descartadas)`);
   // Fora do chão: parede, ou cobertura baixa (tapa o corpo e deixa ver por cima).
   { const tapa = arvore(lerMalha(readFileSync(`${B}${mapa}/${mapa}.mesh`))), z = new Map(idx.map((i, k) => [i, pts[k * 3 + 2]]));
-    for (let i = 0; i < l * h; i++) { if (z.has(i) || cob[i]) continue; const x = i % l, y = Math.floor(i / l), v = [1, -1, l, -l].filter((d) => z.has(i + d)); if (!v.length) continue; const b = Math.min(...v.map((d) => z.get(i + d))), X = x0 + (x + 0.5) / M, Y = y1 - (y + 0.5) / M, D = 0.9 / M, corta = (q) => tapa(X - D, Y, b + q, X + D, Y, b + q) || tapa(X, Y - D, b + q, X, Y + D, b + q); if (corta(28) && !corta(60)) cob[i] = 2; } }
+    for (let i = 0; i < l * h; i++) { if (z.has(i) || cob[i]) continue; const x = i % l, y = Math.floor(i / l), v = [1, -1, l, -l].filter((d) => z.has(i + d)); if (!v.length) continue; const b = Math.min(...v.map((d) => z.get(i + d))), sob = v.some((d) => noAnexo(i + d)), X = x0 + (x + 0.5 - (sob ? anexo.dx : 0)) / M, Y = y1 - (y + 0.5 - (sob ? anexo.dy : 0)) / M, R = 0.9 / M, corta = (q) => tapa(X - R, Y, b + q, X + R, Y, b + q) || tapa(X, Y - R, b + q, X, Y + R, b + q); if (corta(28) && !corta(60)) cob[i] = 2; } }
   const baixas = [...cob.keys()].filter((i) => cob[i] === 2);
   const P = new Float32Array(pts), N = process.argv.includes('--rapido') ? 0 : 3, L = Math.ceil(idx.length / 8), bits = new Uint8Array(L * idx.length);
   await Promise.all(Array.from({ length: N }, (_, parte) => new Promise((ok, erro) => { const w = new Worker(new URL(import.meta.url), { workerData: { mapa, pts: P, parte, partes: N } }); w.on('message', (b) => { b.forEach((q, i) => { bits[i] |= q; }); ok(); }); w.on('error', erro); })));
+  const caixaDoAnexo = () => { const c = idx.filter((i) => noAnexo(i)), X = c.map((i) => i % l), Y = c.map((i) => Math.floor(i / l)), a = Math.min(...X) - 3, b = Math.min(...Y) - 3, r = [a, b, Math.max(...X) + 4 - a, Math.max(...Y) + 4 - b], vale = (q) => q.flatMap((_, k) => (k % 2 === 0 && cel[q[k]] && cel[q[k + 1]] ? [q[k], q[k + 1]] : [])); const fora = idx.filter((i) => !noAnexo(i) && i % l >= r[0] && i % l < r[0] + r[2] && Math.floor(i / l) >= r[1] && Math.floor(i / l) < r[1] + r[3]); if (fora.length) throw new Error('andares encostados: ' + fora.length); return { r, dx: anexo.dx, dy: anexo.dy, portas: vale(portas), cai: vale(cai) }; };
   mkdirSync(`pacote-cs2/${mapa}`, { recursive: true });
   const nomeC = idx.map((i) => areas.get(cel[i]).nome), lista = [...new Set(nomeC)], nc = idx.findIndex((i) => i >= G) < 0 ? idx.length : idx.findIndex((i) => i >= G), zs = idx.map((_, k) => Math.round(P[k * 3 + 2])), ps = idx.map((i) => passa[i]), ns = nomeC.map((n) => lista.indexOf(n));
-  writeFileSync(`pacote-cs2/${mapa}/grade.json`, JSON.stringify({ l, h, x0, y1, radar: md, idx: idx.slice(0, nc), z: zs.slice(0, nc), passa: ps.slice(0, nc), baixas, nomes: lista, nome: ns.slice(0, nc), ...(nc < idx.length && { baixo: { idx: idx.slice(nc).map((i) => i - G), z: zs.slice(nc), passa: ps.slice(nc), nome: ns.slice(nc) } }) }));
+  writeFileSync(`pacote-cs2/${mapa}/grade.json`, JSON.stringify({ l, h, x0, y1, ...(anexo && { anexo: caixaDoAnexo() }), radar: md, idx: idx.slice(0, nc), z: zs.slice(0, nc), passa: ps.slice(0, nc), baixas, nomes: lista, nome: ns.slice(0, nc), ...(nc < idx.length && { baixo: { idx: idx.slice(nc).map((i) => i - G), z: zs.slice(nc), passa: ps.slice(nc), nome: ns.slice(nc) } }) }));
   writeFileSync(`pacote-cs2/${mapa}/visao.bin`, bits);
   console.log(`visão: ${(bits.reduce((s, b) => s + (b.toString(2).match(/1/g)?.length ?? 0), 0) / idx.length ** 2 * 100).toFixed(1)}% dos pares se veem, ${(bits.length / 1e6).toFixed(1)} MB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }

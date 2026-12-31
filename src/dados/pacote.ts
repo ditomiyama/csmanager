@@ -15,6 +15,8 @@ function conferirMapa(id: string, j: MapaJson, visao: Uint8Array): void {
   if (!(total > 0 && total < 1e6) || r.idx.some((i) => !(i >= 0 && i < total)) || [r.z, r.passa, r.nome].some((l) => l?.length !== n) || !Array.isArray(r.nomes) || !Array.isArray(r.baixas)) throw ruim('grade incompleta');
   const b = r.baixo, t = n + (b?.idx?.length ?? 0);
   if (b && (!Array.isArray(b.idx) || b.idx.some((i) => !r.idx.includes(i)) || [b.z, b.passa, b.nome].some((l) => l?.length !== b.idx.length))) throw ruim('andar de baixo incompleto');
+  const an = r.anexo;
+  if (an && (!Array.isArray(an.r) || an.r.length !== 4 || ![an.dx, an.dy, ...an.r].every(Number.isInteger) || !Array.isArray(an.portas) || !an.portas.length || an.portas.length % 2 || [...an.portas, ...(an.cai ?? [])].some((i) => !r.idx.includes(i)))) throw ruim('andar à parte incompleto');
   if (visao.length !== Math.ceil(t / 8) * t) throw ruim('visão incompleta');
   if (!j.spawns || !j.bombs || !j.defesa || !j.ataque || !r.radar) throw ruim('posições faltando');
   const m = new Mapa({ ...j, real: { ...r, visao } }), livre = (p: readonly number[]) => m.livre(p[0]!, p[1]!);

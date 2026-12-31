@@ -90,3 +90,10 @@
 - **Aparência própria da Ancient** (`SELVA` em `real3d.ts`): pedra cinza, musgo, mata no lugar dos telhados e água. Com as cores de deserto a planta estava certa, mas o mapa não parecia a Ancient. As cores e texturas são nossas: a geometria do jogo não traz as dele.
 - **Postos da Ancient** escolhidos por medição entre seis conjuntos. Ficou o mais parelho entre as táticas, não o de maior vitória do CT (55,6%).
 - **`medir-chao.ts`** não conta mais como esquecida a C4 que caiu dentro do fogo: o jogador espera apagar, e isso é o certo.
+- **31/12/2026, Anubis, Cache e Nuke do CS2.** Mesma origem e regras dos outros mapas, só no pacote particular. Anubis e Cache têm trechos com dois chãos, como a Dust II.
+- **Nuke: andar de baixo ao lado.** O bomb B fica inteiro embaixo do A, então o andar de baixo é desenhado à parte, à esquerda, com o aviso "ANDAR DE BAIXO" (`real.anexo`). Rampa, escadas e duto são passagens entre as duas plantas. Distância, tiro, visão, granada e som usam a posição real, não a do desenho.
+- **Nuke, o que ficou de fora:** Heaven, vigas e telhado. Seria um terceiro andar em cima do A, e o desenho visto de cima não o mostraria. O duto do A para o B vem da geometria e só desce.
+- **Cache, o que ficou de fora:** o duto do meio para o Checkers, que pede a ajuda de um companheiro para subir.
+- **Aparência:** concreto na Cache e na Nuke (`USINA`) e água pela altura do chão na Anubis (`AGUA`), em `real3d.ts`. Cores e texturas são nossas.
+- **Postos dos três** escolhidos por medição. Posições e nascimentos são aproximados.
+- **Caminhos em Float64.** O arredondamento de 32 bits fazia a busca refazer casas já resolvidas: os caminhos da Anubis caíram de 6.951 para 391 ms. Isso mudou desempates e, com eles, os rounds dos mapas antigos, que foram medidos de novo (ver `PROGRESSO.md`).

@@ -109,6 +109,9 @@ function areasDoMapa(j: MapaJson) {
 function nomes(g: CanvasRenderingContext2D, f: Fundo, esc: number): void {
   const px = 1 / esc, postos: number[][] = f.j.real ? [] : Object.values(f.j.bombs).map((b) => { const p = f.pr.ponto(...b.centro); return [p.x - 3, p.y - 3, p.x + 3, p.y + 3]; });
   g.font = `700 ${15 * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  // Mapa com um andar embaixo do outro: o de baixo aparece à parte, com aviso.
+  const an = f.j.real?.anexo;
+  if (an) { const t = 'ANDAR DE BAIXO', p = f.pr.ponto(an.r[0] + an.r[2], an.r[1] + an.r[3] * 0.62, 0), l = g.measureText(t).width / 2 + 5 * px; p.x += l; postos.push([p.x - l, p.y - 11 * px, p.x + l, p.y + 11 * px]); g.fillStyle = 'rgba(255,176,80,.9)'; g.fillText(t, p.x, p.y); }
   for (const a of areasDoMapa(f.j)) {
     const p = f.pr.ponto(...a.p), l = g.measureText(a.nome).width / 2 + 5 * px, h = 11 * px, c = [p.x - l, p.y - h, p.x + l, p.y + h];
     // O cenário já tem a letra do bomb pintada no chão.
@@ -179,7 +182,8 @@ export function desenharQuadro(
     if (q1.c4.plantada && t % ritmo < ritmo / 2) { g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(p.x, p.y, l * 0.4, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,59,48,.6)'; g.beginPath(); g.arc(p.x, p.y, l * 1.9, 0, 7); g.stroke(); }
   }
   // Cada um no chão: direção do olhar, círculo do lado e vida em volta.
-  const mix = (a: number, b: number) => a + (b - a) * f;
+  // Quem passou de um andar para o outro não desliza pela tela: aparece já do outro lado.
+  const mix = (a: number, b: number) => (Math.abs(b - a) > 6 ? b : a + (b - a) * f);
   const vivos: { i: number; x: number; y: number; a: number; anda: boolean }[] = [];
   q1.b.forEach((b1, i) => {
     if (b1.v <= 0 || !aparece(i)) return;
@@ -213,8 +217,8 @@ export function desenharQuadro(
     const e = eventos[i]!;
     if (e.t < t - 60) break;
     if (e.t > t || e.tipo !== 'tiro' || t - e.t >= 3 || !aparece(e.de)) continue;
-    const idade = t - e.t, b = q0.b[e.de]!, dx = e.x - b.x, dy = e.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-    const desvio = e.acerto ? 0 : (((e.t * 37) % 7) / 7 - 0.5) * 3, de = onde.get(e.de), p = de ? pontaDoCano(de.x, de.y, de.a, U, b.arma) : P(b.x + dx / d, b.y + dy / d), q = P(e.x - (dy / d) * desvio, e.y + (dx / d) * desvio);
+    const idade = t - e.t, b = q0.b[e.de]!, [ex, ey] = v.malha.junto(b.x, b.y, e.x, e.y), dx = ex - b.x, dy = ey - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const desvio = e.acerto ? 0 : (((e.t * 37) % 7) / 7 - 0.5) * 3, de = onde.get(e.de), p = de ? pontaDoCano(de.x, de.y, de.a, U, b.arma) : P(b.x + dx / d, b.y + dy / d), q = P(ex - (dy / d) * desvio, ey + (dx / d) * desvio);
     const forca = 1 - idade / 3, rastro = g.createLinearGradient(p.x, p.y, q.x, q.y), giro = Math.atan2(q.y - p.y, q.x - p.x), clarao = Math.max(1.1, 7 * px) * (0.6 + forca * 0.6);
     rastro.addColorStop(0, 'rgba(255,214,120,0)'); rastro.addColorStop(0.35, `rgba(255,226,150,${0.55 * forca})`); rastro.addColorStop(1, `rgba(255,250,225,${forca})`);
     g.globalCompositeOperation = 'lighter';
@@ -238,7 +242,7 @@ export function desenharQuadro(
     g.globalAlpha = 1;
   }
   for (const p of q1.p) {
-    const x = p.ox + (p.ax - p.ox) * p.f, y = p.oy + (p.ay - p.oy) * p.f, c = P(x, y), a = P(x, y, 1 + Math.sin(Math.PI * p.f) * 6), r = Math.max(0.35, 3 * px);
+    const [ox, oy] = v.malha.junto(p.ax, p.ay, p.ox, p.oy), x = ox + (p.ax - ox) * p.f, y = oy + (p.ay - oy) * p.f, c = P(x, y), a = P(x, y, 1 + Math.sin(Math.PI * p.f) * 6), r = Math.max(0.35, 3 * px);
     g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(c.x, c.y, r, r * 0.7, 0, 0, 7); g.fill();
     g.fillStyle = CORES_G[p.g]; g.strokeStyle = '#1b1e22'; g.lineWidth = px; g.beginPath(); g.arc(a.x, a.y, r * 1.2, 0, 7); g.fill(); g.stroke();
   }

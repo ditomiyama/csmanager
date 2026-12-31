@@ -56,7 +56,7 @@ function Time({ dados, t, apaga, voltar, jogar }: { dados: Atual; t: TimeAtual; 
       <label class="rival">Adversário
         <select value={rival} onChange={(e) => setRival(e.currentTarget.value)}>{outros.map((x) => <option key={x.id} value={x.id}>{x.posicao}º {x.nome}</option>)}</select>
       </label>
-      {mapas.length > 1 && <div class="fila" role="group" aria-label="Mapa">{mapas.map((m) => <button key={m.id} class={m.id === mapa ? 'ativo' : ''} aria-pressed={m.id === mapa} onClick={() => trocarMapa(m.id)}>{m.nome}</button>)}</div>}
+      {mapas.length > 1 && <div class="fila mapas" role="group" aria-label="Mapa">{mapas.map((m) => <button key={m.id} class={m.id === mapa ? 'ativo' : ''} aria-pressed={m.id === mapa} onClick={() => trocarMapa(m.id)}>{m.nome}</button>)}</div>}
       <ul class="elenco">
         {t.jogadores.map((j) => (
           <li key={j.id}>

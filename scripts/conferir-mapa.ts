@@ -1,5 +1,5 @@
 // Confere um mapa: pontos no chão, caminhos, tempos de chegada e o que cada posição vê. Uso: node scripts/rodar.mjs scripts/conferir-mapa.ts de_mirage
-import { Mapa, dentro, dist, type Ponto } from '../src/motor/mapa';
+import { Mapa, dentro, type Ponto } from '../src/motor/mapa';
 import { lerMapa } from './ler-mapa';
 const m = new Mapa(lerMapa(process.argv[2] ?? 'de_mirage')), j = m.json, faca = 250 * 0.0254;
 const pontos: [string, Ponto][] = [];
@@ -7,7 +7,7 @@ const varrer = (o: unknown, n: string): void => { if (Array.isArray(o) && o.leng
 varrer(j.spawns, 'spawn'); varrer(j.defesa, 'defesa'); varrer(j.ataque, 'ataque'); for (const z of ['A', 'B'] as const) varrer(j.bombs[z].centro, `bomb${z}`);
 let ruins = 0;
 for (const [n, p] of pontos) for (const [s, o] of [['TR', j.spawns.TR[0]!], ['CT', j.spawns.CT[0]!]] as const) if (!m.livre(...p) || !m.caminho(...o, ...p)) { ruins++; console.log('RUIM', n, p, 'de', s, m.livre(...p) ? 'sem caminho' : 'fora do chão'); }
-const tempo = (o: Ponto, d: Ponto) => { let t = 0, [x, y] = o; for (const [a, b] of m.caminho(...o, ...d) ?? []) { t += dist(x, y, a, b); [x, y] = [a, b]; } return `${t.toFixed(0)} m, ${(t / faca).toFixed(1)} s`; };
+const tempo = (o: Ponto, d: Ponto) => { let t = 0, [x, y] = o; for (const [a, b] of m.caminho(...o, ...d) ?? []) { t += m.trecho(x, y, a, b); [x, y] = [a, b]; } return `${t.toFixed(0)} m, ${(t / faca).toFixed(1)} s`; };
 console.log(`${pontos.length} pontos, ${ruins} ruins. Correndo com a faca:`);
 for (const z of ['A', 'B'] as const) for (const l of ['TR', 'CT'] as const) console.log(` ${l} -> bomb ${z}: ${tempo(j.spawns[l][0]!, j.bombs[z].centro)}`);
 console.log(` TR -> topo do meio: ${tempo(j.spawns.TR[0]!, j.ataque.meio.espera[0]!)}; CT -> janela: ${tempo(j.spawns.CT[0]!, j.defesa.meio[0]!.p)}; TR -> palácio: ${tempo(j.spawns.TR[0]!, j.ataque.flanco!.A.entrada)}`);

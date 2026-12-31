@@ -1,4 +1,4 @@
-import type { Bomb, Mapa, Ponto } from '../motor/mapa';
+import { dentro, type Bomb, type Mapa, type Ponto } from '../motor/mapa';
 import { montarCT, montarTR, type Sorteio } from '../motor/taticas';
 import type { Combatente, Lado, Plano, TaticaCT, TaticaTR } from '../motor/tipos';
 import { cameraInicial, COR_LADO, desenharImagem, escalaBase, escreverNomes, type Fundo } from './cena';
@@ -40,7 +40,12 @@ export function desenharPrancha(g: CanvasRenderingContext2D, larg: number, alt: 
     g.font = `800 ${26 * px}px 'Saira Condensed', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5 * px; g.strokeStyle = 'rgba(16,12,9,.8)'; g.strokeText(n, p.x, p.y); g.fillStyle = alvo ? '#fff' : 'rgba(255,255,255,.6)'; g.fillText(n, p.x, p.y);
   }
   for (const s of pl.smokes) { const p = P(...s); g.fillStyle = 'rgba(214,222,228,.5)'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.4 * px; g.setLineDash([3 * px, 3 * px]); g.beginPath(); g.arc(p.x, p.y, 4, 0, 7); g.fill(); g.stroke(); g.setLineDash([]); }
-  const linha = (r: Ponto[], w: number, k: string, traco: number[] = []) => {
+  const an = f.j.real?.anexo, sob = (p: Ponto) => an !== undefined && dentro(an.r, ...p);
+  if (an) { const p = P(an.r[0] + an.r[2], an.r[1] + an.r[3] * 0.62, 0); g.font = `700 ${14 * px}px 'Saira Condensed', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,176,80,.95)'; g.fillText('ANDAR DE BAIXO', p.x + 4 * px, p.y); }
+  const linha = (r: Ponto[], w: number, k: string, traco: number[] = []): void => {
+    // A rota que troca de andar vira dois traços, um em cada andar.
+    const corte = r.findIndex((p, i) => i > 0 && sob(p) !== sob(r[i - 1]!));
+    if (corte > 0) { linha(r.slice(0, corte), w, k, traco); linha(r.slice(corte), w, k, traco); return; }
     if (r.length < 2) return;
     const q = r.map((a) => P(...a)); g.beginPath(); g.moveTo(q[0]!.x, q[0]!.y);
     for (let i = 1; i < q.length - 1; i++) g.quadraticCurveTo(q[i]!.x, q[i]!.y, (q[i]!.x + q[i + 1]!.x) / 2, (q[i]!.y + q[i + 1]!.y) / 2);

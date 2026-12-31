@@ -52,7 +52,7 @@ export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>,
   if (t === 'meio' || t === 'splitA' || t === 'splitB' || t === 'default') {
     const anda = (p: PapelTR) => {
       let [x, y] = p.espera, d = 0;
-      for (const q of [...p.via, p.entrada]) for (const [u, v] of mapa.caminho(x, y, ...q) ?? []) { d += Math.hypot(u - x, v - y); x = u; y = v; }
+      for (const q of [...p.via, p.entrada]) for (const [u, v] of mapa.caminho(x, y, ...q) ?? []) { d += mapa.trecho(x, y, u, v); x = u; y = v; }
       return d / 5.4;
     };
     const tempos = papeis.map(anda), maior = Math.max(...tempos);
@@ -90,7 +90,7 @@ export function montarCT(mapa: Mapa, time: Combatente[], plano: Plano<TaticaCT>,
   const papeis: PapelCT[] = new Array(time.length);
   // Avanço é em dupla e num lugar só: quem vai na frente morre vingado, em vez de três sozinhos em três lados.
   const frente = t === 'avanco' && d.avanco.length ? d.avanco[Math.floor(rng.num() * d.avanco.length)]! : null;
-  const longe = (z: Bomb) => frente ? Math.hypot(frente.p[0] - mapa.json.bombs[z].centro[0], frente.p[1] - mapa.json.bombs[z].centro[1]) : 0;
+  const longe = (z: Bomb) => frente ? mapa.distancia(...frente.p, ...mapa.json.bombs[z].centro) : 0;
   const dupla = [2, longe('A') <= longe('B') ? 3 : 4];
   const conta = { A: 0, B: 0, meio: 0 };
   ordem.forEach((i, k) => {

@@ -179,7 +179,7 @@ export class Round {
         const antes = b.ve[e.i]!;
         let ve = false;
         if (e.vivo && b.cego <= 0) {
-          const dx = e.x - b.x, dy = e.y - b.y, d = Math.sqrt(dx * dx + dy * dy);
+          const [ex, ey] = this.junto(b, e), dx = ex - b.x, dy = ey - b.y, d = Math.sqrt(dx * dx + dy * dy);
           // Cone de 110 graus; colado, percebe pela lateral.
           // Dentro da smoke ainda se enxerga a 2,5 m.
           if (d < 1.5 || (dx * fx + dy * fy) / d > 0.57) ve = this.mapa.ve(b.x, b.y, e.x, e.y, d < 2.5 ? undefined : this.fumaca, b.baixo, e.baixo);
@@ -190,7 +190,7 @@ export class Round {
           b.sabe[e.i] = s;
           if (!antes || this.t % 20 === 0) this.avisar(b, e.i, s);
         } else if (passos && e.vivo && e.movendo && e.correndo) {
-          const d = dist(b.x, b.y, e.x, e.y);
+          const d = this.dist(b.x, b.y, e.x, e.y);
           if (d < 20) this.ouvir(b, e, d * 0.12);
         }
       }
@@ -226,11 +226,18 @@ export class Round {
       for (const b of this.bonecos) {
         if (b.lado !== lado || !b.vivo) continue;
         const s = b.sabe[e.i];
-        if (s && this.t - s.t < segs * TPS && dist(s.x, s.y, x, y) < raio && !this.mapa.neutra[this.mapa.indice(s.x, s.y)]) { n++; break; }
+        if (s && this.t - s.t < segs * TPS && this.dist(s.x, s.y, x, y) < raio && !this.mapa.neutra[this.mapa.indice(s.x, s.y)]) { n++; break; }
       }
     }
     return n;
   }
+
+  /** Distância que conta para decidir: entre andares, passa pela rampa ou escada. */
+  private dist(ax: number, ay: number, bx: number, by: number): number { return this.mapa.distancia(ax, ay, bx, by); }
+  private junto(b: { x: number; y: number }, e: { x: number; y: number }): Ponto { return this.mapa.junto(b.x, b.y, e.x, e.y); }
+  /** Distância e direção de um tiro: a posição de verdade, mesmo com cada um num andar. */
+  private reta(b: { x: number; y: number }, e: { x: number; y: number }): number { const [x, y] = this.junto(b, e); return dist(b.x, b.y, x, y); }
+  private rumo(b: { x: number; y: number }, e: { x: number; y: number }): number { const [x, y] = this.junto(b, e); return Math.atan2(y - b.y, x - b.x); }
 
   // ---------- movimento ----------
   /** Fogo é sempre no andar de cima: o motor não acende nada debaixo de uma ponte. */
@@ -246,6 +253,11 @@ export class Round {
   private mover(b: Boneco, fator: number): void {
     const alvo = b.caminho[0];
     if (!alvo) return;
+    // Passagem para o outro andar: a célula seguinte é vizinha de verdade, mas fica longe na grade.
+    if (this.mapa.noAnexo(b.x, b.y) !== this.mapa.noAnexo(alvo[0], alvo[1])) {
+      if (this.temFogo && this.noFogo({ x: alvo[0], y: alvo[1] }) && !this.noFogo(b) && this.restante() > 12) return;
+      [b.x, b.y] = alvo; b.movendo = true; b.correndo = b.correr; b.caminho.shift(); return;
+    }
     const dx = alvo[0] - b.x, dy = alvo[1] - b.y, d = Math.sqrt(dx * dx + dy * dy);
     const passo = (ARMAS[b.c.arma].vel * fator * (b.correr ? 1 : 0.52)) / TPS;
     const nx = d <= passo ? alvo[0] : b.x + (dx / d) * passo, ny = d <= passo ? alvo[1] : b.y + (dy / d) * passo;
@@ -268,7 +280,7 @@ export class Round {
     b.ang += limitar(d, -vel, vel);
     return Math.abs(angDif(para, b.ang));
   }
-  private chegou(b: Boneco, p: Ponto, r = 1.2): boolean { return dist(b.x, b.y, p[0], p[1]) < r; }
+  private chegou(b: Boneco, p: Ponto, r = 1.2): boolean { return this.dist(b.x, b.y, p[0], p[1]) < r; }
 
   // ---------- ação individual ----------
   private agir(b: Boneco): void {
@@ -281,7 +293,7 @@ export class Round {
 
     const alvo = this.escolherAlvo(b);
     if (b.acao === 'plantando' || b.acao === 'desarmando') {
-      const ameacado = alvo >= 0 && dist(b.x, b.y, this.bonecos[alvo]!.x, this.bonecos[alvo]!.y) < 40;
+      const ameacado = alvo >= 0 && this.dist(b.x, b.y, this.bonecos[alvo]!.x, this.bonecos[alvo]!.y) < 40;
       const quase = b.acao === 'desarmando' && b.ocupado < seg(1.2);
       if (!ameacado || quase) { if (--b.ocupado <= 0) this.concluir(b); return; }
       b.acao = ''; b.ocupado = 0;
@@ -294,7 +306,7 @@ export class Round {
       b.alvo = alvo;
       if (alvo >= 0) {
         const e = this.bonecos[alvo]!;
-        const giro = Math.abs(angDif(Math.atan2(e.y - b.y, e.x - b.x), b.ang));
+        const giro = Math.abs(angDif(this.rumo(b, e), b.ang));
         const esperava = !b.caminho.length && giro < 0.35;
         let r = 0.41 - b.c.atrib.reflexo * 0.0017 + giro * 0.09;
         if (esperava) r *= 0.64 - b.c.atrib.posicionamento * 0.0014;
@@ -313,12 +325,12 @@ export class Round {
       // Cego recua devagar em vez de correr para o inimigo.
       if (b.cego <= seg(0.4)) this.mover(b, 1);
       const s = this.lembranca(b, 2.5);
-      const rumo = s && dist(s.x, s.y, b.x, b.y) < 32 ? Math.atan2(s.y - b.y, s.x - b.x) : Math.atan2(p[1] - b.y, p[0] - b.x);
+      const rumo = s && this.dist(s.x, s.y, b.x, b.y) < 32 ? this.rumo(b, s) : this.rumo(b, { x: p[0], y: p[1] });
       this.girar(b, rumo, 0.42);
     } else if (!b.caminho.length) {
       const s = this.lembranca(b, 4);
-      if (s) this.girar(b, Math.atan2(s.y - b.y, s.x - b.x), 0.34);
-      else if (b.olhar) this.girar(b, Math.atan2(b.olhar[1] - b.y, b.olhar[0] - b.x) + (this.t % 90 < 12 ? 0.35 : 0), 0.2);
+      if (s) this.girar(b, this.rumo(b, s), 0.34);
+      else if (b.olhar) this.girar(b, this.rumo(b, { x: b.olhar[0], y: b.olhar[1] }) + (this.t % 90 < 12 ? 0.35 : 0), 0.2);
     }
   }
   /** Este item melhora o que o jogador leva? Mesmos limites da compra: 4 granadas, 2 flashes e 1 das outras. */
@@ -332,14 +344,14 @@ export class Round {
   private faltaAwp(b: Boneco, q: NoChao): boolean {
     const time = this.bonecos.filter((o) => o.vivo && o.lado === b.lado);
     if (q.item !== 'awp' || time.some((o) => o.c.arma === 'awp' || (o !== b && o.pegar?.item === 'awp'))) return false;
-    return !time.some((o) => o !== b && o.c.atrib.awp > b.c.atrib.awp && o.alvo < 0 && !o.acao && !o.pegar && o.i !== this.buscaC4 && dist(o.x, o.y, q.x, q.y) < 12 && this.mapa.caminhaReto(o.x, o.y, q.x, q.y, o.baixo, q.baixo));
+    return !time.some((o) => o !== b && o.c.atrib.awp > b.c.atrib.awp && o.alvo < 0 && !o.acao && !o.pegar && o.i !== this.buscaC4 && this.dist(o.x, o.y, q.x, q.y) < 12 && this.mapa.caminhaReto(o.x, o.y, q.x, q.y, o.baixo, q.baixo));
   }
   /** Sem inimigo à vista, pega do chão arma melhor, granada que falta e kit. */
   private catar(b: Boneco): void {
     if (b.pegar) {
       const a = b.pegar;
       if (!this.chao.includes(a) || !b.caminho.length) {
-        if (this.chao.includes(a) && dist(b.x, b.y, a.x, a.y) < 1 && b.baixo === !!a.baixo) {
+        if (this.chao.includes(a) && this.dist(b.x, b.y, a.x, a.y) < 1 && b.baixo === !!a.baixo) {
           this.chao.splice(this.chao.indexOf(a), 1);
           if (ehArma(a.item)) {
             // A arma velha fica no lugar, para um companheiro pior armado.
@@ -358,7 +370,7 @@ export class Round {
     const aperto = this.restante() < 15, tenso = this.lembranca(b, 1.5) !== null;
     let a: NoChao | null = null, nota = 0;
     for (const q of this.chao) {
-      const d = dist(b.x, b.y, q.x, q.y), arma = ehArma(q.item);
+      const d = this.dist(b.x, b.y, q.x, q.y), arma = ehArma(q.item);
       const falta = q.item === 'awp' && d < 20 && this.faltaAwp(b, q);
       if (d > (aperto ? 2.5 : falta ? 20 : arma ? 12 : tenso ? 2.5 : 7) || (!falta && !this.quer(b, q.item)) || this.noFogo(q)) continue;
       const n = (falta ? 30 : arma ? 20 : q.item === 'kit' ? 10 : 8) - d;
@@ -374,7 +386,7 @@ export class Round {
     let melhor: Saber | null = null, md = 1e9;
     for (const s of b.sabe) {
       if (!s || this.t - s.t > segs * TPS) continue;
-      const d = dist(s.x, s.y, b.x, b.y);
+      const d = this.dist(s.x, s.y, b.x, b.y);
       if (d < md) { md = d; melhor = s; }
     }
     return melhor;
@@ -383,8 +395,8 @@ export class Round {
     let melhor = -1, nota = 1e9;
     for (const e of this.bonecos) {
       if (!b.ve[e.i] || !e.vivo) continue;
-      const giro = Math.abs(angDif(Math.atan2(e.y - b.y, e.x - b.x), b.ang));
-      const n = dist(b.x, b.y, e.x, e.y) * 0.05 + giro * 1.5 - (e.i === b.alvo ? 0.8 : 0);
+      const giro = Math.abs(angDif(this.rumo(b, e), b.ang));
+      const n = this.reta(b, e) * 0.05 + giro * 1.5 - (e.i === b.alvo ? 0.8 : 0);
       if (n < nota) { nota = n; melhor = e.i; }
     }
     return melhor;
@@ -392,7 +404,7 @@ export class Round {
 
   /** Chance de cada tiro acertar. É aqui que mira, arma, distância e situação se encontram. */
   chanceTiro(b: Boneco, e: Boneco, andando: boolean): { p: number; cabeca: number } {
-    const arma = ARMAS[b.c.arma], d = dist(b.x, b.y, e.x, e.y), at = b.c.atrib;
+    const arma = ARMAS[b.c.arma], d = this.reta(b, e), at = b.c.atrib;
     const hab = limitar((arma.tipo === 'sniper' ? 0.7 * at.awp + 0.3 * at.mira : at.mira) / 99 + b.forma, 0.02, 1.1);
     let p = 0.44 * arma.prec * (0.84 + 0.3 * hab) * Math.exp(-((d / arma.alcance) ** 2) * 0.8);
     if (arma.tipo === 'sniper') p = 0.7 * arma.prec * (0.8 + 0.22 * hab) * (d < 6 ? 0.6 : 1);
@@ -414,16 +426,16 @@ export class Round {
     const p = b.lado === 'CT' ? this.guiaCT.papeis[b.i - 5]! : null;
     if (!p?.casa || this.c4.plantada) return false;
     const contra = this.bonecos.filter((o) => o.vivo && o.lado === 'TR' && b.ve[o.i]).length;
-    const junto = this.bonecos.filter((o) => o.vivo && o.lado === 'CT' && dist(o.x, o.y, b.x, b.y) < 9).length;
-    if (contra <= junto || dist(b.x, b.y, ...p.casa.p) < 6) return false;
+    const junto = this.bonecos.filter((o) => o.vivo && o.lado === 'CT' && this.dist(o.x, o.y, b.x, b.y) < 9).length;
+    if (contra <= junto || this.dist(b.x, b.y, ...p.casa.p) < 6) return false;
     p.pos = p.casa; p.volta = undefined;
     this.ir(b, p.pos.p, true);
     return true;
   }
 
   private duelar(b: Boneco, e: Boneco): void {
-    const arma = ARMAS[b.c.arma], d = dist(b.x, b.y, e.x, e.y);
-    const desvio = this.girar(b, Math.atan2(e.y - b.y, e.x - b.x), 0.3 + b.c.atrib.reflexo * 0.002);
+    const arma = ARMAS[b.c.arma], d = this.reta(b, e);
+    const desvio = this.girar(b, this.rumo(b, e), 0.3 + b.c.atrib.reflexo * 0.002);
     // Só avança atirando quem está de SMG ou muito agressivo e perto; o resto para para mirar.
     const avanca = b.caminho.length > 0 && b.lado === 'TR' && d > 5 && this.faseTR === 'entrar' && this.agr.TR + (arma.tipo === 'smg' ? 2 : 0) >= 5;
     if (avanca) this.mover(b, 0.75);
@@ -441,7 +453,7 @@ export class Round {
     const { p, cabeca } = this.chanceTiro(b, e, avanca);
     const acerto = this.rng.chance(p);
     this.eventos.push({ t: this.t, tipo: 'tiro', de: b.i, x: e.x, y: e.y, acerto });
-    for (const o of this.bonecos) if (o.vivo && o.lado !== b.lado && !o.ve[b.i] && dist(o.x, o.y, b.x, b.y) < 48) this.ouvir(o, b, 2.5);
+    for (const o of this.bonecos) if (o.vivo && o.lado !== b.lado && !o.ve[b.i] && this.dist(o.x, o.y, b.x, b.y) < 48) this.ouvir(o, b, 2.5);
     if (!acerto) return;
     const r = this.rng.num();
     const regiao = r < cabeca ? 'cabeca' : r < 0.93 ? 'corpo' : 'perna';
@@ -481,7 +493,7 @@ export class Round {
       if (primeira) { s.abertura = 1; this.estat[e.i]!.abertura = -1; }
       for (const m of this.mortes) if (m.de === e.i && this.t - m.t < seg(5)) { trade = true; this.estat[m.em]!.trocado = true; }
       // Companheiro caiu: quem está perto sabe de onde veio e pode trocar.
-      for (const o of this.bonecos) if (o.vivo && o.lado === e.lado && dist(o.x, o.y, e.x, e.y) < 20) o.sabe[de] = { x: autor.x, y: autor.y, t: this.t, visto: true };
+      for (const o of this.bonecos) if (o.vivo && o.lado === e.lado && this.dist(o.x, o.y, e.x, e.y) < 20) o.sabe[de] = { x: autor.x, y: autor.y, t: this.t, visto: true };
     }
     this.mortes.push({ t: this.t, de: inimigo ? de : -1, em: e.i });
     this.eventos.push({ t: this.t, tipo: 'kill', de, em: e.i, arma, hs, cego: (autor?.cego ?? 0) > 0, trade, abertura: inimigo && primeira, assist });
@@ -493,7 +505,7 @@ export class Round {
 
   // ---------- utilitários ----------
   private lancar(b: Boneco, g: Granada, alvo: Ponto): boolean {
-    const k = b.granadas.indexOf(g), d = dist(b.x, b.y, alvo[0], alvo[1]);
+    const k = b.granadas.indexOf(g), d = this.dist(b.x, b.y, alvo[0], alvo[1]);
     if (k < 0 || b.acao || b.alvo >= 0 || b.cego > 0 || d > 48 || d < 3) return false;
     b.granadas.splice(k, 1);
     b.acao = 'lancando'; b.ocupado = seg(0.6);
@@ -551,16 +563,16 @@ export class Round {
       }
     } else if (p.granada === 'he') {
       for (const b of this.bonecos) {
-        const d = dist(b.x, b.y, x, y);
+        const d = this.dist(b.x, b.y, x, y);
         if (!b.vivo || d > u.heRaio || !this.mapa.ve(x, y, b.x, b.y, undefined, false, b.baixo)) continue;
         this.ferir(b, Math.floor(u.heDano * (1 - d / u.heRaio) * (b.colete > 0 ? 0.57 : 1)), p.de, 'he', 'he', false);
       }
       if (this.smokes.length) { this.buracos.push({ x, y, ate: this.t + seg(u.buracoSeg) }); this.pintar(); }
     } else {
       for (const b of this.bonecos) {
-        const d = dist(b.x, b.y, x, y);
+        const d = this.dist(b.x, b.y, x, y);
         if (!b.vivo || d > 32 || !this.mapa.ve(x, y, b.x, b.y, this.fumaca, false, b.baixo)) continue;
-        const olha = Math.cos(angDif(Math.atan2(y - b.y, x - b.x), b.ang));
+        const olha = Math.cos(angDif(this.rumo(b, { x, y }), b.ang));
         let s = 2.3 * (1 - d / 36) * (olha > 0.5 ? 1 : olha > 0 ? 0.55 : 0.15);
         // O time foi avisado e vira o rosto; quem tem utilitário melhor avisa melhor.
         if (b.lado === lado) s *= 0.35 - this.bonecos[p.de]!.c.atrib.utilitario * 0.003;
@@ -570,7 +582,7 @@ export class Round {
         this.eventos.push({ t: this.t, tipo: 'cegou', em: b.i, de: p.de, seg: s });
       }
     }
-    if (lado === 'TR' && !this.c4.plantada) for (const z of ['A', 'B'] as Bomb[]) if (dist(x, y, ...this.mapa.json.bombs[z].centro) < 20) this.sinais.push({ t: this.t, bomb: z });
+    if (lado === 'TR' && !this.c4.plantada) for (const z of ['A', 'B'] as Bomb[]) if (this.dist(x, y, ...this.mapa.json.bombs[z].centro) < 20) this.sinais.push({ t: this.t, bomb: z });
     this.eventos.push({ t: this.t, tipo: 'detona', granada: p.granada, x, y });
   }
   private sairDoFogo(b: Boneco): void {
@@ -626,7 +638,7 @@ export class Round {
     if (this.mudou || this.c4.com < 0 || resta < 58 || time.length < 2) return;
     const z = g.bomb, o: Bomb = z === 'A' ? 'B' : 'A';
     const vistos = (q: Bomb) => this.ameaca('TR', ...bombs[q].centro, 30, 12);
-    const abatidos = (q: Bomb) => this.mortes.filter((m) => m.em >= 5 && dist(this.bonecos[m.em]!.x, this.bonecos[m.em]!.y, ...bombs[q].centro) < 32).length;
+    const abatidos = (q: Bomb) => this.mortes.filter((m) => m.em >= 5 && this.dist(this.bonecos[m.em]!.x, this.bonecos[m.em]!.y, ...bombs[q].centro) < 32).length;
     // Entrada travada não troca de bomb: medido, insistir vence o dobro de vezes que atravessar o mapa.
     let motivo = '';
     if (this.faseTR === 'posicionar' && this.t > seg(12)) {
@@ -654,7 +666,7 @@ export class Round {
     if (this.c4.com < 0) {
       // Escolhido um, ele vai até o fim: trocar a cada instante deixava dois empatados sem sair do lugar.
       if (this.buscaC4 < 0) {
-        const anda = (q: Boneco) => { let x = q.x, y = q.y, d = 0; for (const [u, v] of this.mapa.caminho(x, y, this.c4.x, this.c4.y, undefined, q.baixo, this.c4.baixo) ?? [[1e6, 1e6]]) { d += dist(x, y, u!, v!); x = u!; y = v!; } return d; };
+        const anda = (q: Boneco) => { let x = q.x, y = q.y, d = 0; for (const [u, v] of this.mapa.caminho(x, y, this.c4.x, this.c4.y, undefined, q.baixo, this.c4.baixo) ?? [[1e6, 1e6]]) { d += this.mapa.trecho(x, y, u!, v!); x = u!; y = v!; } return d; };
         this.buscaC4 = time.map((q) => ({ q, d: anda(q) })).sort((p, q) => p.d - q.d || p.q.i - q.q.i)[0]!.q.i;
       }
       const b = this.bonecos[this.buscaC4]!;
@@ -673,7 +685,7 @@ export class Round {
         if (b.i === buscando || b.acao) continue;
         const p = g.papeis[b.i]!;
         // Corre até perto da linha de contato e então anda em silêncio.
-        this.ir(b, p.espera, g.correr || dist(b.x, b.y, p.espera[0], p.espera[1]) > 16);
+        this.ir(b, p.espera, g.correr || this.dist(b.x, b.y, p.espera[0], p.espera[1]) > 16);
         if (this.chegou(b, p.espera, 1.5)) b.olhar = p.via[0] ?? p.entrada;
       }
       if (g.fake && !this.fakeFeito && hora) { this.fakeFeito = true; this.jogarSerie(time, g.fake, 2); }
@@ -690,10 +702,10 @@ export class Round {
       } else return;
     }
     if (this.faseTR === 'entrar') {
-      const salvar = resta < 14 && !this.ent.tudoOuNada?.TR && !time.some((b) => b.i === this.c4.com && dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 30);
+      const salvar = resta < 14 && !this.ent.tudoOuNada?.TR && !time.some((b) => b.i === this.c4.com && this.dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 30);
       // Com mais gente que o CT, entra logo: basta um já dentro, e quem foi segurar um ângulo longe do centro também conta.
       const mais = time.length > this.vivos('CT');
-      const dominado = time.filter((b) => { const p = g.papeis[b.i]!.pos; return dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 14 || (mais && b.i !== this.c4.com && b.meta?.[0] === p[0] && b.meta[1] === p[1]); }).length;
+      const dominado = time.filter((b) => { const p = g.papeis[b.i]!.pos; return this.dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 14 || (mais && b.i !== this.c4.com && b.meta?.[0] === p[0] && b.meta[1] === p[1]); }).length;
       const basta = mais ? 1 : Math.min(2, time.length), leva = this.bonecos[this.c4.com];
       if (!leva || !this.chegou(leva, g.papeis[leva.i]!.entrada, 2.2)) this.naPorta = this.t;
       if (salvar && !time.some((b) => b.salvando)) this.chamar('TR', 'salva');
@@ -704,7 +716,7 @@ export class Round {
         if (b.i === this.c4.com) {
           const zona = dentro(bomb.plante, b.x, b.y);
           const seguro = this.ameaca('TR', bomb.centro[0], bomb.centro[1], 12, 1.5) === 0 || resta < 15 || dominado >= 3;
-          if (zona && b.alvo < 0 && seguro && dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 5) {
+          if (zona && b.alvo < 0 && seguro && this.dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 5) {
             this.parar(b); b.acao = 'plantando'; b.ocupado = seg(regras.tempo.plante);
           } else if (dominado >= basta || resta < 25 || this.t - this.naPorta > seg(mais ? 4 : 8)) this.ir(b, bomb.centro, true);
           else this.ir(b, this.passo(b, p.via, p.entrada), true);
@@ -753,25 +765,25 @@ export class Round {
     let n = 0;
     for (const [g, p] of lista) {
       if (n >= maximo) break;
-      const b = time.find((q) => q.granadas.includes(g) && !q.acao && dist(q.x, q.y, p[0], p[1]) < 48);
+      const b = time.find((q) => q.granadas.includes(g) && !q.acao && this.dist(q.x, q.y, p[0], p[1]) < 48);
       if (b && this.lancar(b, g, p)) n++;
     }
     return n;
   }
   private flashDeApoio(time: Boneco[], c: Ponto): void {
     // Não joga onde o próprio time já está.
-    if (time.some((q) => dist(q.x, q.y, c[0], c[1]) < 9) || this.projeteis.length) return;
-    const b = time.find((q) => q.granadas.includes('flash') && !q.acao && q.alvo < 0 && dist(q.x, q.y, c[0], c[1]) < 26);
+    if (time.some((q) => this.dist(q.x, q.y, c[0], c[1]) < 9) || this.projeteis.length) return;
+    const b = time.find((q) => q.granadas.includes('flash') && !q.acao && q.alvo < 0 && this.dist(q.x, q.y, c[0], c[1]) < 26);
     if (b && this.rng.chance(0.25 + b.c.atrib.utilitario * 0.004)) this.lancar(b, 'flash', c);
   }
   private posPlante(time: Boneco[]): void {
     const c: Ponto = [this.c4.x, this.c4.y], a = this.mapa.json.ataque[this.c4.bomb!];
-    const desarmando = this.bonecos.some((b) => b.acao === 'desarmando' && dist(b.x, b.y, c[0], c[1]) < 3);
+    const desarmando = this.bonecos.some((b) => b.acao === 'desarmando' && this.dist(b.x, b.y, c[0], c[1]) < 3);
     const acabando = this.restante() < 6 && !this.ent.tudoOuNada?.TR;
     time.forEach((b, k) => {
       if (b.acao) return;
       const p = a.pos[k % a.pos.length]!;
-      if (b.salvando || (acabando && dist(b.x, b.y, c[0], c[1]) < 25 && !desarmando)) { this.ir(b, this.mapa.json.spawns.TR[0]!, true); return; }
+      if (b.salvando || (acabando && this.dist(b.x, b.y, c[0], c[1]) < 25 && !desarmando)) { this.ir(b, this.mapa.json.spawns.TR[0]!, true); return; }
       // O som do desarme traz quem estava escondido.
       if (desarmando) { this.ir(b, c, true); return; }
       this.ir(b, p, false);
@@ -796,7 +808,7 @@ export class Round {
     const sinal = (z: Bomb) => Math.min(2, this.sinais.filter((s) => s.bomb === z && this.t - s.t < seg(6)).length);
     const ameaca = { A: this.ameaca('CT', ...bombs.A.centro, 34, 5) + sinal('A'), B: this.ameaca('CT', ...bombs.B.centro, 34, 5) + sinal('B') };
     for (const z of ['A', 'B'] as Bomb[]) {
-      const caiu = this.mortes.some((m) => m.em >= 5 && this.t - m.t < seg(6) && dist(this.bonecos[m.em]!.x, this.bonecos[m.em]!.y, ...bombs[z].centro) < 18);
+      const caiu = this.mortes.some((m) => m.em >= 5 && this.t - m.t < seg(6) && this.dist(this.bonecos[m.em]!.x, this.bonecos[m.em]!.y, ...bombs[z].centro) < 18);
       const forte = ameaca[z] >= g.sensivel || (ameaca[z] >= 2 && caiu);
       if (forte && ameaca[z] > ameaca[z === 'A' ? 'B' : 'A'] && (!this.girou || (this.girou.para !== z && this.t - this.girou.t > seg(6)))) {
         // Quanto melhor o líder, mais rápida a leitura.
@@ -813,7 +825,7 @@ export class Round {
         if (b.acao) continue;
         this.ir(b, volta ? c : this.mapa.json.spawns.CT[1]!, true);
         b.olhar = c;
-        if (volta && this.util.CT > 0 && this.t % 20 === 0 && dist(b.x, b.y, ...c) < 26 && !this.projeteis.length) {
+        if (volta && this.util.CT > 0 && this.t % 20 === 0 && this.dist(b.x, b.y, ...c) < 26 && !this.projeteis.length) {
           const x = (['flash', 'he', 'fogo'] as Granada[]).find((k) => b.granadas.includes(k));
           if (x && this.rng.chance(0.4)) this.lancar(b, x, c);
         }
@@ -837,7 +849,7 @@ export class Round {
       const zona = p.zona === 'meio' ? null : p.zona;
       if (g.recuado && zona && ameaca[zona] >= 3 && b.alvo < 0) { this.recuoEm ??= { t: this.t, z: zona }; this.ir(b, this.mapa.json.spawns.CT[1]!, true); continue; }
       if (zona && this.smokes.length && b.alvo < 0) this.sairDaSmoke(b, p, zona);
-      this.ir(b, p.pos.p, this.t < seg(18) || dist(b.x, b.y, ...p.pos.p) > 6 || ameaca.A + ameaca.B > 0);
+      this.ir(b, p.pos.p, this.t < seg(18) || this.dist(b.x, b.y, ...p.pos.p) > 6 || ameaca.A + ameaca.B > 0);
       b.olhar = p.pos.olhar;
       if (zona && ameaca[zona] >= 2 && this.util.CT > 0 && this.t % 10 === 0) this.atrasarEntrada(b, zona);
     }
@@ -854,7 +866,7 @@ export class Round {
     if (atual >= 2) return;
     const outros = this.guiaCT.papeis.filter((q, k) => q !== p && this.bonecos[5 + k]!.vivo).map((q) => q.pos);
     let melhor = p.pos, m = atual;
-    for (const q of this.mapa.json.defesa[z]) { const n = nota(q) - (outros.includes(q) ? 2 : 0) - dist(b.x, b.y, ...q.p) * 0.05; if (n > m + 0.5) { m = n; melhor = q; } }
+    for (const q of this.mapa.json.defesa[z]) { const n = nota(q) - (outros.includes(q) ? 2 : 0) - this.dist(b.x, b.y, ...q.p) * 0.05; if (n > m + 0.5) { m = n; melhor = q; } }
     p.pos = melhor;
   }
   private atrasarEntrada(b: Boneco, z: Bomb): void {
@@ -867,7 +879,7 @@ export class Round {
   private retake(time: Boneco[]): void {
     const c: Ponto = [this.c4.x, this.c4.y], resta = this.restante(), tr = this.vivos('TR');
     const emDesarme = time.find((b) => b.acao === 'desarmando');
-    const longe = Math.min(...time.map((b) => dist(b.x, b.y, ...c)));
+    const longe = Math.min(...time.map((b) => this.dist(b.x, b.y, ...c)));
     const precisa = time.some((b) => b.c.kit) ? regras.tempo.desarmeKit : regras.tempo.desarme;
     const perdido = !emDesarme && !this.ent.tudoOuNada?.CT && (resta < precisa + longe / 6 || (time.length === 1 && tr >= 3) || (time.length === 2 && tr === 5));
     if (perdido || this.faseCT === 'salvar') {
@@ -878,15 +890,15 @@ export class Round {
     }
     this.faseCT = 'retake';
     // Junta o time antes de entrar, até onde o tempo permite.
-    const perto = time.filter((b) => dist(b.x, b.y, ...c) < 24).length;
+    const perto = time.filter((b) => this.dist(b.x, b.y, ...c) < 24).length;
     const entra = perto >= Math.min(time.length > tr ? 2 : 3, time.length) || resta < precisa + 13 || tr === 0;
-    const candidatos = time.slice().sort((p, q) => (q.c.kit ? 6 : 0) - (p.c.kit ? 6 : 0) + dist(p.x, p.y, ...c) - dist(q.x, q.y, ...c) || p.i - q.i);
+    const candidatos = time.slice().sort((p, q) => (q.c.kit ? 6 : 0) - (p.c.kit ? 6 : 0) + this.dist(p.x, p.y, ...c) - this.dist(q.x, q.y, ...c) || p.i - q.i);
     const quem = emDesarme ?? candidatos[0]!;
     for (const b of time) {
       if (b.acao) continue;
       b.olhar = this.mapa.json.ataque[this.c4.bomb!].entrada[0]!;
-      if (!entra && dist(b.x, b.y, ...c) < 22) { this.parar(b); continue; }
-      if (entra && this.util.CT > 0 && this.t % 20 === 0 && dist(b.x, b.y, ...c) < 26 && tr > 0) {
+      if (!entra && this.dist(b.x, b.y, ...c) < 22) { this.parar(b); continue; }
+      if (entra && this.util.CT > 0 && this.t % 20 === 0 && this.dist(b.x, b.y, ...c) < 26 && tr > 0) {
         // Uma smoke para cobrir o desarme e flashes espaçadas, não tudo de uma vez.
         const lista: Granada[] = this.smokes.length || this.projeteis.some((p) => p.granada === 'smoke') ? ['flash', 'he'] : ['flash', 'smoke', 'he'];
         const g = lista.find((x) => b.granadas.includes(x));
@@ -908,7 +920,7 @@ export class Round {
     if (this.c4.plantada) {
       if (this.restante() <= 0) {
         for (const b of this.bonecos) {
-          const d = dist(b.x, b.y, this.c4.x, this.c4.y);
+          const d = this.dist(b.x, b.y, this.c4.x, this.c4.y);
           if (b.vivo && d < 26) this.ferir(b, Math.floor(420 * Math.exp(-((d / 13) ** 2)) * (b.colete > 0 ? 0.6 : 1)), -1, 'c4', 'c4', false);
         }
         this.eventos.push({ t: this.t, tipo: 'c4', acao: 'explodiu', quem: -1 });

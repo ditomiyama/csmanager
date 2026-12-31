@@ -37,7 +37,7 @@ export function vistoPor(m: Mapa, q: Quadro, meu: number[], fumaca: Uint8Array):
     if (m.celulas[i] === PAREDE) continue;
     const x = (i % m.l) + 0.5, y = Math.floor(i / m.l) + 0.5;
     for (const b of gente) {
-      const dx = x - b.x, dy = y - b.y, d = Math.sqrt(dx * dx + dy * dy);
+      const [bx, by] = m.junto(x, y, b.x, b.y), dx = x - bx, dy = y - by, d = Math.sqrt(dx * dx + dy * dy);
       if (d < 1.5 || ((dx * b.fx + dy * b.fy) / d > 0.57 && m.veChao(b.x, b.y, x, y, temFumaca && d >= 2.5 ? fumaca : undefined, b.baixo))) { v[i] = 1; break; }
     }
   }

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { lerMapa } from '../scripts/ler-mapa';
-import { Mapa, dentro, type Ponto } from '../src/motor/mapa';
+import { dist, Mapa, dentro, type Ponto } from '../src/motor/mapa';
 
 // Os mapas do CS2 só existem no computador de quem gerou o pacote; quando estão lá, passam pelos mesmos testes.
 const pasta = (p: string) => (existsSync(p) ? readdirSync(p) : []);
@@ -26,11 +26,19 @@ for (const arq of [...pasta('mapas').filter((a) => a.endsWith('.json')).map((a) 
     });
     test('caminhos nunca cruzam parede', () => {
       for (const [x, y] of pontos) {
-        let [px, py] = [ox, oy];
+        let [px, py] = [ox, oy], sob = false;
         for (const [qx, qy] of m.caminho(ox, oy, x, y)!) {
-          expect(m.caminhaReto(px, py, qx, qy)).toBe(true);
+          // Troca de andar pela rampa ou escada: um passo só, para a célula vizinha de verdade.
+          if (m.noAnexo(px, py) !== m.noAnexo(qx, qy)) expect(m.trecho(px, py, qx, qy)).toBeLessThan(3);
+          else {
+            // Segue o andar passo a passo, como o jogador, para saber em qual dos dois ele chega.
+            const d = dist(px, py, qx, qy), n = Math.ceil(d / 0.1), antes = sob; let [ax, ay] = [px, py];
+            for (let k = 1; k <= n; k++) { const u = px + ((qx - px) * k) / n, v = py + ((qy - py) * k) / n; sob = m.desce(ax, ay, sob, u, v); [ax, ay] = [u, v]; }
+            expect(m.caminhaReto(px, py, qx, qy, antes, sob)).toBe(true);
+          }
           [px, py] = [qx, qy];
         }
+        expect(sob).toBe(false);
       }
     });
     test('todo spawn chega aos dois bombs', () => {
@@ -42,7 +50,7 @@ for (const arq of [...pasta('mapas').filter((a) => a.endsWith('.json')).map((a) 
     test('CT chega antes do TR nos dois bombs', () => {
       const comp = (o: Ponto, d: Ponto) => {
         let t = 0, [px, py] = o;
-        for (const [x, y] of m.caminho(o[0], o[1], d[0], d[1])!) { t += Math.hypot(x - px, y - py); [px, py] = [x, y]; }
+        for (const [x, y] of m.caminho(o[0], o[1], d[0], d[1])!) { t += m.trecho(px, py, x, y); [px, py] = [x, y]; }
         return t;
       };
       for (const b of [j.bombs.A, j.bombs.B]) expect(comp(j.spawns.CT[0]!, b.centro)).toBeLessThan(comp(j.spawns.TR[0]!, b.centro));

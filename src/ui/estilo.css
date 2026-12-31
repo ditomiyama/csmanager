@@ -70,7 +70,7 @@ footer { margin-top: auto; color: var(--suave); font-size: 14px; } footer p { ma
 .lado.TR { color: var(--tr); } .lado.CT { color: var(--ct); }
 .leitura { display: grid; gap: 10px; background: var(--painel); border-radius: 4px; padding: 14px 16px; }
 .leitura p { margin: 0; } .leitura button { justify-self: start; min-height: 44px; }
-.fila { display: flex; gap: 6px; flex-wrap: wrap; } .fila button { flex: 1 1 auto; min-height: 46px; padding: 0 10px; }
+.fila { display: flex; gap: 6px; flex-wrap: wrap; } .fila button { flex: 1 1 auto; min-height: 46px; padding: 0 10px; } .mapas { display: grid; grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); } .mapas button { padding: 0 4px; }
 .nota { margin: 8px 0 0; color: var(--suave); font-size: 15px; }
 .erro { color: var(--ruim); font-size: 15px; font-weight: 600; }
 .data { color: var(--suave); font-size: 15px; } .mal { color: #ffa195; }
