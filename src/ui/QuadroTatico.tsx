@@ -8,8 +8,8 @@ import { imagemDe, malhaDe, mapaDe } from './mapas';
 /** A tática escolhida desenhada no mapa, com o seu time. */
 export function QuadroTatico({ mapa, lado, time, plano, cor, nome, texto }: { mapa: string; lado: Lado; time: Combatente[]; plano: Plano<TaticaTR | TaticaCT>; cor: string; nome: string; texto: string }) {
   const tela = useRef<HTMLCanvasElement>(null), j = mapaDe(mapa), fundo = useMemo(() => carregarFundo(j, imagemDe(mapa)), [j]);
-  const [bomb, setBomb] = useState<Bomb>('A'), livre = lado === 'TR' && SEM_BOMB.includes(plano.tatica);
-  const chave = `${plano.tatica}${plano.utilitario}${bomb}${time.map((c) => c.id + c.funcao + c.arma + c.granadas.join()).join()}`;
+  const [bomb, setBomb] = useState<Bomb>('A'), livre = lado === 'TR' && !plano.desenho && SEM_BOMB.includes(plano.tatica);
+  const chave = `${plano.tatica}${plano.desenho ? JSON.stringify(plano.desenho) : ''}${plano.utilitario}${bomb}${time.map((c) => c.id + c.funcao + c.arma + c.granadas.join()).join()}`;
   const pl = useMemo(() => planejar(malhaDe(j), lado, time, plano, bomb), [j, chave]);
   useEffect(() => {
     let vivo = true;
@@ -27,7 +27,7 @@ export function QuadroTatico({ mapa, lado, time, plano, cor, nome, texto }: { ma
       <canvas ref={tela} style={{ '--prop': String(proporcao(fundo)) }} role="img" aria-label={`${nome} desenhada no mapa ${j.nome}`} />
       <figcaption><b>{nome}</b><span>{texto}</span>
         {livre && <small>O bomb sai no round. Exemplo no {bomb}. <button class="leve" onClick={() => setBomb(bomb === 'A' ? 'B' : 'A')}>Ver no {bomb === 'A' ? 'B' : 'A'}</button></small>}
-        {lado === 'CT' && <small>Exemplo de posições: elas variam a cada round.</small>}
+        {lado === 'CT' && !plano.desenho && <small>Exemplo de posições: elas variam a cada round.</small>}
       </figcaption>
     </figure>
   );

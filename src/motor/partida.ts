@@ -16,6 +16,7 @@ export interface EstatPartida {
 }
 export interface RoundJogado {
   n: number; ladoMeu: Lado; venci: boolean; motivo: ResultadoRound['motivo']; taticas: [string, string];
+  /** Tática desenhada que usei, para voltar a ela no round seguinte. */ minha?: string;
   compras: [Compra, Compra]; bomb: Bomb; plantou: Bomb | null; armado: boolean;
 }
 /** Tudo que é preciso para continuar uma partida. Só dados simples: vai direto para o save. */
@@ -217,6 +218,8 @@ export const NOMES: Record<string, string> = {
   '212': '2-1-2', '311A': '3-1-1 no A', '311B': '3-1-1 no B', stackA: 'Stack A', stackB: 'Stack B', avanco: 'Avanço agressivo',
   retake: 'Recuado para retake', duplaAwp: 'Dupla de AWP', antiEco: 'Anti-eco',
 };
+/** O nome que o técnico deu ou o da tática pronta. */
+export const nomeDoPlano = (p: Plano<TaticaTR | TaticaCT>): string => p.desenho?.nome ?? NOMES[p.tatica]!;
 
 /** Técnico automático: o adversário, e também o "Auxiliar decide". */
 export function decidir(p: EstadoPartida, t: 0 | 1): Decisao {
@@ -313,6 +316,7 @@ export function concluirRound(p: EstadoPartida, prep: RoundPreparado, r: Resulta
   n.historico.push({
     n: p.round, ladoMeu: meu, venci: vencedor === 0, motivo: r.motivo, taticas: [pl(0), pl(1)], compras: [prep.decisoes[0].compra, prep.decisoes[1].compra],
     bomb: r.bombAlvo, plantou: r.plantou, armado: armado(prep.compras[meu === 'TR' ? 0 : 1].mochilas),
+    ...(prep.decisoes[0].plano.desenho && { minha: prep.decisoes[0].plano.desenho.id }),
   });
   if (n.placar[vencedor] >= alvoDaVitoria(p)) { n.vencedor = vencedor; return n; }
   n.round++;

@@ -133,3 +133,8 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 ## Veto de mapas (31/12/2026)
 - Feito: veto em MD1, MD3 e MD5 na carreira, escolha de lado, domínio de mapa por time e treino de mapa. O veto fica guardado no meio, e carreiras antigas abrem sem mudança.
 - Falta (Fase 7): editor de táticas.
+## Editor de táticas (31/12/2026)
+- Feito: desenhar ataque e defesa no mapa, partindo de uma tática pronta ou do branco, na partida e em "Minhas táticas" no início. O quadro avisa quando a compra não tem as granadas do desenho.
+- Medido na Mirage, 480 rounds de cada: tática pronta, CT vence 51,3%; a mesma copiada para desenho, 47,9%; desenho ao acaso, 69,4%. Nenhum round travou (`scripts/medir-desenho.ts`).
+- As táticas prontas não mudaram (`scripts/impressao.ts` igual em Poço, Mirage, Nuke e Ancient).
+- Falta: finta no desenho, incluir as táticas no arquivo da carreira, testar num celular de verdade.

@@ -8,6 +8,7 @@ import { PacoteCS2 } from './PacoteCS2';
 import { carregarMapas, imagemDe, mapaDaVez, mapaDe, mapasParaJogar } from './mapas';
 import { Times } from './Times';
 import { Carreira } from './Carreira';
+import { MinhasTaticas } from './MinhasTaticas';
 import { Espacos } from './Espacos';
 import { NovaCarreira } from './NovaCarreira';
 import './carreira.css';
@@ -37,6 +38,7 @@ export function App() {
   const [carreira, setCarreira] = useState<{ e: Espaco; c: EstadoCarreira; jogar: boolean } | null>(null);
   const [nova, setNova] = useState<Espaco | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
+  const [taticas, setTaticas] = useState(false);
   const [dados, setDados] = useState<Atual | null>(null);
   const [mapas, setMapas] = useState<number | null>(null);
   useEffect(() => { void carregarMapas().then(() => setMapas(0)); }, []);
@@ -70,6 +72,7 @@ export function App() {
   if (carreira) return <Carreira inicial={carreira.c} espaco={carreira.e} dados={dados} jogarJa={carreira.jogar} sair={() => { setCarreira(null); scrollTo(0, 0); }} />;
   if (nova && dados) return <NovaCarreira dados={dados} voltar={() => setNova(null)} comecar={(c, jogar) => { setCarreira({ e: nova, c, jogar }); setNova(null); scrollTo(0, 0); }} />;
   if (escolhendo && dados) return <Times dados={dados} apaga={salva !== null} voltar={() => setEscolhendo(false)} jogar={(meu, rival, mapa) => setPartida(criarPartida(meu, rival, mapa))} />;
+  if (taticas) return <MinhasTaticas voltar={() => { setTaticas(false); scrollTo(0, 0); }} />;
   return (
     <main class="inicio">
       {aviso && (
@@ -89,6 +92,7 @@ export function App() {
         <h2>Partida avulsa</h2>
         {salva && <button class="largo" onClick={() => setPartida(salva)}>Continuar: {salva.placar[0]} a {salva.placar[1]}, round {salva.round}</button>}
         <button class="largo" disabled={!dados} onClick={() => setEscolhendo(true)}>{salva ? 'Nova partida' : 'Escolher time e jogar'}</button>
+        <button class="largo" onClick={() => { setTaticas(true); scrollTo(0, 0); }}>Minhas táticas</button>
         {dados && <p class="data">Dados de {dados.data.split('-').reverse().join('/')}</p>}
         {semDados && <p>Não foi possível baixar os times. Conecte à internet na primeira vez.</p>}
         <p>{mapasParaJogar().length > 1 ? 'Na partida avulsa você escolhe o mapa. Na carreira, eles saem do veto.' : `Toda partida é no mapa ${mapasParaJogar()[0]!.nome}.`}</p>

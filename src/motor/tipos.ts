@@ -27,8 +27,21 @@ export type TaticaTR =
   | 'meio' | 'fakeAB' | 'fakeBA' | 'contato' | 'pick';
 export type TaticaCT = '212' | '311A' | '311B' | 'stackA' | 'stackB' | 'avanco' | 'retake' | 'duplaAwp' | 'antiEco';
 export interface Ajustes { ritmo: -1 | 0 | 1; agressividade: number; utilitario: 0 | 1 | 2 }
-export interface Plano<T> extends Partial<Ajustes> { tatica: T }
-/** `vaiA` e `vaiB`: o TR ataca aquele bomb, o CT reforça aquele bomb. */
+/** Tática desenhada pelo técnico. Só dados simples: vai para o save e para o worker. */
+export interface Desenho {
+  lado: Lado; /** Bomb atacado. Na defesa não é usado. */ bomb: Bomb;
+  /** Segundo da entrada; 0 sai correndo do nascimento. */ seg: number;
+  /** Vaga de quem leva a C4. */ c4: number;
+  /**
+   * Uma lista por vaga, na ordem de `ordemTR` ou `ordemCT`: a vaga segue a função, então serve para qualquer elenco.
+   * TR: onde espera, por onde passa, onde entra. CT: o posto e para onde olha.
+   */
+  rotas: Ponto[][];
+  granadas: [Granada, Ponto][];
+}
+export interface MinhaTatica extends Desenho { id: string; nome: string; mapa: string }
+/** Com `desenho`, o time segue o desenho; `tatica` fica com a tática pronta mais parecida. */
+export interface Plano<T> extends Partial<Ajustes> { tatica: T; desenho?: MinhaTatica }
 
 export type FimRound = 'eliminacao' | 'bomba' | 'desarme' | 'tempo';
 export type Evento =

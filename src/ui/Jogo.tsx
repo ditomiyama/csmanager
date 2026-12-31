@@ -8,6 +8,7 @@ import { AoVivo, type Gravacao } from './AoVivo';
 import { atualizacao } from './atualizacao';
 import { imagemDe, mapaDe } from './mapas';
 import { Tatica } from './Tatica';
+import { useTaticas } from './taticas';
 import { Retrato } from './Retrato';
 import { FIM_GUIA, Guia } from './Guia';
 import { ligarSom } from '../som/som';
@@ -32,7 +33,7 @@ export function criarPartida(meu: TimePartida, rival: TimePartida, mapa: string)
 
 interface PropsJogo { inicial: EstadoPartida; sair(p: EstadoPartida): void; /** Onde guardar a cada round. Sem isto, é partida avulsa. */ guardar?(p: EstadoPartida): void; voltarPara?: string }
 export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' }: PropsJogo) {
-  const [p, setP] = useState(inicial);
+  const [p, setP] = useState(inicial), minhas = useTaticas();
   const [prefs, setPrefs] = useState<Preferencias>({ ...PREFS, guia: FIM_GUIA });
   const [prep, setPrep] = useState<RoundPreparado | null>(null);
   const [resumo, setResumo] = useState<Resumo | null>(null);
@@ -80,7 +81,7 @@ export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' 
     );
   }
   if (p.vencedor !== null) return <Final p={p} texto={voltarPara} sair={() => sair(p)} />;
-  return <Tatica key={p.round} p={p} prefs={prefs} mudarPrefs={mudarPrefs} mudar={setP} sair={() => sair(p)} jogar={(d: Decisao) => setPrep(prepararRound(p, d))} />;
+  return <Tatica key={p.round} p={p} minhas={minhas} prefs={prefs} mudarPrefs={mudarPrefs} mudar={setP} sair={() => sair(p)} jogar={(d: Decisao) => setPrep(prepararRound(p, d))} />;
 }
 
 function Cartaz({ p, venci, titulo, final }: { p: EstadoPartida; venci: boolean; titulo: string; final?: boolean }) {

@@ -2,34 +2,34 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
   NOMES, comprar, decidir, lado, lerRival, pausar, sugerirCompra, type Compra, type Decisao, type EstadoPartida,
 } from '../motor/partida';
-import { ARMAS, type ArmaId, type Funcao, type TaticaCT, type TaticaTR } from '../motor/tipos';
+import { baseDe, faltam, serve } from '../motor/desenho';
+import { ARMAS, type ArmaId, type Funcao, type MinhaTatica, type Plano, type TaticaCT, type TaticaTR } from '../motor/tipos';
+import { Editor } from './Editor';
+import { malhaDe, mapaDe } from './mapas';
+import { CT, TR, emPalavras, type Taticas } from './taticas';
 import type { Preferencias } from '../dados/save';
 import { Arma } from './Icones';
 import { QuadroTatico } from './QuadroTatico';
 import { Retrato } from './Retrato';
 import { Guia } from './Guia';
 
-const TR: [TaticaTR, string][] = [
-  ['default', 'Espalha e escolhe na hora. Sofre contra avanço.'], ['executeA', 'Smokes e entrada no A. Sofre contra stack A.'], ['executeB', 'Smokes e entrada no B. Sofre contra stack B.'],
-  ['splitA', 'A por dois lados. Precisa vencer o meio.'], ['splitB', 'B por dois lados. Precisa vencer o meio.'], ['meio', 'Domina o meio e abre o mapa.'],
-  ['rushA', 'Chega antes da rotação. Sofre contra stack.'], ['rushB', 'Chega antes da rotação. Sofre contra stack.'], ['fakeAB', 'Barulho no A, entrada no B.'], ['fakeBA', 'Barulho no B, entrada no A.'],
-  ['contato', 'Sem granada e em silêncio. Bom contra quem reage a barulho.'], ['pick', 'Procura a primeira kill. Bom contra avanço.'],
-];
-const CT: [TaticaCT, string][] = [
-  ['212', 'Equilibrada, sem ponto muito forte.'], ['311A', 'Três no A. B fica com um.'], ['311B', 'Três no B. A fica com um.'], ['stackA', 'Aposta no A. O B fica quase aberto.'], ['stackB', 'Aposta no B. O A fica quase aberto.'],
-  ['avanco', 'Busca informação e kill cedo. Sofre contra pick.'], ['retake', 'Cede espaço e retoma junto.'], ['duplaAwp', 'Dois snipers no meio. Cara e frágil no rush.'], ['antiEco', 'De longe, sem dar arma de graça.'],
-];
 const COMPRAS: [Compra, string][] = [['eco', 'Eco'], ['half', 'Half'], ['force', 'Force'], ['full', 'Full'], ['duplaAwp', 'Dupla AWP']];
 const FUNCOES: [Funcao, string][] = [['entry', 'Entra primeiro'], ['suporte', 'Leva a C4'], ['ancora', 'Segura o bomb'], ['awp', 'AWP'], ['lurker', 'Lurk'], ['igl', 'Chama o jogo']];
 
-interface Props { p: EstadoPartida; prefs: Preferencias; mudarPrefs(p: Preferencias): void; mudar(p: EstadoPartida): void; jogar(d: Decisao): void; sair(): void }
+interface Props { p: EstadoPartida; minhas: Taticas; prefs: Preferencias; mudarPrefs(p: Preferencias): void; mudar(p: EstadoPartida): void; jogar(d: Decisao): void; sair(): void }
 
-export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
+export function Tatica({ p, minhas, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
   const l = lado(p, 0), opcoes = l === 'TR' ? TR : CT;
   const [tatica, setTatica] = useState<TaticaTR | TaticaCT>(() => {
     const u = p.historico.at(-1)?.taticas[0] as TaticaTR | TaticaCT | undefined;
     return u && opcoes.some(([k]) => k === u) ? u : opcoes[0]![0];
   });
+  // As desenhadas para este mapa e este lado. A usada no round anterior volta escolhida.
+  const j = mapaDe(p.mapa), malha = malhaDe(j), desenhos = (minhas.lista ?? []).filter((t) => t.mapa === j.id && t.lado === l);
+  const [propria, setPropria] = useState<string | null>(() => p.historico.at(-1)?.minha ?? null);
+  const desenho = desenhos.find((t) => t.id === propria && serve(malha, t));
+  const [editando, setEditando] = useState<MinhaTatica | 'nova' | null>(null), [apaga, setApaga] = useState(false);
+  const escolher = (k: TaticaTR | TaticaCT) => { setTatica(k); setPropria(null); setApaga(false); };
   const [compra, setCompra] = useState<Compra>(() => sugerirCompra(p, 0));
   const [armas, setArmas] = useState<(ArmaId | null)[]>([null, null, null, null, null]);
   const [funcoes, setFuncoes] = useState<Funcao[]>(() => p.times[0].jogadores.map((j) => j.funcao));
@@ -42,17 +42,23 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
   const previa = useMemo(() => comprar(p, 0, { compra, armas }), [p, compra, armas]);
   const [pausou, setPausou] = useState(false);
 
-  const decisao = (): Decisao => ({ plano: { tatica, ritmo, agressividade: agr, utilitario: util }, compra, armas, funcoes });
+  const plano: Plano<TaticaTR | TaticaCT> = { tatica: desenho ? baseDe(malha, desenho) : tatica, ritmo, agressividade: agr, utilitario: util, ...(desenho && { desenho }) };
+  const nome = desenho?.nome ?? NOMES[tatica]!;
+  const decisao = (): Decisao => ({ plano, compra, armas, funcoes });
   useEffect(() => { setResta(prefs.tempoTatica); }, [prefs.tempoTatica]);
   useEffect(() => {
-    if (!prefs.tempoTatica) return;
+    // Desenhando, o relógio espera.
+    if (!prefs.tempoTatica || editando) return;
     if (resta <= 0) { jogar(decisao()); return; }
     const id = setTimeout(() => setResta((r) => (r - 1) as typeof r), 1000);
     return () => clearTimeout(id);
-  }, [resta, prefs.tempoTatica]);
+  }, [resta, prefs.tempoTatica, editando]);
 
   const time = p.times[0].jogadores.map((j, i) => ({ id: j.id, nick: j.nick, atrib: j.atrib, funcao: funcoes[i]!, ...previa.mochilas[i]! }));
   const catalogo = (Object.entries(ARMAS) as [ArmaId, (typeof ARMAS)[ArmaId]][]).filter(([, a]) => !a.lado || a.lado === l);
+  const semGranada = desenho ? faltam(desenho, time).filter(Boolean).length : 0;
+  if (editando) return <Editor mapa={p.mapa} lado={l} time={time} cor={p.times[0].cor} tatica={editando === 'nova' ? undefined : editando} partida={tatica} nome={`Minha tática ${(minhas.lista?.length ?? 0) + 1}`}
+    salvar={(t) => { void minhas.salvar(t); setPropria(t.id); setApaga(false); setEditando(null); scrollTo(0, 0); }} fechar={() => { setEditando(null); scrollTo(0, 0); }} />;
   return (
     <main class={`tela tatica em-${aba}`}>
       <header class="placar-topo">
@@ -63,17 +69,22 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
       </header>
       <div class="mesa">
         <h1 class={`vez lado ${l}`}>{l === 'TR' ? 'Vamos atacar' : 'Vamos defender'}{prefs.tempoTatica > 0 && <em>{resta}</em>}</h1>
-        <QuadroTatico mapa={p.mapa} lado={l} time={time} plano={{ tatica, ritmo, utilitario: util }} cor={p.times[0].cor} nome={NOMES[tatica]!} texto={opcoes.find(([k]) => k === tatica)![1]} />
+        <QuadroTatico mapa={p.mapa} lado={l} time={time} plano={plano} cor={p.times[0].cor} nome={nome} texto={desenho ? `${emPalavras(desenho)}${semGranada ? ` Nesta compra ${semGranada === 1 ? 'falta 1 granada' : `faltam ${semGranada} granadas`}.` : ''}` : opcoes.find(([k]) => k === tatica)![1]} />
       </div>
       <div class="painel">
       <Guia tela="tatica" prefs={prefs} mudarPrefs={mudarPrefs} />
       {leitura.amostra > 0 && <p class="dica">{leitura.texto}</p>}
       <div class={`passos ${l}`} role="tablist" aria-label="Decisões do round">
-        {([['tatica', 'Tática', NOMES[tatica]!], ['compra', 'Compra', COMPRAS.find(([k]) => k === compra)![1]], ['ajustes', 'Ajustes', `Ritmo ${['lento', 'normal', 'rápido'][ritmo + 1]}`]] as const).map(([k, n, s]) => <button key={k} role="tab" aria-selected={aba === k} onClick={() => setAba(k)}><b>{n}</b><small>{s}</small></button>)}
+        {([['tatica', 'Tática', nome], ['compra', 'Compra', COMPRAS.find(([k]) => k === compra)![1]], ['ajustes', 'Ajustes', `Ritmo ${['lento', 'normal', 'rápido'][ritmo + 1]}`]] as const).map(([k, n, s]) => <button key={k} role="tab" aria-selected={aba === k} onClick={() => setAba(k)}><b>{n}</b><small>{s}</small></button>)}
       </div>
       {aba === 'tatica' && <>
       <div class={`taticas ${l}`} role="group" aria-label="Tática">
-        {opcoes.map(([k, texto]) => <button key={k} class={tatica === k ? 'ativo' : ''} aria-pressed={tatica === k} onClick={() => setTatica(k)}>{NOMES[k]}<small>{texto}</small></button>)}
+        {desenhos.map((t) => <button key={t.id} class={`minha${desenho === t ? ' ativo' : ''}`} aria-pressed={desenho === t} onClick={() => { setPropria(t.id); setApaga(false); if (!serve(malha, t)) setEditando(t); }}>{t.nome}<small>{emPalavras(t)}</small></button>)}
+        {opcoes.map(([k, texto]) => <button key={k} class={!desenho && tatica === k ? 'ativo' : ''} aria-pressed={!desenho && tatica === k} onClick={() => escolher(k)}>{NOMES[k]}<small>{texto}</small></button>)}
+      </div>
+      <div class="fila">
+        <button disabled={!minhas.lista} onClick={() => setEditando('nova')}>Desenhar tática</button>
+        {desenho && <><button onClick={() => setEditando(desenho)}>Editar</button><button onClick={() => { if (!apaga) { setApaga(true); return; } void minhas.apagar(desenho.id); setPropria(null); setApaga(false); }}>{apaga ? 'Apagar mesmo?' : 'Apagar'}</button></>}
       </div>
       <div class="leitura">
         {leitura.amostra === 0 && <p>{leitura.texto}</p>}

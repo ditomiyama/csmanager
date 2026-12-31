@@ -1,12 +1,12 @@
 import type { RoundPreparado } from './partida';
-import { NOMES, armado } from './partida';
+import { NOMES, armado, nomeDoPlano } from './partida';
 import type { Evento, Lado, ResultadoRound } from './tipos';
 
 export interface Resumo { titulo: string; porque: string; destaque: string; conselho: string; /** Quem mais pesou no round: 0 a 4 TR, 5 a 9 CT. */ melhor: number }
 
 /** Explica o round com fatos que aconteceram nele. */
 export function resumir(meu: Lado, prep: RoundPreparado, r: ResultadoRound, ev: Evento[], nicks: string[]): Resumo {
-  const venci = r.vencedor === meu, tr = prep.entrada.planoTR.tatica, ct = prep.entrada.planoCT.tatica;
+  const venci = r.vencedor === meu, ct = prep.entrada.planoCT.tatica;
   const minha = (i: number) => (i < 5) === (meu === 'TR');
   const abre = ev.find((e) => e.tipo === 'kill' && e.abertura);
   const abri = abre?.tipo === 'kill' ? minha(abre.de) : null;
@@ -34,6 +34,6 @@ export function resumir(meu: Lado, prep: RoundPreparado, r: ResultadoRound, ev: 
   else if (meu === 'TR' && !venci && !r.plantou) conselho = cegos < 2 ? 'Entramos com pouco utilitário. Um execute com smokes e flashes ajudaria.' : `${NOMES[ct]} segurou bem. Tente o outro bomb ou um fake.`;
   else if (meu === 'TR' && !venci) conselho = 'Plantamos, mas perdemos o pós-plant. O retake deles funcionou.';
   else if (meu === 'CT' && !venci) conselho = r.bombAlvo === 'A' ? 'Eles foram para o A. Reforçar com 3-1-1 no A é uma resposta.' : 'Eles foram para o B. Reforçar com 3-1-1 no B é uma resposta.';
-  else conselho = `${NOMES[meu === 'TR' ? tr : ct]} funcionou. Repetir demais facilita a leitura deles.`;
+  else conselho = `${nomeDoPlano(meu === 'TR' ? prep.entrada.planoTR : prep.entrada.planoCT)} funcionou. Repetir demais facilita a leitura deles.`;
   return { titulo: venci ? 'Round nosso' : 'Round deles', porque: causas.length ? `${fim}: ${causas.join(', ')}.` : `${fim}.`, destaque, conselho, melhor: melhor.i };
 }

@@ -24,7 +24,7 @@ export interface Boneco {
   vivo: boolean; cego: number; bala: number; recarregando: number; espera: number; sequencia: number; ultimoTiro: number;
   movendo: boolean; correndo: boolean; alvo: number; reagir: number; ocupado: number; acao: '' | 'plantando' | 'desarmando' | 'lancando';
   granadas: Granada[]; caminho: Ponto[]; meta: Ponto | null; olhar: Ponto | null; correr: boolean;
-  via: Ponto[]; sabe: (Saber | null)[]; ve: boolean[]; forma: number; esperaAte: number; salvando: boolean;
+  /** Quantos pontos da rota já passou. */ passou: number; sabe: (Saber | null)[]; ve: boolean[]; forma: number; esperaAte: number; salvando: boolean;
   /** Item no chão que está indo buscar. */
   pegar: NoChao | null;
   /** Está na passagem que cruza por baixo de outra? E o lugar para onde vai? */
@@ -94,6 +94,8 @@ export class Round {
     this.util = { TR: ent.planoTR.utilitario ?? 1, CT: ent.planoCT.utilitario ?? 1 };
     this.guiaTR = montarTR(mapa, ent.tr, ent.planoTR, this.rng);
     this.guiaCT = montarCT(mapa, ent.ct, ent.planoCT, this.rng);
+    // Economizar: só metade das granadas desenhadas.
+    for (const [g, l] of [[this.guiaTR, 'TR'], [this.guiaCT, 'CT']] as const) if (g.fila && this.util[l] === 0) g.fila = g.fila.slice(0, Math.ceil(g.fila.length / 2));
     const criar = (c: Combatente, lado: Lado, k: number): Boneco => {
       const [x, y] = mapa.json.spawns[lado][k]!;
       const i = this.bonecos.length;
@@ -101,7 +103,7 @@ export class Round {
         i, lado, c: { ...c }, x, y, ang: lado === 'TR' ? Math.PI : 0, vida: 100, colete: c.colete, vivo: true, cego: 0,
         bala: ARMAS[c.arma].pente, recarregando: 0, espera: 0, sequencia: 0, ultimoTiro: -99, movendo: false, correndo: false,
         alvo: -1, reagir: 0, ocupado: 0, acao: '', granadas: c.granadas.slice(), caminho: [], meta: null, olhar: null, correr: true,
-        via: [], sabe: new Array(10).fill(null), ve: new Array(10).fill(false),
+        passou: 0, sabe: new Array(10).fill(null), ve: new Array(10).fill(false),
         // Dia bom ou ruim: quanto menos consistente, mais varia.
         forma: this.rng.normal() * (0.11 - 0.0008 * c.atrib.consistencia), esperaAte: 0, salvando: false, pegar: null, baixo: false, metaBaixo: false,
       };
@@ -700,9 +702,11 @@ export class Round {
         this.faseTR = 'entrar';
         this.eventos.push({ t: this.t, tipo: 'fase', texto: `entrada:${g.bomb}` });
         for (const b of time) b.esperaAte = this.t + seg(g.papeis[b.i]!.atraso);
-      } else return;
+      } else { if (g.fila) this.jogarFila(time, g.fila, 48); return; }
     }
     if (this.faseTR === 'entrar') {
+      // O que faltou sai no caminho, enquanto ainda ajuda a entrar.
+      if (g.fila?.length && this.t - this.tEntrar < seg(g.execSeg === 0 ? 30 : 12)) this.jogarFila(time, g.fila, 30);
       const salvar = resta < 14 && !this.ent.tudoOuNada?.TR && !time.some((b) => b.i === this.c4.com && this.dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 30);
       // Com mais gente que o CT, entra logo: basta um já dentro, e quem foi segurar um ângulo longe do centro também conta.
       const mais = time.length > this.vivos('CT');
@@ -724,22 +728,21 @@ export class Round {
           continue;
         }
         const entrou = this.chegou(b, p.entrada, 2.2);
-        if (entrou || b.via === p.via.slice(0)) b.olhar = bomb.centro;
+        if (entrou) b.olhar = bomb.centro;
         if (entrou || (b.meta && b.meta[0] === bomb.centro[0])) this.ir(b, this.chegou(b, bomb.centro, 3) ? p.pos : bomb.centro, false);
         else if (!(b.meta && b.meta[0] === p.pos[0] && b.meta[1] === p.pos[1])) this.ir(b, this.passo(b, p.via, p.entrada), true);
       }
       if (this.t % 20 === 0 && this.util.TR > 0) this.flashDeApoio(time, bomb.centro);
     }
   }
-  /** Próximo ponto da rota: passa pelo desvio (split pelo meio) antes da entrada. */
+  /** Próximo ponto da rota: passa pelos desvios, em ordem, antes da entrada. */
   private passo(b: Boneco, via: Ponto[], fim: Ponto): Ponto {
-    if (via.length && !b.via.length && !this.chegou(b, via[0]!, 2)) return via[0]!;
-    if (via.length) b.via = via;
+    while (b.passou < via.length) { if (!this.chegou(b, via[b.passou]!, 2)) return via[b.passou]!; b.passou++; }
     return fim;
   }
   private trocarBomb(time: Boneco[]): void {
     const g = this.guiaTR;
-    g.bomb = g.bomb === 'A' ? 'B' : 'A'; g.peloMeio = [];
+    g.bomb = g.bomb === 'A' ? 'B' : 'A'; g.peloMeio = []; g.fila = undefined;
     const a = this.mapa.json.ataque[g.bomb];
     time.forEach((b, k) => {
       Object.assign(g.papeis[b.i]!, { espera: a.espera[k]!, via: [], entrada: a.entrada[k]!, pos: a.pos[k]! });
@@ -751,8 +754,19 @@ export class Round {
   private preparar(time: Boneco[]): void {
     const g = this.guiaTR;
     this.faseTR = 'preparar';
-    const n = g.usaUtil ? this.jogarSerie(time, g.bomb, this.util.TR === 0 ? 1 : g.maxGran) : 0;
-    this.tEntrar = this.t + seg(n > 0 ? 2.6 : 0.4);
+    const n = g.fila ? this.jogarFila(time, g.fila, 48) : g.usaUtil ? this.jogarSerie(time, g.bomb, this.util.TR === 0 ? 1 : g.maxGran) : 0;
+    this.tEntrar = this.t + seg(n > 0 ? (g.fila?.length ? 3.8 : 2.6) : 0.4);
+  }
+  /** Granadas desenhadas pelo técnico: joga quem está mais perto e tem. O que não sai agora continua na fila. */
+  private jogarFila(time: Boneco[], fila: [Granada, Ponto][], alcance: number): number {
+    let n = 0;
+    for (let k = 0; k < fila.length;) {
+      const [g, p] = fila[k]!, longe = (q: Boneco) => this.dist(q.x, q.y, p[0], p[1]);
+      // Fogo, HE e flash não caem em cima de companheiro.
+      const b = g !== 'smoke' && time.some((q) => longe(q) < 5) ? undefined : time.filter((q) => q.granadas.includes(g) && !q.acao && q.i !== this.buscaC4 && longe(q) < alcance).sort((q, w) => longe(q) - longe(w) || q.i - w.i).find((q) => this.lancar(q, g, p));
+      if (b) { fila.splice(k, 1); n++; } else k++;
+    }
+    return n;
   }
   /** Granadas da execução: smokes nos ângulos, fogo nos cantos e flash por último. */
   private jogarSerie(time: Boneco[], bomb: Bomb, maximo: number): number {
@@ -833,6 +847,7 @@ export class Round {
       }
       return;
     }
+    if (g.fila?.length && this.t < seg(45)) this.jogarFila(time.filter((b) => this.chegou(b, g.papeis[b.i - 5]!.pos.p, 3)), g.fila, 40);
     for (const b of time) {
       if (b.acao) continue;
       const p = g.papeis[b.i - 5]!;

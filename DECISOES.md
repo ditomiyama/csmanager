@@ -110,3 +110,8 @@
 - **Rival no veto:** tira onde você o supera e escolhe onde ele supera você, com uma incerteza pequena e fixa por série.
 - **"Começar jogando"** deixa o primeiro veto com o auxiliar, para seguir em 4 toques. A partida avulsa continua com escolha livre do mapa.
 - Os jogos entre times do computador não têm mapa: seguem na conta rápida.
+- **31/12/2026, editor de táticas.** O desenho guarda cinco rotas, granadas, alvo, segundo da entrada e quem leva a C4 (`Desenho` em `tipos.ts`). Cada rota é de uma vaga, e a vaga segue a função do jogador: a mesma tática serve para outro elenco.
+- **Sem bônus:** `montarTR` e `montarCT` transformam o desenho no mesmo guia das táticas prontas. O IGL continua lendo o round por `baseDe`, a tática pronta mais parecida.
+- **Quem joga a granada** é o companheiro mais perto que a tem. O que não sai na execução sai no caminho. "Economizar" joga metade.
+- **Copiar uma pronta** é o ponto de partida do editor. A finta dos fakes não é copiada, e no desenho não há como pedir uma.
+- **Só o técnico usa os desenhos:** o "Auxiliar decide" e os jogos simulados seguem com as táticas prontas. Ficam no aparelho (`taticas` no IndexedDB), fora do arquivo da carreira.

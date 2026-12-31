@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MapaJson } from '../motor/mapa';
 import { dist } from '../motor/mapa';
-import { NOMES, lado, type EstadoPartida, type RoundPreparado } from '../motor/partida';
+import { lado, nomeDoPlano, type EstadoPartida, type RoundPreparado } from '../motor/partida';
 import type { FimDoWorker, Quadro } from '../motor/quadro';
 import { ARMAS, type ArmaId, type Evento } from '../motor/tipos';
 import type { Pedido, Resposta } from '../motor/worker';
@@ -207,7 +207,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
           <button disabled={!marcos.some((m) => m.t < (q?.t ?? 0) - 45)} onClick={() => irPara((marcos.filter((m) => m.t < (q?.t ?? 0) - 45).at(-1)?.t ?? 0) - 30)}>Lance anterior</button>
           <button disabled={!marcos.some((m) => m.t > (q?.t ?? 0) + 31)} onClick={() => irPara(marcos.find((m) => m.t > (q?.t ?? 0) + 31)!.t - 30)}>Próximo lance</button>
         </div>
-      ) : <p class="plano" aria-label="Plano do round"><b>{NOMES[(meuTR ? prep.entrada.planoTR : prep.entrada.planoCT).tatica]}</b><span>{painel?.chamou ?? `${igl.nick} chama o jogo`}</span></p>}
+      ) : <p class="plano" aria-label="Plano do round"><b>{nomeDoPlano(meuTR ? prep.entrada.planoTR : prep.entrada.planoCT)}</b><span>{painel?.chamou ?? `${igl.nick} chama o jogo`}</span></p>}
       <div class="controles">
         <button onClick={() => setPausado(!pausado)}>{pausado ? 'Continuar' : 'Pausar'}</button>
         {([1, 2, 4] as const).map((v) => <button key={v} class={prefs.velocidade === v ? 'ativo' : ''} aria-pressed={prefs.velocidade === v} onClick={() => mudarPrefs({ ...prefs, velocidade: v })}>{v}x</button>)}

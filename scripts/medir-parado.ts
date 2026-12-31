@@ -19,7 +19,7 @@ for (let s = 0; s < N; s++) {
     teve = true; conta++;
     const c = mapa.json.bombs[r.guiaTR.bomb].centro, d = v.reduce((m, b) => m + dist(b.x, b.y, ...c), 0) / v.length;
     if (v.some((b) => b.alvo >= 0 || b.acao) || d < perto - 1) { perto = Math.min(perto, d); parado = 0; } else parado++;
-    if (parado > pior) { pior = parado; const i = r as unknown as { buscaC4: number; tEntrar: number }; onde = `${r.faseTR}${r.c4.com < 0 ? ' c4 no chão' : ''} t${(r.t / 20).toFixed(0)} exec${r.guiaTR.execSeg.toFixed(0)} bomb${r.guiaTR.bomb} c4com${r.c4.com} busca${i.buscaC4} | ` + v.map((b) => `${b.i}:${dist(b.x, b.y, ...c).toFixed(0)}m cam${b.caminho.length} meta${b.meta ? dist(...b.meta, ...c).toFixed(0) : '-'} esp${b.esperaAte > r.t} peg${b.pegar?.item ?? '-'} salva${b.salvando} via${b.via.length} (${b.x.toFixed(0)},${b.y.toFixed(0)} ${mapa.nomeArea(b.x, b.y)})`).join(' ') ; }
+    if (parado > pior) { pior = parado; const i = r as unknown as { buscaC4: number; tEntrar: number }; onde = `${r.faseTR}${r.c4.com < 0 ? ' c4 no chão' : ''} t${(r.t / 20).toFixed(0)} exec${r.guiaTR.execSeg.toFixed(0)} bomb${r.guiaTR.bomb} c4com${r.c4.com} busca${i.buscaC4} | ` + v.map((b) => `${b.i}:${dist(b.x, b.y, ...c).toFixed(0)}m cam${b.caminho.length} meta${b.meta ? dist(...b.meta, ...c).toFixed(0) : '-'} esp${b.esperaAte > r.t} peg${b.pegar?.item ?? '-'} salva${b.salvando} via${b.passou} (${b.x.toFixed(0)},${b.y.toFixed(0)} ${mapa.nomeArea(b.x, b.y)})`).join(' ') ; }
   }
   if (!teve) continue;
   vantagens++; soma += conta / 20; if (r.fim.vencedor === 'TR') ganhou++;

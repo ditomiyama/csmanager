@@ -1,6 +1,8 @@
 import { openDB } from 'idb';
 import type { Carreira } from '../carreira/tipos';
 import type { EstadoPartida } from '../motor/partida';
+import { pareceTatica } from '../motor/desenho';
+import type { MinhaTatica } from '../motor/tipos';
 import { VERSAO_PACOTE, type PacoteCS2 } from './pacote';
 
 /** Formato do save. Ao mudar a estrutura, aumente a versão e acrescente uma migração. */
@@ -35,6 +37,13 @@ export async function lerPrefs(): Promise<Preferencias> {
 }
 export async function guardarDados(d: unknown): Promise<void> { await (await banco()).put('dados', d, 'atual'); }
 export async function lerDados(): Promise<unknown> { return (await banco()).get('dados', 'atual'); }
+
+// ---------- táticas desenhadas ----------
+export const VERSAO_TATICAS = 1;
+/** Um registro estragado sai da lista em vez de derrubar as outras. */
+export const abrirTaticas = (g: unknown): MinhaTatica[] => { const l = (g as Guardado | undefined)?.dados; return (g as Guardado | undefined)?.versao === VERSAO_TATICAS && Array.isArray(l) ? l.filter(pareceTatica) : []; };
+export async function guardarTaticas(l: MinhaTatica[]): Promise<void> { await (await banco()).put('dados', { versao: VERSAO_TATICAS, dados: l } satisfies Guardado, 'taticas'); }
+export async function lerTaticas(): Promise<MinhaTatica[]> { return abrirTaticas(await (await banco()).get('dados', 'taticas')); }
 
 // ---------- pacote do CS2: só neste aparelho ----------
 export async function guardarPacote(p: PacoteCS2 | null): Promise<void> { const db = await banco(); if (p) await db.put('dados', p, 'pacote-cs2'); else await db.delete('dados', 'pacote-cs2'); }

@@ -245,3 +245,21 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 .paleta { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .paleta button { padding: 0; color: #0c1117; font-size: 22px; } .paleta [aria-pressed='true'] { outline: 3px solid var(--texto); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 @media (min-width: 700px) { .capa::after { background: linear-gradient(90deg, var(--fundo), transparent 14%, transparent 86%, var(--fundo)), linear-gradient(rgba(21, 18, 15, 0.35), rgba(21, 18, 15, 0) 30%, rgba(21, 18, 15, 0.55) 62%, var(--fundo) 97%); } }
+/* ---------- desenhar tática ---------- */
+.taticas .minha { box-shadow: inset 4px 0 var(--texto); overflow: hidden; text-overflow: ellipsis; }
+.editor { --l: var(--tr); max-width: none; height: 100dvh; min-height: 600px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 0; padding: calc(8px + var(--alto)) 0 0; } .editor.CT { --l: var(--ct); }
+.editor header { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 8px; padding: 0 12px 8px; } .editor header .campo { font: 700 22px/1 var(--titulo); }
+.lousa { position: relative; min-height: 0; overflow: hidden; } .lousa canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.lupa { position: absolute; right: 8px; bottom: 8px; display: grid; gap: 6px; } .lupa button { width: 46px; min-height: 46px; padding: 0; font-size: 26px; background: rgba(34, 29, 24, 0.88); }
+.ferramentas { display: grid; gap: 6px; padding: 0 12px; } .instrucao { margin: 0 -12px; padding: 7px 12px; min-height: 53px; display: grid; align-items: center; font-size: 15px; line-height: 1.3; font-weight: 600; background: var(--painel); } .instrucao.alerta-desenho { background: #46340f; }
+.vagas, .pincel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } .vagas button { min-height: 50px; padding: 3px 4px; display: grid; align-content: center; } .vagas b { font-size: 18px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vagas small { font: 600 14px/1.1 var(--titulo); }
+.vagas .ativo, .vagas .ativo:hover:not(:disabled) { background: var(--l); color: #15120f; } .pincel button { position: relative; min-height: 46px; padding: 0 4px; } .pincel i { margin-left: 5px; font-style: normal; color: var(--l); } .pincel .ativo i { color: inherit; }
+.consertar { display: flex; gap: 5px; } .consertar button { flex: 1 1 0; min-height: 46px; padding: 0 6px; background: var(--painel); font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plano-desenho { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; } .plano-desenho div { display: flex; align-items: center; gap: 5px; } .plano-desenho button { min-width: 46px; min-height: 46px; padding: 0; font-size: 22px; } .plano-desenho span { flex: 1; padding: 0 4px; text-align: center; font: 700 18px/1.1 var(--titulo); }
+.editor .rodape { position: static; padding: 8px 12px max(10px, env(safe-area-inset-bottom)); background: none; }
+.desenhadas { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; } .desenhadas li { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 14px; background: var(--painel); border-radius: 4px; box-shadow: inset 4px 0 var(--tr); } .desenhadas.CT li { box-shadow: inset 4px 0 var(--ct); }
+.desenhadas div { flex: 1; min-width: 0; } .desenhadas b { display: block; font: 700 21px/1.1 var(--titulo); overflow-wrap: anywhere; } .desenhadas small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; color: var(--suave); } .desenhadas button { padding: 0 10px; }
+@media (orientation: landscape) and (min-width: 640px) {
+  .editor { min-height: 0; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.2fr) minmax(320px, 1fr); grid-template-areas: 'lousa topo' 'lousa lado' 'lousa rodape'; padding-top: 8px; }
+  .editor header { grid-area: topo; } .lousa { grid-area: lousa; margin-top: -8px; } .ferramentas { grid-area: lado; overflow-y: auto; align-content: start; } .editor .rodape { grid-area: rodape; }
+}
