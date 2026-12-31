@@ -68,7 +68,7 @@ Limites dos dados atuais:
 - Os testes de tela importam carreiras geradas por `scripts/carreiras-de-teste.ts`.
 
 Pendências da Fase 6:
-- Veto de mapas e treino por mapa: só existe um mapa jogável. Não há botão para isso na tela.
+- Veto de mapas e treino por mapa: feitos em 31/12/2026, ver o fim deste arquivo.
 - Emprestar um jogador seu a outro clube.
 - As partidas dos outros times usam conta rápida (medida em 150 partidas do motor), não o motor completo.
 - Economia e dificuldade foram ajustadas por simulação; falta gente jogando várias temporadas.
@@ -130,3 +130,6 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Vitória do CT com economia, em partidas não usadas no ajuste: Poço 47,6%, Mirage 53,8%, Dust II 52,7%, Inferno 51,0%, Ancient 53,5%, Anubis 48,7%, Cache 53,0%, Nuke 47,7% (cerca de 1.700 rounds cada; Ancient, 3.500). Todos na meta de 47% a 55%, mas o número varia uns 3 pontos entre sorteios.
 - Extremos resolvidos: Execute B da Nuke de 30% para 48%, Pick da Anubis de 71% para 60%, retake da Inferno de 26% para 52%, Rush A da Mirage de 35% para 50%.
 - Falta: Controle de meio da Ancient (CT entre 29% e 44%), Fake no A da Mirage (31% a 49%), Stack A do Poço e da Inferno (63% a 66%), Fake no A (59% a 66%) e Rush B (36% a 46%) da Dust II.
+## Veto de mapas (31/12/2026)
+- Feito: veto em MD1, MD3 e MD5 na carreira, escolha de lado, domínio de mapa por time e treino de mapa. O veto fica guardado no meio, e carreiras antigas abrem sem mudança.
+- Falta (Fase 7): editor de táticas.

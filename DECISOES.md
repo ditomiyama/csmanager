@@ -104,3 +104,9 @@
 - **Medido e descartado:** mudar para onde o defensor olha, segunda flash na execução, molotov nos cantos no retake, prender o CT no stack e o IGL do TR trocar de bomb no meio da entrada. Nenhum melhorou.
 - **Stack** continua acima de 60% em alguns mapas: ganha mais de 90% quando acerta o bomb. É uma aposta.
 - **Morte depois do fim:** quem morria no mesmo instante do desarme contava como vivo e morto. Depois do fim ninguém mais se fere.
+- **31/12/2026, veto de mapas na carreira.** Ordem dos campeonatos com 7 mapas: MD1 tira 2, 3 e 1 e o outro escolhe o lado; MD3 tira 1 e 1, cada um escolhe um, tira 1 e 1; MD5 tira 1 e 1 e cada um escolhe dois. O rival de quem escolheu o mapa escolhe o lado, e no que sobra a faca decide. Começa quem está mais alto no ranking. Com menos mapas no aparelho a ordem encurta; sem mapas suficientes para a série não há veto.
+- **Domínio de mapa** (`veto.ts`), de 0 a 100 por time: sem ele o veto seria enfeite. A base de dados não tem número por mapa, então é estimado, e a tela diz isso. Todos os times têm a mesma soma, em ordem própria. Sobe com o treino "Mapa" e com partidas, e volta aos poucos sem prática. Os rivais não treinam mapa.
+- **Peso do domínio:** 0,26% nos atributos por ponto. Medido na Mirage com o mesmo time dos dois lados, 82 contra 42: 54,8% dos rounds e 66% de 140 partidas. Com 0,12% eram 51,2% dos rounds, pouco para o veto importar.
+- **Rival no veto:** tira onde você o supera e escolhe onde ele supera você, com uma incerteza pequena e fixa por série.
+- **"Começar jogando"** deixa o primeiro veto com o auxiliar, para seguir em 4 toques. A partida avulsa continua com escolha livre do mapa.
+- Os jogos entre times do computador não têm mapa: seguem na conta rápida.

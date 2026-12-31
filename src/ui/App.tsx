@@ -91,7 +91,7 @@ export function App() {
         <button class="largo" disabled={!dados} onClick={() => setEscolhendo(true)}>{salva ? 'Nova partida' : 'Escolher time e jogar'}</button>
         {dados && <p class="data">Dados de {dados.data.split('-').reverse().join('/')}</p>}
         {semDados && <p>Não foi possível baixar os times. Conecte à internet na primeira vez.</p>}
-        <p>{mapasParaJogar().length > 1 ? 'Na partida avulsa você escolhe o mapa. Na carreira, os mapas se alternam, sem veto.' : `Toda partida é no mapa ${mapasParaJogar()[0]!.nome}.`}</p>
+        <p>{mapasParaJogar().length > 1 ? 'Na partida avulsa você escolhe o mapa. Na carreira, eles saem do veto.' : `Toda partida é no mapa ${mapasParaJogar()[0]!.nome}.`}</p>
         {instalar && !jaInstalado() && (
           <button class="largo" onClick={() => instalar.prompt().then(() => setInstalar(null))}>
             Instalar no aparelho

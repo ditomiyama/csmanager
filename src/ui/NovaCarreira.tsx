@@ -3,6 +3,7 @@ import { criarCarreira, type NovoClube } from '../carreira/mundo';
 import type { Carreira } from '../carreira/tipos';
 import type { Atual, TimeAtual } from '../dados/formato';
 import { Escudo } from './Escudo';
+import { mapasParaJogar } from './mapas';
 
 const NIVEL = (pos: number) => (pos <= 5 ? 'Fácil' : pos <= 15 ? 'Normal' : pos <= 27 ? 'Difícil' : 'Muito difícil');
 const CORES: [string, string][] = [['#00c2a8', '#10312e'], ['#ff7a45', '#3a1c10'], ['#c792ff', '#2a1b3f'], ['#ffd447', '#3b3010'], ['#5cb3ff', '#12293f'], ['#ff6b8a', '#3d1420']];
@@ -48,7 +49,7 @@ export function NovaCarreira({ dados, voltar, comecar }: { dados: Atual; voltar(
         <label><input type="radio" name="modo" checked={modo === 'vivo'} onChange={() => setModo('vivo')} /><span><b>Mundo vivo</b>Os atributos acompanham os dados do dia. Suas transferências ficam.</span></label>
         <label><input type="radio" name="modo" checked={modo === 'congelado'} onChange={() => setModo('congelado')} /><span><b>Mundo congelado</b>Tudo parte dos dados de {dados.data.split('-').reverse().join('/')} e só muda pelo que acontecer na carreira.</span></label>
       </fieldset>
-      <p class="nota">Não há idade, salário nem contrato na base de dados. O jogo estima esses números.</p>
+      <p class="nota">Não há idade, salário nem contrato na base de dados. O jogo estima esses números.{mapasParaJogar().length > 1 && ' Em "Começar jogando", o auxiliar faz o primeiro veto de mapas.'}</p>
       <div class="rodape"><button disabled={!pronto} onClick={() => vai(false)}>Conhecer o clube</button><button class="principal" disabled={!pronto} onClick={() => vai(true)}>Começar jogando</button></div>
     </main>
   );

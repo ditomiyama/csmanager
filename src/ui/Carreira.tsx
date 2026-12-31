@@ -10,15 +10,19 @@ import type { Funcao } from '../motor/tipos';
 import { Escudo } from './Escudo';
 import { auxiliarJoga, Jogo } from './Jogo';
 import { Retrato } from './Retrato';
-import { mapaDaSerie, mapaDe } from './mapas';
+import { mapaDaSerie, mapaDe, mapasParaJogar } from './mapas';
+import { abrirVeto, auxiliarVeta, dominio, mapasDaSerie, pendente, pronto, proximoDoVeto } from '../carreira/veto';
+import { comoVeio, Veto } from './Veto';
 import { ATRIB, FUNCAO } from './Times';
 
 type Aba = 'inicio' | 'elenco' | 'mercado' | 'tabelas' | 'clube';
 const ABAS: [Aba, string][] = [['inicio', 'Semana'], ['elenco', 'Elenco'], ['mercado', 'Mercado'], ['tabelas', 'Tabelas'], ['clube', 'Clube']];
 const ICONE: Record<Aba, string> = { inicio: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', elenco: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 7M18 14c3 1 4 3 4 7', mercado: 'M3 8h16l-4-4M21 16H5l4 4', tabelas: 'M4 20V11h5v9M9 20V4h6v16M15 20v-7h5v7M2 20h20', clube: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z' };
-const TREINO: Record<Treino, string> = { mira: 'Mira', tatica: 'Tática', utilitario: 'Utilitário', entrosamento: 'Entrosamento', descanso: 'Descanso' };
+const TREINO: Record<Treino, string> = { mira: 'Mira', tatica: 'Tática', utilitario: 'Utilitário', entrosamento: 'Entrosamento', mapa: 'Mapa', descanso: 'Descanso' };
 const FASE: Record<Evento['fase'], string> = { liga: 'Rodada', suico: 'Fase suíça', oitavas: 'Oitavas', quartas: 'Quartas', semi: 'Semifinal', final: 'Final', fim: 'Encerrado' };
 const num = (v: number, c = 0) => v.toFixed(c).replace('.', ',');
+const ids = () => mapasParaJogar().map((m) => m.id);
+const abrir = (n: Estado) => abrirMapa(n, mapaDaSerie(n.serie!), proximoDoVeto(n.serie!)?.lado ?? null);
 type Agir = (f: (c: Estado) => string | null | void) => void;
 
 export function Carreira({ inicial, espaco, dados, jogarJa, sair }: { inicial: Estado; espaco: Espaco; dados: Atual | null; jogarJa: boolean; sair(): void }) {
@@ -26,13 +30,20 @@ export function Carreira({ inicial, espaco, dados, jogarJa, sair }: { inicial: E
   const [aba, setAba] = useState<Aba>('inicio');
   const [aviso, setAviso] = useState('');
   const [jogando, setJogando] = useState(false);
+  const [vetando, setVetando] = useState(false);
   const [auxiliar, setAuxiliar] = useState<string | null>(null);
   const [erroSave, setErroSave] = useState(false);
   const vivo = useRef(true), ultimo = useRef(c);
   const salvar = (n: Estado) => { ultimo.current = n; guardarCarreira(espaco, n).then(() => setErroSave(false), () => setErroSave(true)); };
   const mudar = (n: Estado) => { setC(n); salvar(n); };
   const agir: Agir = (f) => { const n = structuredClone(ultimo.current), r = f(n); mudar(n); setAviso(r ?? ''); };
-  const jogar = () => { agir((n) => { if (n.serie || avancar(n) === 'jogo') abrirMapa(n, mapaDaSerie(n.serie!)); }); setJogando(ultimo.current.serie !== null); };
+  const jogar = () => {
+    const s = ultimo.current.serie;
+    if (s && pendente(s, ids())) { agir((n) => abrirVeto(n, ids())); setVetando(true); scrollTo(0, 0); return; }
+    // Quem pediu para começar jogando vai direto ao round: o auxiliar faz esse primeiro veto.
+    agir((n) => { if (n.serie || avancar(n) === 'jogo') { if (pendente(n.serie!, ids())) auxiliarVeta(n, ids()); abrir(n); } });
+    setVetando(false); setJogando(ultimo.current.serie !== null); scrollTo(0, 0);
+  };
   useEffect(() => {
     salvar(inicial);
     if (jogarJa) jogar();
@@ -50,8 +61,12 @@ export function Carreira({ inicial, espaco, dados, jogarJa, sair }: { inicial: E
       guardar={(p) => { const n = { ...ultimo.current, serie: { ...ultimo.current.serie!, partida: p } }; salvar(n); }}
       sair={(p) => { setJogando(false); agir((n) => { n.serie!.partida = p; if (p.vencedor !== null) concluirMapa(n, p); }); scrollTo(0, 0); }} />;
 
+  if (vetando && c.serie?.veto) return <Veto c={c} agir={agir} jogar={jogar} voltar={() => { setVetando(false); scrollTo(0, 0); }} />;
+
   const comAuxiliar = async () => {
-    const n = structuredClone(ultimo.current), p = await (setAuxiliar('0 a 0'), auxiliarJoga(abrirMapa(n, mapaDaSerie(n.serie!)), (x) => { if (vivo.current) setAuxiliar(`${x.placar[0]} a ${x.placar[1]}`); }));
+    const n = structuredClone(ultimo.current);
+    if (pendente(n.serie!, ids())) auxiliarVeta(n, ids());
+    const p = await (setAuxiliar('0 a 0'), auxiliarJoga(abrir(n), (x) => { if (vivo.current) setAuxiliar(`${x.placar[0]} a ${x.placar[1]}`); }));
     if (!vivo.current) return;
     n.serie!.partida = p; mudar(n); setAuxiliar(null); setJogando(true);
   };
@@ -93,7 +108,7 @@ function Convite({ c, id, agir }: { c: Estado; id: string; agir: Agir }) {
 }
 
 function Semana({ c, agir, jogar, comAuxiliar }: { c: Estado; agir: Agir; jogar(): void; comAuxiliar(): void }) {
-  const s = c.serie, eu = c.clubes[c.meu]!, ev = s && c.eventos.find((e) => e.id === s.evento), r = s && c.clubes[s.rival]!;
+  const s = c.serie, eu = c.clubes[c.meu]!, veta = !!s && pendente(s, ids()), mapas = s && pronto(s) ? mapasDaSerie(s) : [], ev = s && c.eventos.find((e) => e.id === s.evento), r = s && c.clubes[s.rival]!;
   const vencendo = eu.elenco.map((x) => c.pessoas[x]!).filter((p) => p.contrato === c.temporada && !p.emprestimo), cansados = eu.elenco.slice(0, 5).map((x) => c.pessoas[x]!).filter((p) => p.cansaco > 45);
   const pend = [vencendo.length > 0 && c.semana >= 10 && `Contrato no fim: ${vencendo.map((p) => p.nick).join(', ')}.`, cansados.length > 0 && `Cansados: ${cansados.map((p) => p.nick).join(', ')}.`, c.propostas.length > 0 && `Propostas esperando resposta: ${c.propostas.length}.`, c.diretoria.confianca < 25 && 'A diretoria está perto de demitir você.'].filter(Boolean) as string[];
   return (
@@ -101,14 +116,14 @@ function Semana({ c, agir, jogar, comAuxiliar }: { c: Estado; agir: Agir; jogar(
       {s && r && ev ? (
         <section class="duelo" style={{ '--rival': r.cores[0], '--rival2': r.cores[1] }}>
           <h1>{ev.nome}</h1>
-          <p>{FASE[ev.fase]}{ev.fase === 'liga' || ev.fase === 'suico' ? ` ${ev.rodada + 1}` : ''}, {s.md === 1 ? 'um mapa' : `melhor de ${s.md}`}. Mapa: {mapaDe(s.partida?.mapa ?? mapaDaSerie(s)).nome}</p>
+          <p>{FASE[ev.fase]}{ev.fase === 'liga' || ev.fase === 'suico' ? ` ${ev.rodada + 1}` : ''}, {s.md === 1 ? 'um mapa' : `melhor de ${s.md}`}. {veta ? 'Os mapas saem do veto.' : !mapas.length && `Mapa: ${mapaDe(s.partida?.mapa ?? mapaDaSerie(s)).nome}`}</p>
           <div class="lados">
             <div><Escudo id={eu.id} nome={eu.nome} cores={eu.cores} t={72} /><b>{eu.nome}</b><span>{posicaoDe(c, c.meu)}º, força {num(forca(c, c.meu))}</span><Cinco c={c} id={c.meu} /></div>
             <strong>{s.md === 1 ? 'x' : `${s.mapas[0]} a ${s.mapas[1]}`}</strong>
             <div><Escudo id={r.id} nome={r.nome} cores={r.cores} t={72} /><b>{r.nome}</b><span>{posicaoDe(c, s.rival)}º, força {num(forca(c, s.rival))}</span><Cinco c={c} id={s.rival} /></div>
           </div>
-          {s.placares.length > 0 && <p>Mapas: {s.placares.map((x) => `${x[0]} a ${x[1]}`).join(', ')}</p>}
-          <button class="principal" onClick={jogar}>{s.partida && s.partida.round > 1 ? `Continuar: ${s.partida.placar[0]} a ${s.partida.placar[1]}` : s.placares.length ? `Jogar o mapa ${s.placares.length + 1}` : 'Jogar'}</button>
+          {mapas.length > 0 ? <ol class="serie">{mapas.map((m, i) => <li key={m.mapa}><b>{mapaDe(m.mapa).nome}</b><span>{comoVeio(m, r.nome)}</span><strong>{s.placares[i]?.join(' a ')}</strong></li>)}</ol> : s.placares.length > 0 && <p>Mapas: {s.placares.map((x) => `${x[0]} a ${x[1]}`).join(', ')}</p>}
+          <button class="principal" onClick={jogar}>{s.partida && s.partida.round > 1 ? `Continuar: ${s.partida.placar[0]} a ${s.partida.placar[1]}` : s.placares.length ? `Jogar o mapa ${s.placares.length + 1}` : veta ? 'Ir para o veto' : 'Jogar'}</button>
           <button class="largo" onClick={comAuxiliar}>Deixar com o auxiliar</button>
         </section>
       ) : (
@@ -121,8 +136,9 @@ function Semana({ c, agir, jogar, comAuxiliar }: { c: Estado; agir: Agir; jogar(
       {pend.length > 0 && <ul class="pendencias">{pend.map((x) => <li key={x}>{x}</li>)}</ul>}
       <section>
         <h2>Treino da semana</h2>
-        <div class="treinos">{(Object.keys(TREINO) as Treino[]).map((t) => <button key={t} class={c.treino === t ? 'ativo' : ''} aria-pressed={c.treino === t} onClick={() => agir((n) => { n.treino = t; })}>{TREINO[t]}</button>)}</div>
-        <p class="nota">{EFEITO[c.treino]} Entrosamento: {num(eu.entrosamento)}.</p>
+        <div class="treinos">{(Object.keys(TREINO) as Treino[]).map((t) => <button key={t} class={c.treino === t ? 'ativo' : ''} aria-pressed={c.treino === t} onClick={() => agir((n) => { n.treino = t; if (t === 'mapa' && !ids().includes(n.treinoMapa ?? '')) n.treinoMapa = ids()[0]!; })}>{TREINO[t]}</button>)}</div>
+        {c.treino === 'mapa' && <div class="dominios" role="group" aria-label="Mapa do treino">{mapasParaJogar().map((m) => <button key={m.id} class={c.treinoMapa === m.id ? 'ativo' : ''} aria-pressed={c.treinoMapa === m.id} onClick={() => agir((n) => { n.treinoMapa = m.id; })}>{m.nome}<small>{num(dominio(eu, m.id))}</small></button>)}</div>}
+        <p class="nota">{EFEITO[c.treino]}{c.treino === 'mapa' ? ' O número é o domínio, de 0 a 100, estimado pelo jogo.' : ` Entrosamento: ${num(eu.entrosamento)}.`}</p>
       </section>
       <section>
         <h2>Notícias</h2>

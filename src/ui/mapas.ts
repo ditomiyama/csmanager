@@ -2,6 +2,8 @@ import miragem from '../../mapas/miragem.json';
 import { abrirPacote, type PacoteCS2 } from '../dados/pacote';
 import { guardarPacote, lerPacote } from '../dados/save';
 import { Mapa, type MapaJson } from '../motor/mapa';
+import type { Serie } from '../carreira/tipos';
+import { proximoDoVeto } from '../carreira/veto';
 
 const PROPRIO = 'miragem', proprio = miragem as unknown as MapaJson;
 const doPacote = new Map<string, { json: MapaJson; url: string }>();
@@ -9,6 +11,7 @@ let atual: PacoteCS2 | null = null;
 
 function usar(p: PacoteCS2 | null): void {
   for (const m of doPacote.values()) URL.revokeObjectURL(m.url);
+  pequenas.clear();
   doPacote.clear(); atual = p;
   for (const m of p?.mapas ?? []) doPacote.set(m.json.id, { json: m.json, url: URL.createObjectURL(new Blob([(m.cenario ?? m.radar) as Uint8Array<ArrayBuffer>], { type: 'image/webp' })) });
 }
@@ -37,14 +40,25 @@ export const semCenario = () => !!atual?.mapas.some((m) => !m.cenario);
 export const mapaDaVez = (): string => doPacote.keys().next().value ?? PROPRIO;
 /** Mapas em que dá para jogar neste aparelho. */
 export const mapasParaJogar = (): { id: string; nome: string }[] => (doPacote.size ? [...doPacote.values()].map((m) => m.json) : [proprio]).map((j) => ({ id: j.id, nome: j.nome }));
-/** Na carreira ninguém veta: os mapas da série se alternam, a partir de um que depende do confronto. */
-export function mapaDaSerie(s: { evento: string; rival: string; placares: unknown[] }): string {
+/** O que o veto decidiu. Sem veto (um mapa só, ou série de antes dele existir), os mapas se alternam. */
+export function mapaDaSerie(s: Serie): string {
+  const v = proximoDoVeto(s); if (v) return mapaDe(v.mapa).id;
   const m = mapasParaJogar(); let h = 0; for (const c of s.evento + s.rival) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return m[(h + s.placares.length) % m.length]!.id;
 }
 /** Partida salva num mapa cujo pacote foi removido continua no mapa próprio. */
 export const mapaDe = (id: string): MapaJson => doPacote.get(id)?.json ?? proprio;
 export const imagemDe = (id: string): string => doPacote.get(id)?.url ?? `${import.meta.env.BASE_URL}mapas/${PROPRIO}.webp`;
+const pequenas = new Map<string, string>();
+/** Foto pequena do mapa, feita uma vez. Vazio se o aparelho não conseguir. */
+export async function miniaturaDe(id: string): Promise<string> {
+  const url = imagemDe(id), pronta = pequenas.get(url); if (pronta) return pronta;
+  try {
+    const b = await createImageBitmap(await (await fetch(url)).blob(), { resizeWidth: 480, resizeQuality: 'medium' }), t = document.createElement('canvas');
+    t.width = b.width; t.height = b.height; t.getContext('2d')!.drawImage(b, 0, 0); b.close();
+    const s = t.toDataURL('image/webp', 0.8); pequenas.set(url, s); return s;
+  } catch { return ''; }
+}
 const malhas = new WeakMap<MapaJson, Mapa>();
 /** Grade pronta para traçar caminhos, feita uma vez por mapa. */
 export function malhaDe(j: MapaJson): Mapa { let m = malhas.get(j); if (!m) malhas.set(j, m = new Mapa(j)); return m; }

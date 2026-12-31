@@ -1,7 +1,9 @@
 import { novaPartida, rating, type EstadoPartida, type TimePartida } from '../motor/partida';
+import type { Lado } from '../motor/tipos';
 import { completar, devolver, disputarLivres, gerarPropostas, janelaAberta, mercadoRival, mover } from './mercado';
 import { ATRIBS, agora, dinheiro, emForma, folha, forca, geral, inventar, lancar, lim, noticia, novaMeta, patrocinioPor, posicaoDe, ranking, salarioJusto, sorte, titulares } from './mundo';
 import { abrirRodada, classificacao, criarEvento, fecharRodada, mapaRapido, serieRapida, topo } from './torneios';
+import { esquecer, praticar } from './veto';
 import { SEMANAS, type Carreira, type Evento, type Jogo, type Pessoa, type Treino } from './tipos';
 
 export const DIVISOES = ['Liga Farol', 'Liga Maré', 'Liga Cais'] as const;
@@ -81,13 +83,14 @@ function coroar(c: Carreira, id: string, nome: string, premio: number, nivel: nu
 }
 
 // ---------- jogo do jogador ----------
-export function paraMotor(c: Carreira, id: string, cor?: string): TimePartida {
+export function paraMotor(c: Carreira, id: string, cor?: string, mapa?: string): TimePartida {
   const k = c.clubes[id]!;
-  return { id, nome: k.nome, cor: cor ?? k.cores[0], jogadores: titulares(c, id).map((p) => ({ id: p.id, nick: p.nick, funcao: p.funcao, atrib: emForma(p, k) })) };
+  return { id, nome: k.nome, cor: cor ?? k.cores[0], jogadores: titulares(c, id).map((p) => ({ id: p.id, nick: p.nick, funcao: p.funcao, atrib: emForma(p, k, mapa) })) };
 }
-export function abrirMapa(c: Carreira, mapa = 'miragem'): EstadoPartida {
+export function abrirMapa(c: Carreira, mapa = 'miragem', lado: Lado | null = null): EstadoPartida {
   const s = c.serie!, r = sorte(c);
-  s.partida ??= novaPartida(mapa, paraMotor(c, c.meu), paraMotor(c, s.rival, c.clubes[s.rival]!.cores[0] === c.clubes[c.meu]!.cores[0] ? '#ff6b6b' : undefined), Math.floor(r.num() * 2 ** 31), r.chance(0.5) ? 'TR' : 'CT');
+  const semente = Math.floor(r.num() * 2 ** 31), faca: Lado = r.chance(0.5) ? 'TR' : 'CT';
+  s.partida ??= novaPartida(mapa, paraMotor(c, c.meu, undefined, mapa), paraMotor(c, s.rival, c.clubes[s.rival]!.cores[0] === c.clubes[c.meu]!.cores[0] ? '#ff6b6b' : undefined, mapa), semente, lado ?? faca);
   return s.partida;
 }
 const linhaHist = (c: Carreira, p: Pessoa) => { let l = p.hist.at(-1); if (!l || l.temporada !== c.temporada || l.clube !== p.clube) { l = { temporada: c.temporada, clube: p.clube ?? '', mapas: 0, kills: 0, mortes: 0, somaRating: 0 }; p.hist.push(l); } return l; };
@@ -96,6 +99,7 @@ export function concluirMapa(c: Carreira, p: EstadoPartida): boolean {
   const s = c.serie!;
   if (p.vencedor === null) throw new Error('mapa ainda em andamento');
   s.mapas[p.vencedor]++; s.placares.push([p.placar[0], p.placar[1]]); s.partida = null;
+  for (const t of p.times) praticar(c.clubes[t.id]!, p.mapa, 0.02);
   for (const t of p.times) for (const j of t.jogadores) {
     const x = c.pessoas[j.id]!, e = p.estat[j.id]!, l = linhaHist(c, x), rt = rating(e);
     l.mapas++; l.kills += e.kills; l.mortes += e.mortes; l.somaRating += rt; x.cansaco = lim(x.cansaco + 5, 0, 100);
@@ -140,13 +144,14 @@ function registrarRapido(c: Carreira, j: Jogo): void {
 }
 
 // ---------- semana ----------
-export const EFEITO: Record<Treino, string> = { mira: 'Mira e reflexo sobem. Cansa.', tatica: 'Posição, disciplina e comunicação sobem.', utilitario: 'Utilitário sobe.', entrosamento: 'O time se entende melhor. Bom depois de contratar.', descanso: 'Recupera o cansaço e melhora o ânimo.' };
-const ALVOS: Record<Treino, readonly (typeof ATRIBS)[number][]> = { mira: ['mira', 'reflexo', 'entrada'], tatica: ['posicionamento', 'disciplina', 'comunicacao'], utilitario: ['utilitario'], entrosamento: [], descanso: [] };
+export const EFEITO: Record<Treino, string> = { mira: 'Mira e reflexo sobem. Cansa.', tatica: 'Posição, disciplina e comunicação sobem.', utilitario: 'Utilitário sobe.', entrosamento: 'O time se entende melhor. Bom depois de contratar.', mapa: 'O time domina melhor o mapa escolhido. Sem treino, o ganho some aos poucos.', descanso: 'Recupera o cansaço e melhora o ânimo.' };
+const ALVOS: Record<Treino, readonly (typeof ATRIBS)[number][]> = { mira: ['mira', 'reflexo', 'entrada'], tatica: ['posicionamento', 'disciplina', 'comunicacao'], utilitario: ['utilitario'], entrosamento: [], mapa: [], descanso: [] };
 function treinar(c: Carreira): void {
   for (const k of Object.values(c.clubes)) {
     const meu = k.id === c.meu, r = sorte(c), cansado = titulares(c, k.id).reduce((s, p) => s + p.cansaco, 0) / 5;
     const t: Treino = meu ? c.treino : cansado > 35 ? 'descanso' : k.entrosamento < 65 ? 'entrosamento' : (['mira', 'tatica', 'utilitario'] as const)[Math.floor(r.num() * 3)]!;
     k.entrosamento = lim(k.entrosamento + (t === 'entrosamento' ? 4 : 1), 20, 100); k.moral = lim(k.moral + (55 - k.moral) * 0.1, 10, 95);
+    esquecer(k); if (t === 'mapa' && c.treinoMapa) praticar(k, c.treinoMapa, 0.1);
     for (const id of k.elenco) {
       const p = c.pessoas[id]!, g = geral(p), nivel = meu ? c.estrutura.treino : 2;
       p.cansaco = lim(p.cansaco - (t === 'descanso' ? 26 : t === 'mira' ? 9 : 13), 0, 100);

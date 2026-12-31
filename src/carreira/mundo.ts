@@ -2,6 +2,7 @@ import { hash, type Atual } from '../dados/formato';
 import { Rng } from '../motor/rng';
 import type { Atributos, Funcao } from '../motor/tipos';
 import type { Carreira, Clube, Noticia, Pessoa } from './tipos';
+import { dominio, MEDIO } from './veto';
 
 export const ATRIBS: (keyof Atributos)[] = ['mira', 'reflexo', 'entrada', 'awp', 'utilitario', 'clutch', 'posicionamento', 'disciplina', 'comunicacao', 'lideranca', 'consistencia'];
 export const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -25,11 +26,14 @@ export const patrocinioPor = (posicao: number) => Math.round((60000 * Math.exp(-
 export const ranking = (c: Carreira) => Object.values(c.clubes).sort((a, b) => b.pontos - a.pontos || (a.id < b.id ? -1 : 1));
 export const posicaoDe = (c: Carreira, id: string) => ranking(c).findIndex((x) => x.id === id) + 1;
 
-/** Atributos com cansaço, moral e entrosamento do momento. */
-export function emForma(p: Pessoa, k: Clube): Atributos {
+/** Quanto cada ponto de domínio do mapa mexe nos atributos. */
+export const PESO_MAPA = 0.0026;
+/** Atributos com cansaço, moral e entrosamento do momento e, se houver mapa, o domínio dele. */
+export function emForma(p: Pessoa, k: Clube, mapa?: string): Atributos {
   const f = 1 - p.cansaco * 0.0012 + (p.moral - 50) * 0.0006, u = 1 + (k.entrosamento - 60) * 0.0012, a = { ...p.atrib };
   for (const x of ['mira', 'reflexo', 'entrada', 'awp', 'clutch', 'consistencia'] as const) a[x] = lim(a[x] * f, 1, 99);
   for (const x of ['comunicacao', 'utilitario', 'posicionamento', 'disciplina'] as const) a[x] = lim(a[x] * u, 1, 99);
+  if (mapa) { const m = 1 + (dominio(k, mapa) - MEDIO) * PESO_MAPA; for (const x of ATRIBS) a[x] = lim(a[x] * m, 1, 99); }
   return a;
 }
 export const titulares = (c: Carreira, id: string) => c.clubes[id]!.elenco.slice(0, 5).map((x) => c.pessoas[x]!);
