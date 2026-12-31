@@ -32,7 +32,7 @@ export function resumir(meu: Lado, prep: RoundPreparado, r: ResultadoRound, ev: 
   let conselho: string;
   if (!meuForte && !venci && prep.decisoes[0].compra !== 'full' && prep.decisoes[0].compra !== 'eco') conselho = 'Com pouco dinheiro, vale fazer eco e voltar com o time todo armado.';
   else if (meu === 'TR' && !venci && !r.plantou) conselho = cegos < 2 ? 'Entramos com pouco utilitário. Um execute com smokes e flashes ajudaria.' : `${NOMES[ct]} segurou bem. Tente o outro bomb ou um fake.`;
-  else if (meu === 'TR' && !venci) conselho = 'Plantamos, mas perdemos o pós-plant. A ordem "Segura o pós-plant" ajuda.';
+  else if (meu === 'TR' && !venci) conselho = 'Plantamos, mas perdemos o pós-plant. O retake deles funcionou.';
   else if (meu === 'CT' && !venci) conselho = r.bombAlvo === 'A' ? 'Eles foram para o A. Reforçar com 3-1-1 no A é uma resposta.' : 'Eles foram para o B. Reforçar com 3-1-1 no B é uma resposta.';
   else conselho = `${NOMES[meu === 'TR' ? tr : ct]} funcionou. Repetir demais facilita a leitura deles.`;
   return { titulo: venci ? 'Round nosso' : 'Round deles', porque: causas.length ? `${fim}: ${causas.join(', ')}.` : `${fim}.`, destaque, conselho, melhor: melhor.i };

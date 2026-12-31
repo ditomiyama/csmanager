@@ -3,7 +3,7 @@ import { Rng } from './rng';
 import { montarCT, montarTR, type GuiaCT, type GuiaTR, type PapelCT } from './taticas';
 import {
   ARMAS, regras, type ArmaId, type Combatente, type EstatRound, type Evento, type FimRound, type Granada,
-  type Lado, type Ordem, type Plano, type ResultadoRound, type TaticaCT, type TaticaTR,
+  type Lado, type Plano, type ResultadoRound, type TaticaCT, type TaticaTR,
 } from './tipos';
 
 export const TPS = 20;
@@ -46,7 +46,7 @@ export interface EntradaRound {
   tudoOuNada?: Record<Lado, boolean>;
 }
 
-/** Um round completo, sem nada de tela. Mesma entrada e mesmas ordens = mesmo resultado. */
+/** Um round completo, sem nada de tela. Mesma entrada = mesmo resultado. */
 export class Round {
   t = 0;
   bonecos: Boneco[] = [];
@@ -70,9 +70,9 @@ export class Round {
   private mortes: { t: number; de: number; em: number }[] = [];
   private danos: number[][];
   private tEntrar = 0;
-  private ordens: { t: number; lado: Lado; ordem: Ordem }[] = [];
   private girou: { t: number; para: Bomb } | null = null;
-  private segurando = false;
+  /** O IGL já mudou o bomb neste round: só pode uma vez. */
+  private mudou = false;
   /** Quem está indo buscar a C4: não desvia por nada. */
   private buscaC4 = -1;
   /** Desde quando quem leva a C4 espera na entrada do bomb. */
@@ -137,11 +137,6 @@ export class Round {
     return this.c4.plantada
       ? regras.tempo.c4 - (this.t - this.c4.tPlante) / TPS
       : regras.tempo.round - this.t / TPS;
-  }
-  /** Ordem rápida do técnico; o time demora um instante para reagir. */
-  ordenar(lado: Lado, ordem: Ordem): void {
-    const lid = this.media(lado, 'lideranca');
-    this.ordens.push({ t: this.t + seg(1.6 - lid * 0.01), lado, ordem });
   }
   private media(lado: Lado, k: 'lideranca' | 'comunicacao'): number {
     let m = 0, s = 0, n = 0;
@@ -602,28 +597,51 @@ export class Round {
     b.acao = '';
   }
 
+  // ---------- o IGL ----------
+  /** Quem chama o jogo: o IGL vivo ou, sem ele, o de maior liderança. */
+  igl(lado: Lado): number {
+    const v = this.bonecos.filter((b) => b.vivo && b.lado === lado);
+    return (v.find((b) => b.c.funcao === 'igl') ?? v.sort((a, b) => b.c.atrib.lideranca - a.c.atrib.lideranca || a.i - b.i)[0])?.i ?? -1;
+  }
+  private chamar(lado: Lado, oque: string): void { this.eventos.push({ t: this.t, tipo: 'fase', texto: `igl:${lado}:${this.igl(lado)}:${oque}` }); }
+  /** Bom líder lê em cerca de 1 s; fraco, em 3 s. */
+  private leu(lado: Lado): boolean { const i = this.igl(lado); return i >= 0 && this.rng.chance(0.2 + this.bonecos[i]!.c.atrib.lideranca * 0.006); }
+  /**
+   * Decide com o que o time viu e ouviu, nunca com o que só o motor sabe.
+   * Tática de bomb fixo é a escolha do técnico: só cai com motivo forte. Tática aberta deixa o IGL procurar o lado fraco.
+   */
+  private iglTR(time: Boneco[]): void {
+    const g = this.guiaTR, bombs = this.mapa.json.bombs, resta = this.restante(), ct = this.vivos('CT'), t = this.ent.planoTR.tatica;
+    if (time.some((b) => b.salvando)) return;
+    if (!this.ent.tudoOuNada?.TR && ((time.length === 1 && ct >= 4 && resta < 45) || (time.length <= 2 && ct - time.length >= 3 && resta < 30)) && time.some((b) => ARMAS[b.c.arma].preco >= 1800) && this.leu('TR')) {
+      for (const b of time) b.salvando = true;
+      this.chamar('TR', 'salva');
+      return;
+    }
+    if (this.mudou || this.c4.com < 0 || resta < 58 || time.length < 2) return;
+    const z = g.bomb, o: Bomb = z === 'A' ? 'B' : 'A';
+    const vistos = (q: Bomb) => this.ameaca('TR', ...bombs[q].centro, 30, 12);
+    const abatidos = (q: Bomb) => this.mortes.filter((m) => m.em >= 5 && dist(this.bonecos[m.em]!.x, this.bonecos[m.em]!.y, ...bombs[q].centro) < 32).length;
+    // Entrada travada não troca de bomb: medido, insistir vence o dobro de vezes que atravessar o mapa.
+    let motivo = '';
+    if (this.faseTR === 'posicionar' && this.t > seg(12)) {
+      const aberta = t === 'default' || t === 'meio' || t === 'contato' || t === 'pick';
+      if (vistos(z) >= 3 && vistos(o) <= 1) motivo = 'cheio';
+      else if (aberta && vistos(z) - abatidos(z) - (vistos(o) - abatidos(o)) >= 2) motivo = 'fraco';
+    }
+    if (!motivo || !this.leu('TR')) return;
+    this.mudou = true; g.fake = null;
+    this.trocarBomb(time);
+    this.chamar('TR', `${motivo}:${o}`);
+  }
   // ---------- decisões do time TR ----------
   private pensarTR(): void {
     const g = this.guiaTR, time = this.bonecos.filter((b) => b.vivo && b.lado === 'TR');
     if (!time.length) return;
     const resta = this.restante(), bomb = this.mapa.json.bombs[g.bomb];
-    for (const o of this.ordens) {
-      if (o.lado !== 'TR' || o.t > this.t) continue;
-      o.t = Infinity;
-      if (o.ordem === 'executa' && this.faseTR === 'posicionar') this.preparar(time);
-      else if (o.ordem === 'salva') for (const b of time) b.salvando = true;
-      else if (o.ordem === 'segura') this.segurando = true;
-      else if (o.ordem === 'rotaciona' && !this.c4.plantada) this.trocarBomb(time);
-      else if ((o.ordem === 'vaiA' || o.ordem === 'vaiB') && !this.c4.plantada) {
-        // Ordem direta: acabou o fake. No mesmo bomb entra já; no outro, reposiciona e entra.
-        const junto = g.bomb === (o.ordem === 'vaiA' ? 'A' : 'B');
-        g.fake = null;
-        for (const b of time) b.salvando = false;
-        if (!junto) this.trocarBomb(time); else if (this.faseTR === 'posicionar') this.preparar(time);
-      }
-      this.eventos.push({ t: this.t, tipo: 'fase', texto: `ordem:${o.ordem}` });
-    }
     if (this.c4.plantada) { this.posPlante(time); return; }
+    if (this.t % 20 === 0) this.iglTR(time);
+    if (time.every((b) => b.salvando)) { for (const b of time) if (!b.acao) this.ir(b, this.mapa.json.spawns.TR[0]!, true); return; }
 
     // C4 no chão: o mais próximo busca.
     let buscando = -1;
@@ -656,7 +674,7 @@ export class Round {
       if (g.fake && !this.fakeFeito && hora) { this.fakeFeito = true; this.jogarSerie(time, g.fake, 2); }
       const extra = g.fake ? 7 : 0;
       const vantagem = this.t > seg(22) && time.length > this.vivos('CT') && this.mortes.length > 0;
-      if ((hora && this.t >= (g.execSeg + extra) * TPS && perto >= time.length * 0.6) || this.t > (g.execSeg + extra + 9) * TPS || resta < 42 || (vantagem && perto >= Math.min(3, Math.ceil(time.length * 0.6)))) this.preparar(time);
+      if ((hora && this.t >= (g.execSeg + extra) * TPS && perto >= time.length * 0.6) || this.t > (g.execSeg + extra + 9) * TPS || resta < 42 || (vantagem && perto >= Math.min(3, Math.ceil(time.length * 0.6)))) { if (!hora && vantagem) this.chamar('TR', `acelera:${g.bomb}`); this.preparar(time); }
       return;
     }
     if (this.faseTR === 'preparar') {
@@ -673,6 +691,7 @@ export class Round {
       const dominado = time.filter((b) => { const p = g.papeis[b.i]!.pos; return dist(b.x, b.y, bomb.centro[0], bomb.centro[1]) < 14 || (mais && b.i !== this.c4.com && b.meta?.[0] === p[0] && b.meta[1] === p[1]); }).length;
       const basta = mais ? 1 : Math.min(2, time.length), leva = this.bonecos[this.c4.com];
       if (!leva || !this.chegou(leva, g.papeis[leva.i]!.entrada, 2.2)) this.naPorta = this.t;
+      if (salvar && !time.some((b) => b.salvando)) this.chamar('TR', 'salva');
       for (const b of time) {
         if (b.i === buscando || b.acao) continue;
         if (salvar || b.salvando) { b.salvando = true; this.ir(b, this.mapa.json.spawns.TR[0]!, true); continue; }
@@ -753,7 +772,7 @@ export class Round {
       this.ir(b, p, false);
       b.olhar = c;
       const s = this.lembranca(b, 1.5);
-      if (s && this.util.TR > 0 && !this.segurando && this.t % 20 === 0) this.granadaEm(b, s);
+      if (s && this.util.TR > 0 && this.t % 20 === 0) this.granadaEm(b, s);
     });
   }
   private granadaEm(b: Boneco, s: Saber): void {
@@ -766,18 +785,6 @@ export class Round {
     const g = this.guiaCT, time = this.bonecos.filter((b) => b.vivo && b.lado === 'CT');
     if (!time.length) return;
     const bombs = this.mapa.json.bombs;
-    for (const o of this.ordens) {
-      if (o.lado !== 'CT' || o.t > this.t) continue;
-      o.t = Infinity;
-      if (o.ordem === 'salva') this.faseCT = 'salvar';
-      else if (o.ordem === 'rotaciona') {
-        const a = this.ameaca('CT', ...bombs.A.centro, 28, 10), b = this.ameaca('CT', ...bombs.B.centro, 28, 10);
-        this.girou = { t: this.t, para: a >= b ? 'A' : 'B' };
-      } else if (o.ordem === 'vaiA' || o.ordem === 'vaiB') { if (!this.c4.plantada) this.girou = { t: this.t, para: o.ordem === 'vaiA' ? 'A' : 'B' }; }
-      else if (o.ordem === 'segura') this.girou = null;
-      else if (o.ordem === 'executa' && this.c4.plantada) this.segurando = true;
-      this.eventos.push({ t: this.t, tipo: 'fase', texto: `ordem:${o.ordem}` });
-    }
     if (this.c4.plantada) { this.retake(time); return; }
     if (this.faseCT === 'salvar') { for (const b of time) { b.salvando = true; this.ir(b, this.mapa.json.spawns.CT[0]!, true); } return; }
 
@@ -859,7 +866,7 @@ export class Round {
     const precisa = time.some((b) => b.c.kit) ? regras.tempo.desarmeKit : regras.tempo.desarme;
     const perdido = !emDesarme && !this.ent.tudoOuNada?.CT && (resta < precisa + longe / 6 || (time.length === 1 && tr >= 3) || (time.length === 2 && tr === 5));
     if (perdido || this.faseCT === 'salvar') {
-      if (this.faseCT !== 'salvar') { this.faseCT = 'salvar'; this.eventos.push({ t: this.t, tipo: 'fase', texto: 'salvar' }); }
+      if (this.faseCT !== 'salvar') { this.faseCT = 'salvar'; this.chamar('CT', 'salva'); }
       const fuga = this.mapa.json.bombs[this.c4.bomb === 'A' ? 'B' : 'A'].centro;
       for (const b of time) { b.salvando = true; b.acao = ''; this.ir(b, fuga, true); }
       return;
@@ -867,7 +874,7 @@ export class Round {
     this.faseCT = 'retake';
     // Junta o time antes de entrar, até onde o tempo permite.
     const perto = time.filter((b) => dist(b.x, b.y, ...c) < 24).length;
-    const entra = this.segurando || perto >= Math.min(3, time.length) || resta < precisa + 13 || tr === 0;
+    const entra = perto >= Math.min(time.length > tr ? 2 : 3, time.length) || resta < precisa + 13 || tr === 0;
     const candidatos = time.slice().sort((p, q) => (q.c.kit ? 6 : 0) - (p.c.kit ? 6 : 0) + dist(p.x, p.y, ...c) - dist(q.x, q.y, ...c) || p.i - q.i);
     const quem = emDesarme ?? candidatos[0]!;
     for (const b of time) {

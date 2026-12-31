@@ -21,5 +21,5 @@ test('cada evento toca uma vez só e a velocidade alta corta tiros', () => {
   expect(sons(tiros)).toHaveLength(3); expect(sons(tiros, 4)).toHaveLength(1);
   expect(toquesDe(tiros, 5, 9, q, 'TR', 1)).toEqual([]);
 });
-test('a rotação do rival não faz barulho nenhum', () => { expect(sons([{ t: 3, tipo: 'fase', texto: 'rotacao:A' }, { t: 4, tipo: 'fase', texto: 'entrada:B' }])).toEqual([]); });
+test('a rotação do rival não faz barulho nenhum', () => { expect(sons([{ t: 3, tipo: 'fase', texto: 'rotacao:A' }, { t: 4, tipo: 'fase', texto: 'entrada:B' }, { t: 5, tipo: 'fase', texto: 'igl:CT:9:salva' }])).toEqual([]); });
 test('o bipe da C4 acelera', () => { expect([40, 20, 5, 1].map(passoDoBipe)).toEqual([1, 0.5, 0.15, 0.15]); });

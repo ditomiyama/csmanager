@@ -20,7 +20,7 @@ export function toquesDe(eventos: Evento[], de: number, ate: number, q: Quadro, 
     else if (e.tipo === 'detona') r.push({ som: e.granada, vol: 0.8, em: [e.x, e.y] });
     else if (e.tipo === 'kill') r.push({ som: nosso(e.em) ? 'baixa' : e.hs ? 'cabeca' : 'abate', vol: 0.8 });
     else if (e.tipo === 'c4' && (e.acao === 'plantou' || e.acao === 'desarmou' || e.acao === 'explodiu')) r.push({ som: e.acao, vol: 1 });
-    else if (e.tipo === 'fase' && e.texto.startsWith('ordem:')) r.push({ som: 'ordem', vol: 0.7 });
+    else if (e.tipo === 'fase' && e.texto.startsWith(`igl:${meu}:`)) r.push({ som: 'radio', vol: 0.7 });
     else if (e.tipo === 'fim') r.push({ som: e.vencedor === meu ? 'venceu' : 'perdeu', vol: 1 });
   }
   return r;

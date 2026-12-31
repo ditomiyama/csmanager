@@ -17,7 +17,7 @@ Falta: testar a instalação em um celular de verdade (Android e iPhone).
 
 ## Fase 3, partida jogável: pronta no computador
 
-- Tática, compra com drop, ajustes por jogador, 2 ordens por round, 4 pausas, leitura do adversário, resumo, prorrogação e save após cada round.
+- Tática, compra com drop, ajustes por jogador, 4 pausas, leitura do adversário, resumo, prorrogação e save após cada round.
 - Partida inteira jogada do começo ao fim por teste de navegador (`e2e/partida.spec.ts`).
 
 Falta da seção 3 e 4 do prompt:
@@ -98,3 +98,7 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 ## Fase 8, acabamento: em andamento
 - Feito: som com botão de mudo e dicas da primeira partida.
 - Falta: ouvir os sons num celular de verdade, desempenho no aparelho e revisão final das telas.
+
+## IGL no lugar das ordens (30/12/2026)
+- Feito: ordens do meio do round removidas; o time segue a tática e o IGL adapta sozinho (`testes/motor/igl.test.ts`).
+- Equilíbrio com economia: CT 52,2% na Mirage (797 rounds) e 46,3% no Poço (820), este pouco abaixo da meta de 47%, dentro da margem da medição. Conferir na calibração.

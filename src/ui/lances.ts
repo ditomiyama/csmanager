@@ -15,17 +15,20 @@ export function lances(ev: Evento[], nicks: string[]): Lance[] {
 }
 
 export interface Faixa { texto: string; tom: Lado | 'neutro' }
-const ORDEM: Record<Lado, Record<string, string>> = {
-  TR: { vaiA: 'atacar o A', vaiB: 'atacar o B', segura: 'segurar o pós-plant', salva: 'recuar e salvar' },
-  CT: { vaiA: 'reforçar o A', vaiB: 'reforçar o B', executa: 'entrar no retake', segura: 'voltar às posições', salva: 'recuar e salvar' },
-};
+/** O que o IGL do meu time chamou, em palavras. Chamada do rival nunca aparece. */
+export function chamada(e: Evento, meu: Lado, nicks: string[]): string | null {
+  if (e.tipo !== 'fase') return null;
+  const [tipo, lado, quem, oque, z] = e.texto.split(':');
+  if (tipo !== 'igl' || lado !== meu) return null;
+  const fala = { cheio: `eles lotaram o ${z === 'A' ? 'B' : 'A'}, vamos para o ${z}`, fraco: `o ${z} está mais fraco, vamos para lá`, acelera: `estamos em vantagem, entra no ${z}`, salva: 'não dá mais, guarda a arma' }[oque!];
+  return fala ? `${nicks[Number(quem)]}: ${fala}` : null;
+}
 /** O aviso grande do momento. Só conta o que o meu time saberia: nada das chamadas do rival. */
 export function faixa(ev: Evento[], q: Quadro, meu: Lado, nicks: string[], bomb: (x: number, y: number) => string): Faixa | null {
   const fim = ev.find((e) => e.tipo === 'fim' && e.t <= q.t);
   if (fim?.tipo === 'fim') return { texto: fim.vencedor === meu ? 'Vencemos o round' : 'Perdemos o round', tom: fim.vencedor };
-  const ouvida = (e: Evento) => { const x = e.tipo === 'fase' && e.texto.startsWith('ordem:') ? ORDEM[meu][e.texto.slice(6)] : undefined; return x ? { texto: `Ordem ouvida: ${x}`, tom: meu } : null; };
-  // A resposta à ordem fica 1,5 s na tela, mesmo que ela já provoque a entrada em seguida.
-  for (const e of ev) if (e.t <= q.t && q.t - e.t <= 30) { const o = ouvida(e); if (o) return o; }
+  // A chamada do IGL fica 2 s na tela, mesmo que ela já provoque a entrada em seguida.
+  for (const e of ev) if (e.t <= q.t && q.t - e.t <= 40) { const o = chamada(e, meu, nicks); if (o) return { texto: o, tom: meu }; }
   for (let i = ev.length - 1; i >= 0; i--) {
     const e = ev[i]!;
     if (e.t > q.t) continue;
@@ -39,8 +42,6 @@ export function faixa(ev: Evento[], q: Quadro, meu: Lado, nicks: string[], bomb:
     }
     if (e.tipo === 'fase') {
       const [tipo, x] = e.texto.split(':') as [string, string?];
-      const o = ouvida(e);
-      if (o) return o;
       if (tipo === 'entrada' && meu === 'TR') return { texto: `Entrando no ${x}`, tom: 'TR' };
       if (tipo === 'rotacao' && meu === 'CT') return { texto: `Rodando para o ${x}`, tom: 'CT' };
     }

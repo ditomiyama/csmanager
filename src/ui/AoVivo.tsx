@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MapaJson } from '../motor/mapa';
 import { dist } from '../motor/mapa';
-import { lado, type EstadoPartida, type RoundPreparado } from '../motor/partida';
+import { NOMES, lado, type EstadoPartida, type RoundPreparado } from '../motor/partida';
 import type { FimDoWorker, Quadro } from '../motor/quadro';
-import { ARMAS, type ArmaId, type Evento, type Ordem } from '../motor/tipos';
+import { ARMAS, type ArmaId, type Evento } from '../motor/tipos';
 import type { Pedido, Resposta } from '../motor/worker';
 import { aproximar, cameraInicial, carregarFundo, desenharQuadro, escalaBase, prender, seguirAcao, type Camera } from '../render/cena';
 import { fumacaDe, lembrados, vistoPor, type Lembrado } from '../render/visao';
 import { CURTO } from './armas';
 import { Arma, Granadas } from './Icones';
-import { faixa, lances, type Faixa } from './lances';
+import { chamada, faixa, lances, type Faixa } from './lances';
 import { malhaDe } from './mapas';
 import { Retrato } from './Retrato';
 import { Guia } from './Guia';
@@ -21,15 +21,10 @@ export interface Gravacao { quadros: Quadro[]; eventos: Evento[] }
 interface Props {
   p: EstadoPartida; prep: RoundPreparado; mapa: MapaJson; imagem: string; prefs: Preferencias;
   mudarPrefs(p: Preferencias): void; terminou?(f: FimDoWorker, g: Gravacao): void;
-  /** Com uma gravação, a tela vira replay: linha do tempo no lugar das ordens. */
+  /** Com uma gravação, a tela vira replay: linha do tempo no lugar do plano. */
   gravacao?: Gravacao; fechar?(): void;
 }
-/** Só as ordens que fazem diferença naquele momento: antes e depois do plante. */
-const ORDENS: Record<'TR' | 'CT', { antes: [Ordem, string][]; depois: [Ordem, string][] }> = {
-  TR: { antes: [['vaiA', 'Ataca o A'], ['vaiB', 'Ataca o B'], ['segura', 'Segura o pós-plant'], ['salva', 'Recua e salva']], depois: [['segura', 'Segura o pós-plant'], ['salva', 'Recua e salva']] },
-  CT: { antes: [['vaiA', 'Reforça o A'], ['vaiB', 'Reforça o B'], ['segura', 'Volta às posições'], ['salva', 'Recua e salva']], depois: [['executa', 'Entra no retake'], ['salva', 'Recua e salva']] },
-};
-interface Painel { q: Quadro; feed: Extract<Evento, { tipo: 'kill' }>[]; k: number[]; i: number; faixa: Faixa | null; /** TR: bomb em que o time já entrou. CT: há rotação em curso. */ foi: string | null; vistos: number }
+interface Painel { q: Quadro; feed: Extract<Evento, { tipo: 'kill' }>[]; k: number[]; i: number; faixa: Faixa | null; /** Última chamada do IGL do meu time. */ chamou: string | null; vistos: number }
 const relogio = (s: number) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 
 export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gravacao, fechar }: Props) {
@@ -39,9 +34,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
   const corTR = p.times[t0]!.cor, corCT = p.times[t0 === 0 ? 1 : 0]!.cor;
   const [painel, setPainel] = useState<Painel | null>(null);
   const [pausado, setPausado] = useState(false);
-  const [ordens, setOrdens] = useState<Ordem[]>([]);
   const [auto, setAuto] = useState(true);
-  const [acabou, setAcabou] = useState(false);
   const [segue, setSegue] = useState<number | null>(null);
   const marcos = useMemo(() => (gravacao ? lances(gravacao.eventos, nicks) : []), [gravacao]);
   const ctl = useRef({ vel: prefs.velocidade as number, pausado: false, pular: false, soMeu: prefs.soMeuTime, ir: null as number | null });
@@ -72,10 +65,10 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
     const passo = (agora: number) => {
       if (!vivo) return;
       id = requestAnimationFrame(passo);
-      const dt = Math.min(0.1, (agora - antes) / 1000), c = ctl.current;
+      // O horário do quadro pode ser anterior ao do início: sem o zero, o replay pedia o quadro -1.
+      const dt = Math.max(0, Math.min(0.1, (agora - antes) / 1000)), c = ctl.current;
       antes = agora;
       if (c.pular && fim) pos = Math.max(pos, quadros.length - 24);
-      // Fica pouco à frente do que se vê, para a ordem do técnico valer logo.
       if (w && !fim && !esperando && (c.pular || quadros.length - pos < 10 + 8 * c.vel)) { esperando = true; w.postMessage({ tipo: 'ate', tick: c.pular ? 1e6 : quadros.length + 16 * c.vel } satisfies Pedido); }
       if (!quadros.length) return;
       if (c.ir !== null) { pos = Math.max(0, Math.min(quadros.length - 1, c.ir)); c.ir = null; ultimoPainel = 0; }
@@ -101,14 +94,13 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
         if (cv) { const o = cv.getBoundingClientRect(); tapado = [...cv.closest('main')!.querySelectorAll('.feed li, .canto, .faixa')].map((e) => { const r = e.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; }); }
         const k = new Array<number>(10).fill(0);
         for (const e of eventos) if (e.tipo === 'kill' && e.t <= q0.t && e.de >= 0) k[e.de]!++;
-        const avisos = eventos.filter((e) => e.tipo === 'fase' && e.t <= q0.t).map((e) => (e.tipo === 'fase' ? e.texto : ''));
-        const foi = (meuLado === 'TR' ? avisos.filter((x) => /^(entrada|ordem:vai)/.test(x)).at(-1)?.match(/^entrada:(.)/)?.[1] : avisos.some((x) => /^(rotacao|ordem:vai)/.test(x)) ? 'sim' : null) ?? null;
-        setPainel({ k, i, foi, faixa: faixa(eventos, q0, meuLado, nicks, bomb), vistos: meu.reduce((m, n) => m | (q0.b[n]!.v > 0 ? q0.b[n]!.ve : 0), 0), q: q0, feed: eventos.filter((e): e is Extract<Evento, { tipo: 'kill' }> => e.tipo === 'kill' && e.t <= q0.t && e.t > q0.t - 110).slice(-4) });
+        const chamou = eventos.reduce<string | null>((x, e) => (e.t <= q0.t ? chamada(e, meuLado, nicks) ?? x : x), null);
+        setPainel({ k, i, chamou, faixa: faixa(eventos, q0, meuLado, nicks, bomb), vistos: meu.reduce((m, n) => m | (q0.b[n]!.v > 0 ? q0.b[n]!.ve : 0), 0), q: q0, feed: eventos.filter((e): e is Extract<Evento, { tipo: 'kill' }> => e.tipo === 'kill' && e.t <= q0.t && e.t > q0.t - 110).slice(-4) });
       }
       if (fim && i >= quadros.length - 1) {
         tFim += dt;
         // Um instante para ler quem venceu.
-        if (tFim > (c.pular ? 0.8 : 1.8)) { vivo = false; setAcabou(true); terminou?.(fim, { quadros, eventos }); }
+        if (tFim > (c.pular ? 0.8 : 1.8)) { vivo = false; terminou?.(fim, { quadros, eventos }); }
       }
     };
     id = requestAnimationFrame(passo);
@@ -149,9 +141,9 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
     const r = tela.current!.getBoundingClientRect(), perto = (cam.current.gente ?? []).map((g) => ({ i: g.i, d: Math.hypot(g.x - (e.clientX - r.left), g.y - (e.clientY - r.top)) })).sort((a, b) => a.d - b.d)[0];
     if (perto && perto.d < 30) seguir(perto.i);
   };
-  const q = painel?.q, plantada = !!q?.c4.plantada, vivos = (tr: boolean) => q?.b.filter((b, i) => b.v > 0 && i < 5 === tr).length ?? 5;
+  const q = painel?.q, vivos = (tr: boolean) => q?.b.filter((b, i) => b.v > 0 && i < 5 === tr).length ?? 5;
   const time = (tr: boolean): 0 | 1 => (tr ? t0 : t0 === 0 ? 1 : 0);
-  const meuTR = meuLado === 'TR';
+  const meuTR = meuLado === 'TR', nossos = comb.slice(meuTR ? 0 : 5, meuTR ? 5 : 10), igl = nossos.find((c) => c.funcao === 'igl') ?? nossos.slice().sort((a, b) => b.atrib.lideranca - a.atrib.lideranca)[0]!;
   const equipe = (tr: boolean) => (
     <section class={`equipe ${tr ? 'TR' : 'CT'}`}>
       <h2>{p.times[time(tr)]!.nome}</h2>
@@ -215,12 +207,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
           <button disabled={!marcos.some((m) => m.t < (q?.t ?? 0) - 45)} onClick={() => irPara((marcos.filter((m) => m.t < (q?.t ?? 0) - 45).at(-1)?.t ?? 0) - 30)}>Lance anterior</button>
           <button disabled={!marcos.some((m) => m.t > (q?.t ?? 0) + 31)} onClick={() => irPara(marcos.find((m) => m.t > (q?.t ?? 0) + 31)!.t - 30)}>Próximo lance</button>
         </div>
-      ) : <div class="ordens" aria-label="Ordens rápidas">
-        {ORDENS[meuLado][plantada ? 'depois' : 'antes'].map(([o, n]) => (
-          <button key={o} class={ordens.includes(o) ? 'ativo' : ''} disabled={acabou || ordens.length >= 2 || ordens.includes(o) || ordens.includes('salva') || (meuTR && o === `vai${painel?.foi}`) || (!meuTR && o === 'segura' && !painel?.foi) || (o === 'salva' && prep.entrada.tudoOuNada?.[meuLado])} onClick={() => { setOrdens([...ordens, o]); pedir({ tipo: 'ordem', lado: meuLado, ordem: o }); }}>{n}</button>
-        ))}
-        <p>{ordens.length < 2 ? `${2 - ordens.length} ${ordens.length ? 'ordem restante' : 'ordens restantes'}` : 'Ordens usadas neste round'}{prep.entrada.tudoOuNada?.[meuLado] ? '. Round decisivo: sem salvar' : ''}</p>
-      </div>}
+      ) : <p class="plano" aria-label="Plano do round"><b>{NOMES[(meuTR ? prep.entrada.planoTR : prep.entrada.planoCT).tatica]}</b><span>{painel?.chamou ?? `${igl.nick} chama o jogo`}</span></p>}
       <div class="controles">
         <button onClick={() => setPausado(!pausado)}>{pausado ? 'Continuar' : 'Pausar'}</button>
         {([1, 2, 4] as const).map((v) => <button key={v} class={prefs.velocidade === v ? 'ativo' : ''} aria-pressed={prefs.velocidade === v} onClick={() => mudarPrefs({ ...prefs, velocidade: v })}>{v}x</button>)}

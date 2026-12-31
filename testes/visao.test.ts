@@ -1,3 +1,4 @@
+import type { Evento } from '../src/motor/tipos';
 import { expect, test } from 'vitest';
 import { Mapa } from '../src/motor/mapa';
 import { fotografar, type Quadro } from '../src/motor/quadro';
@@ -43,23 +44,10 @@ test('os avisos não entregam as chamadas do rival e o replay lista todas as mor
     expect(faixa(r.eventos, q.at(-1)!, r.fim!.vencedor, nicks, () => 'A')?.texto).toBe('Vencemos o round');
   }
 }, 30_000);
-test('a resposta à ordem não é coberta pela entrada que ela provoca', () => {
-  const q = { ...gravar(1).q[0]!, t: 110 };
-  const ev = [{ t: 100, tipo: 'fase', texto: 'ordem:vaiB' }, { t: 108, tipo: 'fase', texto: 'entrada:B' }] as const;
-  expect(faixa([...ev], q, 'TR', [], () => 'B')?.texto).toBe('Ordem ouvida: atacar o B');
-  expect(faixa([...ev], { ...q, t: 135 }, 'TR', [], () => 'B')?.texto).toBe('Entrando no B');
+test('a chamada do IGL aparece antes da entrada, e a do rival nunca', () => {
+  const q = { ...gravar(1).q[0]!, t: 110 }, nicks = ['a', 'b', 'c', 'd', 'Zé'];
+  const ev: Evento[] = [{ t: 100, tipo: 'fase', texto: 'igl:TR:4:fraco:B' }, { t: 108, tipo: 'fase', texto: 'entrada:B' }];
+  expect(faixa(ev, q, 'TR', nicks, () => 'B')?.texto).toBe('Zé: o B está mais fraco, vamos para lá');
+  expect(faixa(ev, { ...q, t: 145 }, 'TR', nicks, () => 'B')?.texto).toBe('Entrando no B');
+  expect(faixa(ev, q, 'CT', nicks, () => 'B')).toBeNull();
 });
-test('ordem com destino: o TR ataca o bomb pedido e o CT reforça', () => {
-  let trocou = 0, foiCT = 0;
-  for (let s = 0; s < 24; s++) {
-    const r = new Round(miragem, entrada(s)), i = r as unknown as { guiaTR: { bomb: 'A' | 'B' }; girou: { para: string } | null };
-    while (r.t < 160) r.tick();
-    const outro = i.guiaTR.bomb === 'A' ? 'B' : 'A';
-    r.ordenar('TR', `vai${outro}`); r.ordenar('CT', `vai${outro}`);
-    while (r.t < 200 && !r.fim) r.tick();
-    if (i.guiaTR.bomb === outro) trocou++; if (i.girou?.para === outro) foiCT++;
-    while (!r.fim) r.tick();
-    if (r.fim.plantou) expect(['A', 'B']).toContain(r.fim.plantou);
-  }
-  expect(trocou).toBeGreaterThanOrEqual(22); expect(foiCT).toBeGreaterThanOrEqual(20);
-}, 30_000);

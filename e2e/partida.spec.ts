@@ -20,9 +20,9 @@ test('começa em poucos toques, mostra o round ao vivo e guarda a partida', asyn
   await page.getByRole('button', { name: 'Jogar round' }).click(); // 4º toque
   await expect(page.getByTestId('relogio')).toContainText('1:4', { timeout: 15_000 });
   await page.screenshot({ path: 'test-results/aovivo.png' });
-  // A ordem vai antes de acelerar: um rush curto pode acabar em poucos segundos a 4x.
-  await page.getByRole('button', { name: 'Ataca o A' }).or(page.getByRole('button', { name: 'Reforça o A' })).click();
-  await expect(page.getByText('1 ordem restante')).toBeVisible();
+  // O técnico já decidiu: a tela mostra o plano, sem botão de ordem.
+  await expect(page.getByLabel('Plano do round')).toContainText(/Default|2-1-2/);
+  await expect(page.getByRole('button', { name: /Ataca|Reforça|salva/ })).toHaveCount(0);
   await page.getByRole('button', { name: '4x' }).click();
   await page.waitForTimeout(2000);
   await page.screenshot({ path: 'test-results/aovivo2.png' });
@@ -100,7 +100,7 @@ test('no computador o cenário 3D carrega e ocupa a tela', async ({ page }) => {
   await page.screenshot({ path: 'test-results/computador.png' });
 });
 
-test('câmera no jogador, visão do time, ordem confirmada e replay do round', async ({ page }) => {
+test('câmera no jogador, visão do time e replay do round', async ({ page }) => {
   const erros: string[] = [];
   page.on('pageerror', (e) => erros.push(e.message));
   await page.goto('./');
@@ -111,15 +111,8 @@ test('câmera no jogador, visão do time, ordem confirmada e replay do round', a
   await page.getByRole('tab', { name: /Compra/ }).click();
   await page.getByRole('button', { name: 'Eco' }).click();
   await page.getByRole('button', { name: 'Jogar round' }).click();
-  await expect(page.getByTestId('relogio')).toContainText('1:4', { timeout: 15_000 });
-  // Dá para dar a ordem com o jogo parado e ver a resposta depois.
-  await page.getByRole('button', { name: 'Pausar' }).click();
-  const b = page.getByRole('button', { name: /^(Ataca|Reforça) o B$/ });
-  await b.click();
-  await expect(b).toBeDisabled();
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByText(/Ordem ouvida: (atacar|reforçar) o B/)).toBeVisible({ timeout: 10_000 });
-  // Parado de novo: num PC lento o round acabava antes de conferir o resto.
+  await expect(page.getByTestId('relogio')).toContainText('1:5', { timeout: 15_000 });
+  // Parado logo na saída: ninguém se viu ainda, e o round não acaba antes de conferir o resto.
   await page.getByRole('button', { name: 'Pausar' }).click();
   const eu = page.locator('.equipe').first().getByRole('button', { name: /Câmera em/ }).first();
   await eu.click();

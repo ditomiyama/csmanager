@@ -29,7 +29,6 @@ export type TaticaCT = '212' | '311A' | '311B' | 'stackA' | 'stackB' | 'avanco' 
 export interface Ajustes { ritmo: -1 | 0 | 1; agressividade: number; utilitario: 0 | 1 | 2 }
 export interface Plano<T> extends Partial<Ajustes> { tatica: T }
 /** `vaiA` e `vaiB`: o TR ataca aquele bomb, o CT reforça aquele bomb. */
-export type Ordem = 'rotaciona' | 'executa' | 'salva' | 'segura' | 'vaiA' | 'vaiB';
 
 export type FimRound = 'eliminacao' | 'bomba' | 'desarme' | 'tempo';
 export type Evento =

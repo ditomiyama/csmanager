@@ -2,7 +2,7 @@
 export type Som =
   | 'pistola' | 'silenciada' | 'smg' | 'rifle' | 'rifleMudo' | 'sniper'
   | 'he' | 'flash' | 'smoke' | 'fogo' | 'bipe' | 'plantou' | 'desarmou' | 'explodiu'
-  | 'abate' | 'cabeca' | 'baixa' | 'venceu' | 'perdeu' | 'ordem';
+  | 'abate' | 'cabeca' | 'baixa' | 'venceu' | 'perdeu' | 'radio';
 
 const ruidos = new WeakMap<BaseAudioContext, AudioBuffer>();
 function ruido(c: BaseAudioContext): AudioBuffer {
@@ -52,7 +52,7 @@ const SONS: Record<Som, (c: BaseAudioContext, s: AudioNode, t: number) => void> 
   baixa: (c, s, t) => { nota(c, s, t, 0.28, 0.14, 330, 300, 'triangle'); nota(c, s, t + 0.11, 0.28, 0.24, 220, 190, 'triangle'); },
   venceu: (c, s, t) => { [392, 523, 659, 784].forEach((f, k) => nota(c, s, t + k * 0.11, 0.24, 0.6, f, f, 'triangle', 0.01)); },
   perdeu: (c, s, t) => { [392, 330, 262].forEach((f, k) => nota(c, s, t + k * 0.16, 0.24, 0.6, f, f, 'triangle', 0.01)); },
-  ordem: (c, s, t) => { nota(c, s, t, 0.16, 0.05, 900, 900, 'square'); sopro(c, s, t, 0.08, 0.12, 'bandpass', 2200, 1800, 2); },
+  radio: (c, s, t) => { nota(c, s, t, 0.16, 0.05, 900, 900, 'square'); sopro(c, s, t, 0.08, 0.12, 'bandpass', 2200, 1800, 2); },
 };
 export const LISTA = Object.keys(SONS) as Som[];
 /** Toca um som em `t`. `lado` vai de -1 (esquerda) a 1 (direita). */

@@ -3,21 +3,17 @@ import { expect, test } from 'vitest';
 import { Round } from '../../src/motor/round';
 import { entrada, miragem, time } from './apoio';
 
-const jogar = (s: number, ordem = false) => {
+const jogar = (s: number) => {
   const r = new Round(miragem, entrada(s));
-  while (!r.fim) { if (ordem && r.t === 200) r.ordenar('TR', 'executa'); r.tick(); }
+  while (!r.fim) r.tick();
   return JSON.stringify([r.fim, r.eventos]);
 };
-test('mesma semente e mesmas ordens dão o mesmo round, evento por evento', () => {
+test('mesma semente dá o mesmo round, evento por evento', () => {
   for (let s = 0; s < 15; s++) {
     expect(jogar(s)).toBe(jogar(s));
-    expect(jogar(s, true)).toBe(jogar(s, true));
   }
   expect(jogar(1)).not.toBe(jogar(2));
 }, 30_000);
-test('a ordem do técnico muda o round', () => {
-  expect([5, 6, 7, 10].some((s) => jogar(s) !== jogar(s, true))).toBe(true);
-});
 test('time melhor vence bem mais', () => {
   let v = 0;
   for (let s = 0; s < 120; s++) {

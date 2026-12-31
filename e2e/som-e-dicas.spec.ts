@@ -21,7 +21,7 @@ test('dicas da primeira partida: seguem o jogo, não travam nada e não voltam',
   await expect(dica).toContainText('auxiliar já fez as compras');
   // Quem joga sem ler tudo recebe a dica da tela em que está.
   await page.getByRole('button', { name: 'Jogar round' }).click();
-  await expect(dica).toContainText('2 ordens por round');
+  await expect(dica).toContainText('IGL segue a sua tática');
   await dica.getByRole('button', { name: 'Sem dicas' }).click();
   await expect(dica).toHaveCount(0);
   await page.getByRole('button', { name: 'Pular', exact: true }).click();
@@ -35,8 +35,10 @@ test('o round tem som, o mudo cala tudo e fica guardado', async ({ page }) => {
   page.on('pageerror', (e) => erros.push(e.message));
   await abrir(page);
   await page.getByRole('button', { name: 'Jogar round' }).click();
-  await page.getByRole('button', { name: '4x' }).click();
+  await page.getByRole('button', { name: '2x' }).click();
   await expect.poll(() => vozes(page), { timeout: 30_000 }).toBeGreaterThan(20);
+  // Parado, para o round não acabar antes do Pular.
+  await page.getByRole('button', { name: 'Pausar' }).click();
   await page.getByRole('button', { name: 'Desligar o som' }).click();
   await page.getByRole('button', { name: 'Pular', exact: true }).click();
   const antes = await vozes(page);

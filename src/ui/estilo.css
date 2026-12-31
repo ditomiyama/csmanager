@@ -166,6 +166,7 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 .equipe i { position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--l) 46%, var(--painel)); transition: width 0.25s; }
 .equipe .fraco strong { color: #ffb0a3; }
 .equipe li.morto { background: #1a1613; color: #94877a; box-shadow: inset 4px 0 #3a3029; } .equipe .morto .kd { color: #94877a; } .equipe .morto .retrato { filter: grayscale(1); opacity: 0.4; } .equipe .morto .arma { visibility: hidden; }
+.plano { grid-area: ordens; margin: 0; min-height: 34px; display: flex; align-items: center; gap: 4px 12px; padding: 0 4px; line-height: 1.2; } .plano b { flex: none; font: 800 19px/1 var(--titulo); text-transform: uppercase; } .plano span { font-size: 15px; color: var(--suave); }
 .ordens { grid-area: ordens; min-height: 115px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; gap: 6px; } .ordens button { min-height: 44px; font-size: 18px; padding: 0 6px; }
 .ordens p { grid-column: 1 / 3; margin: -2px 0; text-align: center; font-size: 14px; color: var(--suave); }
 .tempo .linha { grid-column: 1 / 3; position: relative; } .tempo input { display: block; margin: 0; } .tempo p { font: 700 17px/1.2 var(--titulo); color: var(--texto); }
@@ -178,16 +179,13 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 .guia p { grid-column: 1 / 3; margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; } .guia button { min-height: 44px; } .guia .leve, .guia .leve:hover:not(:disabled) { color: #5a4d3e; justify-self: end; }
 .guia.tatica { margin: 10px 0; } .guia.vivo { position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px; max-width: 440px; margin: 0 auto; }
 
-/* Celular baixo em pé: as quatro ordens numa linha só, para o mapa ficar com a altura. */
-@media (orientation: portrait) and (max-height: 760px) {
-  .ordens:not(.tempo) { min-height: 0; grid-template-columns: repeat(4, 1fr); gap: 4px; } .ordens:not(.tempo) button { font-size: 16px; line-height: 1; padding: 0 4px; } .ordens:not(.tempo) p { grid-column: 1 / 5; margin: 0; line-height: 1.2; }
-}
 /* Deitado ou no computador: um time de cada lado, botões embaixo de cada time, e nada por cima do mapa. */
 @media (orientation: landscape) and (min-width: 640px) {
   .aovivo { grid-template: auto auto minmax(0, 1fr) / clamp(168px, 21%, 220px) minmax(0, 1fr) clamp(168px, 21%, 220px); grid-template-areas: 'nos placar eles' 'nos palco eles' 'ordens palco controles'; gap: 6px 8px; padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
   /* No canto de baixo, à esquerda, sobra mapa vazio: os dois botões ficam ali. */
   .canto.dir { right: auto; left: 8px; bottom: 54px; }
   .placar { margin: -6px 0 0; } .palco { grid-row: 2 / 4; margin: -6px 0 -6px; }
+  .plano { flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 0 2px 4px; }
   .ordens { min-height: 0; align-content: end; grid-template-rows: none; } .ordens button { font-size: 16px; line-height: 1; } .ordens p { font-size: 14px; line-height: 1.1; }
   .controles { flex-wrap: wrap; align-content: flex-end; } .controles button { flex-basis: 30%; } .controles button:first-child, .controles button:last-child { flex-basis: 45%; } .controles button:first-child { order: 1; } .controles button:last-child { order: 2; }
 }

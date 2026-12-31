@@ -42,7 +42,7 @@ for (const [nome, topo, modo] of [['câmera no topo', 59, 'standalone'], ['tela 
     expect(await page.locator('.controles').evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
     // Num celular baixo a folga não pode sair do mapa.
     await page.setViewportSize({ width: 360, height: 640 });
-    expect(await page.evaluate(() => [...document.querySelectorAll('.ordens button')].filter((b) => b.scrollWidth > b.clientWidth || b.clientHeight < 44).map((b) => b.textContent))).toEqual([]);
+    expect(await page.evaluate(() => [...document.querySelectorAll('.controles button')].filter((b) => b.scrollWidth > b.clientWidth || b.clientHeight < 44).map((b) => b.textContent))).toEqual([]);
     expect(await page.locator('.palco').evaluate((e) => e.clientHeight)).toBeGreaterThanOrEqual(120);
     if (modo === 'fullscreen') expect(await page.locator('.palco').evaluate((e) => e.clientHeight)).toBeGreaterThanOrEqual(160);
     await page.setViewportSize({ width: 390, height: 844 });
