@@ -126,3 +126,7 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Testes: 168 de unidade e 26 de tela.
 - Falta, táticas fora do equilíbrio (vitória do CT): Anubis com Stack A 68%, Pick 73%, Meio 39% e retake 43%; Cache com Stack B 70% e Split A 66%; Nuke com Execute B 30%, retake e avanço 38%.
 - Falta, geral: testar num celular de verdade, Heaven da Nuke, veto e editor de táticas (Fase 7).
+## Equilíbrio das táticas (31/12/2026)
+- Vitória do CT com economia, em partidas não usadas no ajuste: Poço 47,6%, Mirage 53,8%, Dust II 52,7%, Inferno 51,0%, Ancient 53,5%, Anubis 48,7%, Cache 53,0%, Nuke 47,7% (cerca de 1.700 rounds cada; Ancient, 3.500). Todos na meta de 47% a 55%, mas o número varia uns 3 pontos entre sorteios.
+- Extremos resolvidos: Execute B da Nuke de 30% para 48%, Pick da Anubis de 71% para 60%, retake da Inferno de 26% para 52%, Rush A da Mirage de 35% para 50%.
+- Falta: Controle de meio da Ancient (CT entre 29% e 44%), Fake no A da Mirage (31% a 49%), Stack A do Poço e da Inferno (63% a 66%), Fake no A (59% a 66%) e Rush B (36% a 46%) da Dust II.

@@ -13,11 +13,13 @@ export const tatica = {
   bombs: { A: { plante: [84, 14, 5, 7], centro: [86.5, 18.5] }, B: { plante: [14, 8, 8, 9], centro: [18.5, 13.5] } },
   defesa: {
     A: [d('Carro do fundo', [99.5, 32.5], [90, 55]), d('Rampa do A', [93.5, 19.5], [92, 45]), d('Caixas do A', [80.5, 12.5], [66.5, 31]), d('Fundo do bomb', [86.5, 5.5], [70, 13])],
-    B: [d('Janela do B', [24.5, 12.5], [7.5, 31.5]), d('Portas do B', [25.5, 22.5], [10, 30]), d('Fundo do bomb', [5.5, 9.5], [7, 34]), d('Carro do B', [20.5, 29.5], [8, 33])],
+    B: [d('Janela do B', [24.5, 12.5], [7.5, 31.5]), d('Portas do B', [25.5, 22.5], [10, 30]), d('Fundo do bomb', [5.5, 9.5], [7, 34]), d('Canto do B', [20.5, 9.5], [8, 33])],
     meio: [d('Portas do meio', [46.5, 28.5], [46.5, 48]), d('Varanda do A', [66.5, 29.5], [66, 42]), d('Base CT', [51.5, 25.5], [46, 33])],
     avanco: [d('Fundo avançado', [84.5, 54.5], [73.5, 58.5]), d('Varanda avançada', [55.5, 42.5], [51.5, 54.5]), d('Escuro baixo', [34.5, 43.5], [29.5, 46.5])],
   },
   ataque: {
+    // Medido em scripts/medir-taticas.ts: ver treino em src/motor/mapa.ts.
+    treino: { splitA: { meio: 1 }, executeB: { gran: 4 }, splitB: { gran: 8, passo: 0.05 }, meio: { passo: 0.05 }, fakeBA: { meio: 1, passo: 0.05 } },
     A: {
       espera: [[79.5, 55.5], [82.5, 57.5], [83.5, 54.5], [81.5, 55.5], [80.5, 57.5]], entrada: [[92.5, 27.5], [94.5, 26.5], [91.5, 29.5], [95.5, 28.5], [93.5, 31.5]],
       pos: [[96.5, 27.5], [91.5, 13.5], [79.5, 12.5], [95.5, 60.5], [72.5, 18.5]], smokes: [[88.5, 24.5], [71.5, 24.5], [68.5, 13.5]], flashes: [[86.5, 16.5]], molotovs: [[86.5, 5.5], [99.5, 24.5]],

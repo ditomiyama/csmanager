@@ -516,6 +516,7 @@
     ]
   },
   "ataque": {
+    "treino": { "rushA": { "seg": 8 }, "rushB": { "passo": 0.6 }, "meio": { "meio": 2 }, "splitA": { "meio": 1 } },
     "A": {
       "espera": [
         [29.5, 10.5],
@@ -541,7 +542,7 @@
       "smokes": [
         [60.5, 15.5]
       ],
-      "flashes": [],
+      "flashes": [[58.5, 9.5]],
       "molotovs": []
     },
     "B": {

@@ -18,6 +18,8 @@ export const tatica = {
     avanco: [d('Portas', [56.5, 60.5], [50.5, 69.5]), d('Main', [93.5, 50.5], [85.5, 59.5]), d('Conector', [33.5, 73.5], [44.5, 77.5])],
   },
   ataque: {
+    // Medido em scripts/medir-taticas.ts: ver treino em src/motor/mapa.ts.
+    treino: { rushA: { passo: 0.05 }, contato: { passo: 0.05 }, meio: { meio: 2 }, splitB: { meio: 1 }, pick: { gran: 2, passo: 0.05 }, rushB: { seg: 12, passo: 0 } },
     A: {
       espera: [[91.5, 55.5], [90.5, 57.5], [92.5, 57.5], [89.5, 59.5], [91.5, 59.5]], entrada: [[91.5, 41.5], [92.5, 40.5], [90.5, 40.5], [93.5, 41.5], [89.5, 39.5]],
       pos: [[91.5, 41.5], [86.5, 39.5], [77.5, 41.5], [94.5, 34.5], [86.5, 37.5]], smokes: [[71.5, 32.5], [73.5, 41.5]], flashes: [[85.5, 34.5]], molotovs: [[78.5, 31.5], [87.5, 26.5]],

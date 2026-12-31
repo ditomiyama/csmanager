@@ -7,7 +7,7 @@ import { Round } from '../src/motor/round';
 import type { Atual } from '../src/dados/formato';
 const [, , modo, de, ate] = process.argv as string[];
 /** Marcação experimental por cima da do mapa, como em medir-taticas.ts. */
-const junta = (a: any, b: any): any => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? junta(a[k], b[k]) : b[k]; return a; };
+const junta = (a: any, b: any): any => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? junta(a[k] ?? {}, b[k]) : b[k]; return a; };
 const mapa = new Mapa(junta(lerMapa(process.env.MAPA ?? 'miragem'), JSON.parse(process.env.TROCA ?? '{}')));
 const ts = (JSON.parse(readFileSync('public/data/atual.json', 'utf8')) as Atual).times, s: Record<string, number> = {};
 const soma = (k: string, v = 1) => { s[k] = (s[k] ?? 0) + v; };

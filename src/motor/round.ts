@@ -464,7 +464,8 @@ export class Round {
   }
 
   private ferir(e: Boneco, valor: number, de: number, regiao: Extract<Evento, { tipo: 'dano' }>['regiao'], arma: string, hs: boolean): void {
-    if (!e.vivo || valor <= 0) return;
+    // O round pode acabar (desarme) no meio do instante: depois disso ninguém mais se fere.
+    if (this.fim || !e.vivo || valor <= 0) return;
     const real = Math.min(e.vida, valor);
     e.vida -= real;
     this.eventos.push({ t: this.t, tipo: 'dano', de, em: e.i, valor: real, regiao });
@@ -750,7 +751,7 @@ export class Round {
   private preparar(time: Boneco[]): void {
     const g = this.guiaTR;
     this.faseTR = 'preparar';
-    const n = g.usaUtil ? this.jogarSerie(time, g.bomb, this.util.TR === 0 ? 1 : 5) : 0;
+    const n = g.usaUtil ? this.jogarSerie(time, g.bomb, this.util.TR === 0 ? 1 : g.maxGran) : 0;
     this.tEntrar = this.t + seg(n > 0 ? 2.6 : 0.4);
   }
   /** Granadas da execução: smokes nos ângulos, fogo nos cantos e flash por último. */
@@ -819,7 +820,7 @@ export class Round {
     if (this.girou && this.t - this.girou.t > seg(15) && ameaca[this.girou.para] === 0) this.girou = null;
     if (this.recuoEm) {
       // Recuado: espera o ataque gastar as granadas e volta com o time todo de uma vez.
-      const { t, z } = this.recuoEm, c = bombs[z].centro, volta = this.t - t > seg(7);
+      const { t, z } = this.recuoEm, c = bombs[z].centro, volta = this.t - t > seg(11);
       if (this.t - t > seg(20) && ameaca[z] === 0) this.recuoEm = null;
       for (const b of time) {
         if (b.acao) continue;
@@ -845,9 +846,9 @@ export class Round {
         b.olhar = alvo.olhar;
         continue;
       }
-      // Posição sob pressão e em desvantagem: recua para jogar o retake.
+      // Posição sob pressão e com poucos no bomb: recua para jogar o retake.
       const zona = p.zona === 'meio' ? null : p.zona;
-      if (g.recuado && zona && ameaca[zona] >= 3 && b.alvo < 0) { this.recuoEm ??= { t: this.t, z: zona }; this.ir(b, this.mapa.json.spawns.CT[1]!, true); continue; }
+      if (g.recuado && zona && ameaca[zona] >= 3 && time.filter((q) => this.dist(q.x, q.y, ...bombs[zona].centro) < 25).length < (this.mapa.json.recua ?? 3) && b.alvo < 0) { this.recuoEm ??= { t: this.t, z: zona }; this.ir(b, this.mapa.json.spawns.CT[1]!, true); continue; }
       if (zona && this.smokes.length && b.alvo < 0) this.sairDaSmoke(b, p, zona);
       this.ir(b, p.pos.p, this.t < seg(18) || this.dist(b.x, b.y, ...p.pos.p) > 6 || ameaca.A + ameaca.B > 0);
       b.olhar = p.pos.olhar;
@@ -893,7 +894,8 @@ export class Round {
     const perto = time.filter((b) => this.dist(b.x, b.y, ...c) < 24).length;
     const entra = perto >= Math.min(time.length > tr ? 2 : 3, time.length) || resta < precisa + 13 || tr === 0;
     const candidatos = time.slice().sort((p, q) => (q.c.kit ? 6 : 0) - (p.c.kit ? 6 : 0) + this.dist(p.x, p.y, ...c) - this.dist(q.x, q.y, ...c) || p.i - q.i);
-    const quem = emDesarme ?? candidatos[0]!;
+    // A tática de retake guarda as granadas para jogar quase juntas.
+    const quem = emDesarme ?? candidatos[0]!, junto = this.guiaCT.recuado;
     for (const b of time) {
       if (b.acao) continue;
       b.olhar = this.mapa.json.ataque[this.c4.bomb!].entrada[0]!;
@@ -902,7 +904,7 @@ export class Round {
         // Uma smoke para cobrir o desarme e flashes espaçadas, não tudo de uma vez.
         const lista: Granada[] = this.smokes.length || this.projeteis.some((p) => p.granada === 'smoke') ? ['flash', 'he'] : ['flash', 'smoke', 'he'];
         const g = lista.find((x) => b.granadas.includes(x));
-        if (g && !this.projeteis.length && this.rng.chance(0.3) && this.lancar(b, g, c)) continue;
+        if (g && this.projeteis.length < (junto ? 2 : 1) && this.rng.chance(junto ? 0.6 : 0.3) && this.lancar(b, g, c)) continue;
       }
       if (b === quem && this.chegou(b, c, 1.3) && b.alvo < 0) {
         const n = b.c.kit ? regras.tempo.desarmeKit : regras.tempo.desarme;

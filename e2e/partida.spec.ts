@@ -24,9 +24,12 @@ test('começa em poucos toques, mostra o round ao vivo e guarda a partida', asyn
   await expect(page.getByLabel('Plano do round')).toContainText(/Default|2-1-2/);
   await expect(page.getByRole('button', { name: /Ataca|Reforça|salva/ })).toHaveCount(0);
   await page.getByRole('button', { name: '4x' }).click();
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/aovivo2.png' });
-  await page.getByRole('button', { name: 'Pular' }).click();
+  // Um round curto pode acabar sozinho antes do toque.
+  const pular = page.getByRole('button', { name: 'Pular' });
+  await expect(pular.or(page.getByText(/Round (nosso|deles)/)).first()).toBeVisible();
+  if (await pular.isVisible()) await pular.click({ timeout: 5000 }).catch(() => {});
   await expect(page.getByText(/Round (nosso|deles)/)).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: 'test-results/resumo.png' });
   await page.getByRole('button', { name: 'Próximo round' }).click();

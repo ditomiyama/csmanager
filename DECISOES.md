@@ -97,3 +97,10 @@
 - **Aparência:** concreto na Cache e na Nuke (`USINA`) e água pela altura do chão na Anubis (`AGUA`), em `real3d.ts`. Cores e texturas são nossas.
 - **Postos dos três** escolhidos por medição. Posições e nascimentos são aproximados.
 - **Caminhos em Float64.** O arredondamento de 32 bits fazia a busca refazer casas já resolvidas: os caminhos da Anubis caíram de 6.951 para 391 ms. Isso mudou desempates e, com eles, os rounds dos mapas antigos, que foram medidos de novo (ver `PROGRESSO.md`).
+- **31/12/2026, equilíbrio das táticas.** Meta: entre times iguais, cada tática com vitória do CT entre 40% e 60%. O que foi ajustado num sorteio é conferido em outro (`BASE` em `medir-taticas.ts`).
+- **`treino` por mapa e tática** (`mapa.ts`): segundo da execução, número de granadas, espaço entre os jogadores e quantos vão pelo meio ou fazem a finta. Antes, todos os mapas usavam os mesmos tempos. Não há bônus escondido em mira ou dano.
+- **Recuado para retake:** o CT só larga o bomb em menor número (sozinho, na Inferno e na Cache), espera 11 s e volta com granadas quase juntas.
+- **Postos trocados** por serem dominantes, achados tirando um de cada vez: Carro do B (Dust II), Fundo do A (Ancient, recuado) e Bomb B (Cache, deslocado). Pontos de avanço fracos trocados com `scripts/buscar-avanco.ts`.
+- **Medido e descartado:** mudar para onde o defensor olha, segunda flash na execução, molotov nos cantos no retake, prender o CT no stack e o IGL do TR trocar de bomb no meio da entrada. Nenhum melhorou.
+- **Stack** continua acima de 60% em alguns mapas: ganha mais de 90% quando acerta o bomb. É uma aposta.
+- **Morte depois do fim:** quem morria no mesmo instante do desarme contava como vivo e morto. Depois do fim ninguém mais se fere.

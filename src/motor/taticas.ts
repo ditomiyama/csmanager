@@ -8,7 +8,7 @@ import type { Combatente, Granada, Plano, TaticaCT, TaticaTR } from './tipos';
 export interface PapelTR { espera: Ponto; via: Ponto[]; entrada: Ponto; pos: Ponto; atraso: number }
 export interface GuiaTR {
   bomb: Bomb; papeis: PapelTR[]; execSeg: number; junto: boolean; correr: boolean;
-  usaUtil: boolean; fake: Bomb | null; portador: number;
+  usaUtil: boolean; /** Quantas granadas saem na execução. */ maxGran: number; fake: Bomb | null; portador: number;
   /** Granadas para quem entra pelo meio: smokes em quem olha a passagem, nunca nela, e uma flash para passar. */
   peloMeio: [Granada, Ponto][];
 }
@@ -29,6 +29,7 @@ export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>,
     default: 48, rushA: 0, rushB: 0, splitA: 34, splitB: 34, executeA: 30, executeB: 30,
     meio: 38, fakeAB: 30, fakeBA: 30, contato: 34, pick: 58,
   };
+  const treino = at.treino?.[t];
   const rush = t === 'rushA' || t === 'rushB', fake = t === 'fakeAB' || t === 'fakeBA';
   const ordem = time.map((_, i) => i).sort((a, b) => ORDEM[time[a]!.funcao]! - ORDEM[time[b]!.funcao]! || a - b);
   const papeis: PapelTR[] = new Array(time.length);
@@ -36,17 +37,18 @@ export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>,
   ordem.forEach((i, k) => {
     let espera = a.espera[k % a.espera.length]!, caminho: Ponto[] = [];
     const peloMeio =
-      ((t === 'splitA' || t === 'splitB') && k >= 3) || (t === 'meio' && k !== 4) || (t === 'default' && k >= 3) || (t === 'pick' && (k === 0 || k === 4));
+      ((t === 'splitA' || t === 'splitB' || t === 'default') && k >= 5 - (treino?.meio ?? 2)) || (t === 'meio' && k < (treino?.meio ?? 4)) || (t === 'pick' && (k === 0 || k === 4));
     let entrada = a.entrada[k % a.entrada.length]!;
     if (peloMeio) { espera = at.meio.espera[k]!; caminho = [via]; const e = bomb === 'A' ? at.meio.entraA : at.meio.entraB; if (e) entrada = e[k % e.length]!; }
     else if (t === 'default' && k === 2) espera = o.espera[0]!;
-    if (fake && k >= 3) espera = o.espera[k - 3]!;
+    const finta = 5 - (treino?.meio ?? 2);
+    if (fake && k >= finta) espera = o.espera[k - finta]!;
     // Split e default mandam um pelo flanco (palácio no A, rato no B).
     const fl = at.flanco?.[bomb];
     if (fl && k === 2 && (t === 'splitA' || t === 'splitB' || t === 'default')) { espera = fl.espera; caminho = [fl.via]; entrada = fl.entrada; }
     // Rush passa pela rota do bomb, não pelo caminho mais curto.
     if (rush) caminho = [espera];
-    papeis[i] = { espera, via: caminho, entrada, pos: a.pos[k % a.pos.length]!, atraso: k * 0.35 };
+    papeis[i] = { espera, via: caminho, entrada, pos: a.pos[k % a.pos.length]!, atraso: k * (treino?.passo ?? 0.35) };
   });
   // Entrada por mais de um lado: quem tem o caminho curto espera, para todos chegarem juntos.
   if (t === 'meio' || t === 'splitA' || t === 'splitB' || t === 'default') {
@@ -61,7 +63,7 @@ export function montarTR(mapa: Mapa, time: Combatente[], plano: Plano<TaticaTR>,
   // Quem leva a C4: o suporte, nunca o primeiro a entrar.
   const portador = ordem[1]!;
   return {
-    bomb, papeis, execSeg: rush ? 0 : base[t] * (1 - 0.25 * ritmo), junto: !rush, correr: rush || (t !== 'contato' && ritmo > 0),
+    bomb, papeis, execSeg: rush ? treino?.seg ?? 0 : (treino?.seg ?? base[t]) * (1 - 0.25 * ritmo), maxGran: treino?.gran ?? 5, junto: !rush, correr: rush || (t !== 'contato' && ritmo > 0),
     usaUtil: t !== 'contato', fake: fake ? outro(bomb) : null, portador,
     peloMeio: t === 'meio' || t === 'splitA' || t === 'splitB' || t === 'default'
       ? [...at.meio.smokes.filter((p) => Math.hypot(p[0] - via[0], p[1] - via[1]) > 4).map((p): [Granada, Ponto] => ['smoke', p]), ['flash', via]] : [],

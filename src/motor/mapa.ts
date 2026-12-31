@@ -1,3 +1,4 @@
+import type { TaticaTR } from './tipos';
 export type Ponto = [number, number];
 export type Ret = [number, number, number, number];
 export type Bomb = 'A' | 'B';
@@ -43,8 +44,9 @@ export interface MapaJson {
   neutras: string[];
   spawns: { TR: Ponto[]; CT: Ponto[] };
   bombs: Record<Bomb, { plante: Ret; centro: Ponto }>;
+  /** Na tática de retake, o CT só fica no bomb pressionado se houver ao menos tantos lá (3, se o mapa não disser). */ recua?: number;
   defesa: { A: PosDefesa[]; B: PosDefesa[]; meio: PosDefesa[]; avanco: PosDefesa[] };
-  ataque: { A: AtaqueBomb; B: AtaqueBomb; /** Rota estreita que pega a defesa de lado: um jogador só. */ flanco?: Record<Bomb, { espera: Ponto; via: Ponto; entrada: Ponto }>; meio: { espera: Ponto[]; smokes: Ponto[]; paraA: Ponto; paraB: Ponto; /** Onde quem vem pelo meio entra em cada bomb. */ entraA?: Ponto[]; entraB?: Ponto[] } };
+  ataque: { A: AtaqueBomb; B: AtaqueBomb; /** Rota estreita que pega a defesa de lado: um jogador só. */ flanco?: Record<Bomb, { espera: Ponto; via: Ponto; entrada: Ponto }>; /** Como o time treinou cada tática neste mapa: segundo da execução, granadas, espaço entre um jogador e outro e quantos vão pelo meio (ou, no fake, fazem a finta). */ treino?: Partial<Record<TaticaTR, { seg?: number; gran?: number; passo?: number; meio?: number }>>; meio: { espera: Ponto[]; smokes: Ponto[]; paraA: Ponto; paraB: Ponto; /** Onde quem vem pelo meio entra em cada bomb. */ entraA?: Ponto[]; entraB?: Ponto[] } };
 }
 
 export const LIVRE = 0, PAREDE = 1, BAIXA = 2;
