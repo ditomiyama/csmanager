@@ -65,7 +65,7 @@ const campo = new Float32Array(N * N * 4); for (let i = 0; i < N * N; i++) { cam
 const TC = new T.DataTexture(campo, N, N, T.RGBAFormat, T.FloatType); TC.minFilter = TC.magFilter = T.NearestFilter; TC.needsUpdate = true;
 
 // ---------- chão pintado por lugar ----------
-const PISO: [RegExp, string, number][] = [[/Palácio|Sacada/, '#8f5a34', 1], [/Apartamento|Casa/, '#8c6142', 1], [/Mercado|Janela|Escadinha/, '#a09a88', 2], [/Bomb/, '#ab987f', 0], [/Van|Beco|Rua/, '#958370', 0], [/Base/, '#a08c74', 0], [/Selva|Conector|Escada|Rato/, '#8b7d6c', 0], [/./, '#9f8c76', 0]];
+const PISO: [RegExp, string, number][] = [[/Palácio|Sacada/, '#8f5a34', 1], [/Apartamento|Casa/, '#8c6142', 1], [/Mercado|Janela|Escadinha/, '#a09a88', 2], [/Bomb/, '#ab987f', 0], [/Van|Beco|Rua/, '#958370', 0], [/Base/, '#a08c74', 0], [/Selva|Conector|Escada|Rato|Escuro/, '#8b7d6c', 0], [/./, '#9f8c76', 0]];
 const piso = real.nomes.map((n) => PISO.find(([r]) => r.test(n || 'x'))!);
 const cc = document.createElement('canvas'); cc.width = cc.height = N; const gc = cc.getContext('2d')!;
 { const d = gc.createImageData(N, N); for (let i = 0; i < N * N; i++) { const p = piso[lugar[i]!] ?? PISO.at(-1)!, k = new T.Color(p[1]).getHex(T.SRGBColorSpace); d.data.set([k >> 16, (k >> 8) & 255, k & 255, 255 - p[2] * 40], i * 4); } gc.putImageData(d, 0, 0); }

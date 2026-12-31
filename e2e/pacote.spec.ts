@@ -3,9 +3,11 @@ import { existsSync } from 'node:fs';
 import { mapaInventado, zipDe } from '../testes/mapa-real';
 
 const arquivo = (b: Uint8Array, name = 'pacote-cs2.zip') => ({ name, mimeType: 'application/zip', buffer: Buffer.from(b) });
-const escolher = async (page: import('@playwright/test').Page) => {
+const escolher = async (page: import('@playwright/test').Page, mapa: string) => {
   await page.getByRole('button', { name: /Escolher time e jogar|Nova partida/ }).click();
   await page.getByRole('button', { name: /Furya/ }).click();
+  await page.getByRole('group', { name: 'Mapa' }).getByRole('button', { name: mapa }).click();
+  await expect(page.getByRole('button', { name: mapa })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: /^Jogar contra/ }).click();
 };
 
@@ -35,24 +37,24 @@ test('pacote CS2: recusa arquivo errado, importa, fica no aparelho e pode ser re
 });
 
 // Só no computador de quem gerou o pacote: o arquivo não vai para o repositório.
-test('Mirage do pacote local: importa e joga um round', async ({ page }) => {
+for (const [nome, pasta] of [['Mirage', 'mirage'], ['Dust II', 'dust2']] as const) test(`${nome} do pacote local: importa, escolhe o mapa e joga um round`, async ({ page }) => {
   test.setTimeout(90_000);
   test.skip(!existsSync('pacote-cs2.zip'), 'sem pacote-cs2.zip nesta máquina');
   const erros: string[] = []; page.on('pageerror', (e) => erros.push(e.message));
   await page.goto('/');
   await page.getByLabel('Arquivo do pacote CS2').setInputFiles('pacote-cs2.zip');
-  await expect(page.getByText('Pacote importado: Mirage')).toBeVisible();
+  await expect(page.getByText('Pacote importado: Dust II, Mirage')).toBeVisible();
   await page.screenshot({ path: 'test-results/pacote-inicio.png', fullPage: true });
-  await escolher(page);
+  await escolher(page, nome);
   await page.waitForTimeout(800);
-  await page.screenshot({ path: 'test-results/mirage-tatica.png', fullPage: true });
+  await page.screenshot({ path: `test-results/${pasta}-tatica.png`, fullPage: true });
   await page.getByRole('button', { name: /^(Execute A|Stack A)$/ }).click();
-  await expect(page.getByRole('img', { name: /no mapa Mirage/ })).toBeVisible();
-  await page.screenshot({ path: 'test-results/mirage-tatica2.png' });
+  await expect(page.getByRole('img', { name: new RegExp(`no mapa ${nome}`) })).toBeVisible();
+  await page.screenshot({ path: `test-results/${pasta}-tatica2.png` });
   await page.getByRole('button', { name: 'Jogar round' }).click();
   await expect(page.getByLabel('Partida vista de cima')).toBeVisible();
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: '4x' }).click();
-  for (const [k, s] of [[1, 1500], [2, 4000], [3, 4000]] as const) { await page.waitForTimeout(s); await page.screenshot({ path: `test-results/mirage-${k}.png` }); }
+  for (const [k, s] of [[1, 1500], [2, 4000], [3, 4000]] as const) { await page.waitForTimeout(s); await page.screenshot({ path: `test-results/${pasta}-${k}.png` }); }
   expect(erros).toEqual([]);
 });

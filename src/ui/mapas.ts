@@ -35,6 +35,13 @@ export const nomesDoPacote = () => [...doPacote.values()].map((m) => m.json.nome
 /** O pacote guardado foi feito antes do cenário 3D? */
 export const semCenario = () => !!atual?.mapas.some((m) => !m.cenario);
 export const mapaDaVez = (): string => doPacote.keys().next().value ?? PROPRIO;
+/** Mapas em que dá para jogar neste aparelho. */
+export const mapasParaJogar = (): { id: string; nome: string }[] => (doPacote.size ? [...doPacote.values()].map((m) => m.json) : [proprio]).map((j) => ({ id: j.id, nome: j.nome }));
+/** Na carreira ninguém veta: os mapas da série se alternam, a partir de um que depende do confronto. */
+export function mapaDaSerie(s: { evento: string; rival: string; placares: unknown[] }): string {
+  const m = mapasParaJogar(); let h = 0; for (const c of s.evento + s.rival) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return m[(h + s.placares.length) % m.length]!.id;
+}
 /** Partida salva num mapa cujo pacote foi removido continua no mapa próprio. */
 export const mapaDe = (id: string): MapaJson => doPacote.get(id)?.json ?? proprio;
 export const imagemDe = (id: string): string => doPacote.get(id)?.url ?? `${import.meta.env.BASE_URL}mapas/${PROPRIO}.webp`;

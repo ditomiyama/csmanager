@@ -102,3 +102,8 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 ## IGL no lugar das ordens (30/12/2026)
 - Feito: ordens do meio do round removidas; o time segue a tática e o IGL adapta sozinho (`testes/motor/igl.test.ts`).
 - Equilíbrio com economia: CT 52,2% na Mirage (797 rounds) e 46,3% no Poço (820), este pouco abaixo da meta de 47%, dentro da margem da medição. Conferir na calibração.
+
+## Dust II (30/12/2026)
+- Feito: planta, dois andares, visão, cenário 3D, táticas e escolha de mapa. `scripts/impressao.ts` mostrou que os rounds da Mirage e do Poço não mudaram.
+- Medido: CT vence 51,3% (2.160 rounds, todas as táticas) e 52,2% com economia (630). C4 esquecida em 1 de 359 rounds.
+- Falta: Stack A, Stack B, Split A, Meio e Fake no A favorecem o CT (61 a 62%) e o Avanço agressivo é fraco (39%). Demais mapas: Inferno, Nuke, Ancient, Anubis e Cache. Veto.

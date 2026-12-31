@@ -1,9 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { paraPartida } from '../dados/carregar';
 import type { Atual, JogadorAtual, TimeAtual } from '../dados/formato';
 import type { TimePartida } from '../motor/partida';
 import type { Atributos, Funcao } from '../motor/tipos';
+import { guardarPrefs, lerPrefs } from '../dados/save';
 import { Escudo } from './Escudo';
+import { mapasParaJogar } from './mapas';
 import { Retrato } from './Retrato';
 
 export const FUNCAO: Record<Funcao, string> = { entry: 'Entry', awp: 'AWP', lurker: 'Lurker', suporte: 'Suporte', igl: 'IGL', ancora: 'Âncora' };
@@ -11,7 +13,7 @@ export const ATRIB: [keyof Atributos, string][] = [['mira', 'Mira'], ['reflexo',
 const geral = (j: JogadorAtual) => Math.round((j.atrib.mira * 2 + j.atrib.reflexo + (j.funcao === 'awp' ? j.atrib.awp : j.atrib.entrada) + j.atrib.posicionamento + j.atrib.utilitario) / 6);
 const dataBr = (d: string) => d.split('-').reverse().join('/');
 
-interface Props { dados: Atual; apaga: boolean; voltar(): void; jogar(meu: TimePartida, rival: TimePartida): void }
+interface Props { dados: Atual; apaga: boolean; voltar(): void; jogar(meu: TimePartida, rival: TimePartida, mapa: string): void }
 
 export function Times({ dados, apaga, voltar, jogar }: Props) {
   const [brasil, setBrasil] = useState(false);
@@ -44,6 +46,9 @@ function Time({ dados, t, apaga, voltar, jogar }: { dados: Atual; t: TimeAtual; 
   const [rival, setRival] = useState(() => { const p = outros.slice().sort((a, b) => Math.abs(a.posicao - t.posicao) - Math.abs(b.posicao - t.posicao)).slice(0, 4); return p[Math.floor(Math.random() * p.length)]!.id; });
   const r = dados.times.find((x) => x.id === rival)!;
   const [aberto, setAberto] = useState<string | null>(null);
+  const mapas = mapasParaJogar(), [mapa, setMapa] = useState(mapas[0]!.id);
+  useEffect(() => { void lerPrefs().then((p) => { if (mapas.some((m) => m.id === p.mapa)) setMapa(p.mapa); }); }, []);
+  const trocarMapa = (id: string) => { setMapa(id); void lerPrefs().then((p) => guardarPrefs({ ...p, mapa: id })); };
   return (
     <main class="tela duas">
       <header class="topo"><button class="leve" onClick={voltar}>Trocar time</button></header>
@@ -51,6 +56,7 @@ function Time({ dados, t, apaga, voltar, jogar }: { dados: Atual; t: TimeAtual; 
       <label class="rival">Adversário
         <select value={rival} onChange={(e) => setRival(e.currentTarget.value)}>{outros.map((x) => <option key={x.id} value={x.id}>{x.posicao}º {x.nome}</option>)}</select>
       </label>
+      {mapas.length > 1 && <div class="fila" role="group" aria-label="Mapa">{mapas.map((m) => <button key={m.id} class={m.id === mapa ? 'ativo' : ''} aria-pressed={m.id === mapa} onClick={() => trocarMapa(m.id)}>{m.nome}</button>)}</div>}
       <ul class="elenco">
         {t.jogadores.map((j) => (
           <li key={j.id}>
@@ -66,7 +72,7 @@ function Time({ dados, t, apaga, voltar, jogar }: { dados: Atual; t: TimeAtual; 
         ))}
       </ul>
       {apaga && <p class="nota">Começar agora apaga a partida salva.</p>}
-      <div class="rodape"><button class="principal" onClick={() => jogar(...paraPartida(t, r))}>Jogar contra {r.nome}</button></div>
+      <div class="rodape"><button class="principal" onClick={() => jogar(...paraPartida(t, r), mapa)}>Jogar contra {r.nome}</button></div>
     </main>
   );
 }

@@ -10,7 +10,7 @@ import type { Funcao } from '../motor/tipos';
 import { Escudo } from './Escudo';
 import { auxiliarJoga, Jogo } from './Jogo';
 import { Retrato } from './Retrato';
-import { mapaDaVez } from './mapas';
+import { mapaDaSerie, mapaDe } from './mapas';
 import { ATRIB, FUNCAO } from './Times';
 
 type Aba = 'inicio' | 'elenco' | 'mercado' | 'tabelas' | 'clube';
@@ -32,7 +32,7 @@ export function Carreira({ inicial, espaco, dados, jogarJa, sair }: { inicial: E
   const salvar = (n: Estado) => { ultimo.current = n; guardarCarreira(espaco, n).then(() => setErroSave(false), () => setErroSave(true)); };
   const mudar = (n: Estado) => { setC(n); salvar(n); };
   const agir: Agir = (f) => { const n = structuredClone(ultimo.current), r = f(n); mudar(n); setAviso(r ?? ''); };
-  const jogar = () => { agir((n) => { if (n.serie || avancar(n) === 'jogo') abrirMapa(n, mapaDaVez()); }); setJogando(ultimo.current.serie !== null); };
+  const jogar = () => { agir((n) => { if (n.serie || avancar(n) === 'jogo') abrirMapa(n, mapaDaSerie(n.serie!)); }); setJogando(ultimo.current.serie !== null); };
   useEffect(() => {
     salvar(inicial);
     if (jogarJa) jogar();
@@ -51,7 +51,7 @@ export function Carreira({ inicial, espaco, dados, jogarJa, sair }: { inicial: E
       sair={(p) => { setJogando(false); agir((n) => { n.serie!.partida = p; if (p.vencedor !== null) concluirMapa(n, p); }); scrollTo(0, 0); }} />;
 
   const comAuxiliar = async () => {
-    const n = structuredClone(ultimo.current), p = await (setAuxiliar('0 a 0'), auxiliarJoga(abrirMapa(n, mapaDaVez()), (x) => { if (vivo.current) setAuxiliar(`${x.placar[0]} a ${x.placar[1]}`); }));
+    const n = structuredClone(ultimo.current), p = await (setAuxiliar('0 a 0'), auxiliarJoga(abrirMapa(n, mapaDaSerie(n.serie!)), (x) => { if (vivo.current) setAuxiliar(`${x.placar[0]} a ${x.placar[1]}`); }));
     if (!vivo.current) return;
     n.serie!.partida = p; mudar(n); setAuxiliar(null); setJogando(true);
   };
@@ -101,7 +101,7 @@ function Semana({ c, agir, jogar, comAuxiliar }: { c: Estado; agir: Agir; jogar(
       {s && r && ev ? (
         <section class="duelo" style={{ '--rival': r.cores[0], '--rival2': r.cores[1] }}>
           <h1>{ev.nome}</h1>
-          <p>{FASE[ev.fase]}{ev.fase === 'liga' || ev.fase === 'suico' ? ` ${ev.rodada + 1}` : ''}, {s.md === 1 ? 'um mapa' : `melhor de ${s.md}`}</p>
+          <p>{FASE[ev.fase]}{ev.fase === 'liga' || ev.fase === 'suico' ? ` ${ev.rodada + 1}` : ''}, {s.md === 1 ? 'um mapa' : `melhor de ${s.md}`}. Mapa: {mapaDe(s.partida?.mapa ?? mapaDaSerie(s)).nome}</p>
           <div class="lados">
             <div><Escudo id={eu.id} nome={eu.nome} cores={eu.cores} t={72} /><b>{eu.nome}</b><span>{posicaoDe(c, c.meu)}º, força {num(forca(c, c.meu))}</span><Cinco c={c} id={c.meu} /></div>
             <strong>{s.md === 1 ? 'x' : `${s.mapas[0]} a ${s.mapas[1]}`}</strong>

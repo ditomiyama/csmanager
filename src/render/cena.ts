@@ -154,8 +154,8 @@ export function desenharQuadro(
     if (e.tipo !== 'kill' || e.t > t) continue;
     const b = q0.b[e.em]!;
     if (!aparece(e.em) && !v.meu.includes(e.de)) continue;
-    const p = P(b.x, b.y), k = 3.6 * px;
-    g.globalAlpha = 0.8; desenharBoneco(g, p.x, p.y, b.a, U * 0.85, v.ids[e.em]!, v.cores[e.em]!, e.em < 5, b.arma, { morto: true }); g.globalAlpha = 1;
+    const p = P(b.x, b.y, 0, b.baixo), k = 3.6 * px;
+    g.globalAlpha = b.baixo ? 0.4 : 0.8; desenharBoneco(g, p.x, p.y, b.a, U * 0.85, v.ids[e.em]!, v.cores[e.em]!, e.em < 5, b.arma, { morto: true }); g.globalAlpha = 1;
     for (const [cor, w] of [['rgba(15,10,6,.8)', 5], [COR_LADO[e.em < 5 ? 0 : 1], 2.4]] as const) {
       g.strokeStyle = cor; g.lineWidth = w * px; g.lineCap = 'round';
       g.beginPath(); g.moveTo(p.x - k, p.y - k); g.lineTo(p.x + k, p.y + k); g.moveTo(p.x + k, p.y - k); g.lineTo(p.x - k, p.y + k); g.stroke();
@@ -164,7 +164,7 @@ export function desenharQuadro(
   // O que está no chão: arma deitada ao lado do corpo, granada e kit como bolinhas.
   q1.chao.forEach((c, k) => {
     if (v.visto && !v.visto[v.malha.indice(c.x, c.y)]) return;
-    const p = P(c.x, c.y);
+    const p = P(c.x, c.y, 0, c.baixo);
     if (c.item in ARMAS) { desenharArma(g, p.x + R * 0.5, p.y + R * 0.75, -0.35 + (Math.floor(c.x * 7) % 5) * 0.18, U * 0.62, c.item as ArmaId); return; }
     const x = p.x - R * 0.8 + (k % 2) * R * 0.5, y = p.y + R * 0.7;
     g.fillStyle = c.item === 'kit' ? '#5cb3ff' : CORES_G[c.item as keyof typeof CORES_G]; g.strokeStyle = '#100d0b'; g.lineWidth = 1.6 * px; g.beginPath();
@@ -173,7 +173,7 @@ export function desenharQuadro(
   });
   // C4 caída só aparece no modo de visão do time para quem é TR.
   if (q1.c4.plantada || (q1.c4.com < 0 && (!v.soMeuTime || v.meu.includes(0)))) {
-    const p = P(q1.c4.x, q1.c4.y), ritmo = q1.c4.plantada ? Math.max(4, q1.resta * 0.7) : 30, l = Math.max(0.8, 6 * px);
+    const p = P(q1.c4.x, q1.c4.y, 0, q1.c4.baixo), ritmo = q1.c4.plantada ? Math.max(4, q1.resta * 0.7) : 30, l = Math.max(0.8, 6 * px);
     g.fillStyle = '#241a0b'; g.strokeStyle = '#ffc94d'; g.lineWidth = 1.6 * px;
     g.beginPath(); g.roundRect(p.x - l, p.y - l * 0.7, l * 2, l * 1.4, l * 0.25); g.fill(); g.stroke();
     if (q1.c4.plantada && t % ritmo < ritmo / 2) { g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(p.x, p.y, l * 0.4, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,59,48,.6)'; g.beginPath(); g.arc(p.x, p.y, l * 1.9, 0, 7); g.stroke(); }
@@ -183,7 +183,7 @@ export function desenharQuadro(
   const vivos: { i: number; x: number; y: number; a: number; anda: boolean }[] = [];
   q1.b.forEach((b1, i) => {
     if (b1.v <= 0 || !aparece(i)) return;
-    const b0 = q0.b[i]!, p = P(mix(b0.x, b1.x), mix(b0.y, b1.y));
+    const b0 = q0.b[i]!, p = P(mix(b0.x, b1.x), mix(b0.y, b1.y), 0, f < 0.5 ? b0.baixo : b1.baixo);
     let da = b1.a - b0.a;
     if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
     vivos.push({ i, x: p.x, y: p.y, a: b0.a + da * f, anda: Math.hypot(b1.x - b0.x, b1.y - b0.y) > 0.04 });
@@ -200,12 +200,14 @@ export function desenharQuadro(
     const c = corpo[k]!, b = q1.b[p.i]!, cor = COR_LADO[p.i < 5 ? 0 : 1], foco = cam.segue === p.i, alcance = foco ? 26 : 13, luz = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, alcance), b0 = q0.b[p.i]!;
     luz.addColorStop(0, p.i < 5 ? `rgba(255,176,80,${foco ? 0.62 : 0.4})` : `rgba(120,190,255,${foco ? 0.62 : 0.4})`); luz.addColorStop(1, p.i < 5 ? 'rgba(255,176,80,0)' : 'rgba(120,190,255,0)');
     // O cone é o que ele enxerga de verdade: para na parede e na fumaça. Cego não vê nada.
-    if (!b.cego) { g.fillStyle = luz; g.beginPath(); for (const [u, w] of cone(v.malha, mix(b0.x, b.x), mix(b0.y, b.y), p.a, alcance, v.fumaca)) { const o = P(u, w); g.lineTo(o.x, o.y); } g.closePath(); g.fill(); }
+    if (!b.cego) { g.fillStyle = luz; g.beginPath(); for (const [u, w] of cone(v.malha, mix(b0.x, b.x), mix(b0.y, b.y), p.a, alcance, v.fumaca, b0.baixo)) { const o = P(u, w, 0, b0.baixo); g.lineTo(o.x, o.y); } g.closePath(); g.fill(); }
+    // Debaixo de uma ponte: aparece por transparência, para o técnico não perder ninguém de vista.
+    const claro = b.baixo ? 0.5 : 1; g.globalAlpha = claro;
     if (foco) { g.strokeStyle = '#fff'; g.lineWidth = 2.4 * px; g.beginPath(); g.arc(c.x, c.y, R * 1.08 + 5 * px, 0, 7); g.stroke(); }
     if (Math.hypot(c.x - p.x, c.y - p.y) > R * 0.6) { g.strokeStyle = g.fillStyle = cor; g.lineWidth = 1.6 * px; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(p.x, p.y); g.stroke(); g.beginPath(); g.arc(p.x, p.y, 2.4 * px, 0, 7); g.fill(); }
-    g.globalAlpha = 0.42; g.fillStyle = cor; g.beginPath(); g.arc(c.x, c.y, R * 1.08, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.globalAlpha = 0.42 * claro; g.fillStyle = cor; g.beginPath(); g.arc(c.x, c.y, R * 1.08, 0, 7); g.fill(); g.globalAlpha = claro;
     g.lineCap = 'butt'; g.lineWidth = 4.4 * px; g.strokeStyle = 'rgba(12,14,18,.8)'; g.beginPath(); g.arc(c.x, c.y, R * 1.08, 0, 7); g.stroke(); g.lineWidth = 2.4 * px;
-    g.strokeStyle = b.v > 50 ? (p.i < 5 ? '#ff9a3d' : '#5fb0ff') : b.v > 25 ? '#ffd166' : '#ff5c5c'; g.beginPath(); g.arc(c.x, c.y, R * 1.08, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * b.v) / 100); g.stroke();
+    g.strokeStyle = b.v > 50 ? (p.i < 5 ? '#ff9a3d' : '#5fb0ff') : b.v > 25 ? '#ffd166' : '#ff5c5c'; g.beginPath(); g.arc(c.x, c.y, R * 1.08, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * b.v) / 100); g.stroke(); g.globalAlpha = 1;
   });
   for (let i = eventos.length - 1; i >= 0; i--) {
     const e = eventos[i]!;
@@ -243,7 +245,8 @@ export function desenharQuadro(
   // Bonecos por cima da fumaça: o técnico nunca perde o time de vista. Quem está mais ao sul fica na frente.
   for (const k of vivos.map((_, n) => n).sort((a, b) => corpo[a]!.y - corpo[b]!.y)) {
     const p = vivos[k]!, b = q1.b[p.i]!, c = corpo[k]!, passo = p.anda ? (Math.floor(t / 4 + p.i * 0.5) % 2 ? 1 : 2) : 0;
-    desenharBoneco(g, c.x, c.y, p.a, U, v.ids[p.i]!, v.cores[p.i]!, p.i < 5, b.arma, { passo, c4: q1.c4.com === p.i });
+    if (b.baixo) g.globalAlpha = 0.5;
+    desenharBoneco(g, c.x, c.y, p.a, U, v.ids[p.i]!, v.cores[p.i]!, p.i < 5, b.arma, { passo, c4: q1.c4.com === p.i }); g.globalAlpha = 1;
     if (b.cego) { g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath(); g.arc(c.x, c.y, R * 0.6, 0, 7); g.fill(); }
     if (b.prog > 0) { const y = c.y - R * 1.3 - 6 * px; g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(c.x - R, y, R * 2, 5 * px); g.fillStyle = b.acao === 'desarmando' ? '#5cb3ff' : '#ffc94d'; g.fillRect(c.x - R, y, R * 2 * b.prog, 5 * px); }
   }
@@ -299,7 +302,7 @@ export function aproximar(cam: Camera, f: Fundo, vezes: number, sx: number, sy: 
 /** Câmera automática: acompanha o jogador escolhido ou enquadra onde há disputa. */
 export function seguirAcao(cam: Camera, q: Quadro, eventos: Evento[], fundo: Fundo, dt: number, larg: number, alt: number): void {
   if (cam.segue != null) {
-    const b = q.b[cam.segue]!, p = fundo.pr.ponto(b.x, b.y), k = 1 - Math.exp(-dt * 4);
+    const b = q.b[cam.segue]!, p = fundo.pr.ponto(b.x, b.y, 0, b.baixo), k = 1 - Math.exp(-dt * 4);
     if (b.v > 0) { cam.x += (p.x - cam.x) * k; cam.y += (p.y - cam.y) * k; }
   } else if (cam.auto) {
     let x = 0, y = 0, n = 0;

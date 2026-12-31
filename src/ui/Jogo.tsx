@@ -6,7 +6,7 @@ import { Round } from '../motor/round';
 import { resumir, type Resumo } from '../motor/resumo';
 import { AoVivo, type Gravacao } from './AoVivo';
 import { atualizacao } from './atualizacao';
-import { imagemDe, mapaDaVez, mapaDe } from './mapas';
+import { imagemDe, mapaDe } from './mapas';
 import { Tatica } from './Tatica';
 import { Retrato } from './Retrato';
 import { FIM_GUIA, Guia } from './Guia';
@@ -25,9 +25,9 @@ export async function auxiliarJoga(inicial: EstadoPartida, andamento: (p: Estado
   return p;
 }
 
-export function criarPartida(meu: TimePartida, rival: TimePartida): EstadoPartida {
+export function criarPartida(meu: TimePartida, rival: TimePartida, mapa: string): EstadoPartida {
   const semente = crypto.getRandomValues(new Int32Array(1))[0]!;
-  return novaPartida(mapaDaVez(), meu, rival, semente, semente % 2 === 0 ? 'TR' : 'CT');
+  return novaPartida(mapa, meu, rival, semente, semente % 2 === 0 ? 'TR' : 'CT');
 }
 
 interface PropsJogo { inicial: EstadoPartida; sair(p: EstadoPartida): void; /** Onde guardar a cada round. Sem isto, é partida avulsa. */ guardar?(p: EstadoPartida): void; voltarPara?: string }

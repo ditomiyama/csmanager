@@ -5,7 +5,7 @@ import type { EstadoPartida } from '../motor/partida';
 import { atualizacao } from './atualizacao';
 import { Jogo, criarPartida } from './Jogo';
 import { PacoteCS2 } from './PacoteCS2';
-import { carregarMapas, imagemDe, mapaDaVez, mapaDe, nomesDoPacote } from './mapas';
+import { carregarMapas, imagemDe, mapaDaVez, mapaDe, mapasParaJogar } from './mapas';
 import { Times } from './Times';
 import { Carreira } from './Carreira';
 import { Espacos } from './Espacos';
@@ -69,7 +69,7 @@ export function App() {
   if (partida) return <Jogo inicial={partida} sair={() => { setEscolhendo(false); setPartida(null); }} />;
   if (carreira) return <Carreira inicial={carreira.c} espaco={carreira.e} dados={dados} jogarJa={carreira.jogar} sair={() => { setCarreira(null); scrollTo(0, 0); }} />;
   if (nova && dados) return <NovaCarreira dados={dados} voltar={() => setNova(null)} comecar={(c, jogar) => { setCarreira({ e: nova, c, jogar }); setNova(null); scrollTo(0, 0); }} />;
-  if (escolhendo && dados) return <Times dados={dados} apaga={salva !== null} voltar={() => setEscolhendo(false)} jogar={(meu, rival) => setPartida(criarPartida(meu, rival))} />;
+  if (escolhendo && dados) return <Times dados={dados} apaga={salva !== null} voltar={() => setEscolhendo(false)} jogar={(meu, rival, mapa) => setPartida(criarPartida(meu, rival, mapa))} />;
   return (
     <main class="inicio">
       {aviso && (
@@ -91,7 +91,7 @@ export function App() {
         <button class="largo" disabled={!dados} onClick={() => setEscolhendo(true)}>{salva ? 'Nova partida' : 'Escolher time e jogar'}</button>
         {dados && <p class="data">Dados de {dados.data.split('-').reverse().join('/')}</p>}
         {semDados && <p>Não foi possível baixar os times. Conecte à internet na primeira vez.</p>}
-        <p>Em construção: toda partida é {nomesDoPacote().length ? `na ${nomesDoPacote()[0]}` : 'no Poço dos Ventos'} e ainda não há veto de mapas.</p>
+        <p>{mapasParaJogar().length > 1 ? 'Na partida avulsa você escolhe o mapa. Na carreira, os mapas se alternam, sem veto.' : `Toda partida é no mapa ${mapasParaJogar()[0]!.nome}.`}</p>
         {instalar && !jaInstalado() && (
           <button class="largo" onClick={() => instalar.prompt().then(() => setInstalar(null))}>
             Instalar no aparelho

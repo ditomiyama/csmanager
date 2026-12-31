@@ -19,7 +19,9 @@ export interface DadosReais {
   /** Células de chão, em ordem crescente. As listas abaixo seguem a mesma ordem. */
   idx: number[]; z: number[]; /** Para quais dos 8 vizinhos dá para ir (bit = ordem de VIZ). */ passa: number[];
   nomes: string[]; nome: number[]; baixas: number[];
-  /** Uma linha de bits por célula: quem ela vê. */
+  /** Onde uma passagem cruza por baixo de outra: o segundo chão da mesma célula. `idx` e `baixas` de cima continuam sendo o andar de cima. */
+  baixo?: { idx: number[]; z: number[]; passa: number[]; nome: number[] };
+  /** Uma linha de bits por célula, as de cima e depois as de baixo: quem ela vê. */
   visao: Uint8Array;
   /** O radar na grade: canto e lado da imagem, em metros. */
   radar: { x: number; y: number; lado: number };
@@ -77,11 +79,15 @@ export class Mapa {
   private passa?: Uint8Array;
   private linha?: Int32Array;
   private z?: Float32Array;
+  /** Nó do andar de baixo de cada célula, ou -1. Os nós de baixo vêm depois de todas as células. */
+  private gemea?: Int32Array;
+  private n: number;
+  private linhas = 0;
 
   constructor(readonly json: MapaJson) {
     this.l = json.largura;
     this.a = json.altura;
-    const n = this.l * this.a;
+    const n = this.n = this.l * this.a, sob = json.real?.baixo, nos = n + (sob?.idx.length ?? 0);
     this.celulas = new Uint8Array(n).fill(PAREDE);
     const pintar = (r: Ret, v: number) => {
       for (let y = r[1]; y < r[1] + r[3]; y++) for (let x = r[0]; x < r[0] + r[2]; x++) this.celulas[y * this.l + x] = v;
@@ -90,22 +96,41 @@ export class Mapa {
     for (const c of json.coberturas) pintar(c.r, c.alta ? PAREDE : BAIXA);
     const real = json.real;
     if (real) {
-      this.passa = new Uint8Array(n); this.linha = new Int32Array(n).fill(-1); this.z = new Float32Array(n);
+      this.passa = new Uint8Array(nos); this.linha = new Int32Array(nos).fill(-1); this.z = new Float32Array(nos); this.linhas = real.idx.length + nos - n;
       real.idx.forEach((i, k) => { this.celulas[i] = LIVRE; this.passa![i] = real.passa[k]!; this.linha![i] = k; this.z![i] = real.z[k]!; });
       for (const i of real.baixas) this.celulas[i] = BAIXA;
+      if (sob) {
+        this.gemea = new Int32Array(n).fill(-1);
+        sob.idx.forEach((i, k) => { this.gemea![i] = n + k; this.passa![n + k] = sob.passa[k]!; this.linha![n + k] = real.idx.length + k; this.z![n + k] = sob.z[k]!; });
+      }
     }
     this.neutra = new Uint8Array(n);
     real?.idx.forEach((i, k) => { if (json.neutras.includes(real.nomes[real.nome[k]!]!)) this.neutra[i] = 1; });
     for (const z of json.areas) if (json.neutras.includes(z.nome))
       for (let y = 0; y < this.a; y++) for (let x = 0; x < this.l; x++) if (naArea(z, x + 0.5, y + 0.5)) this.neutra[y * this.l + x] = 1;
     // Andar colado na parede custa um pouco mais: os caminhos ficam naturais.
-    this.custo = new Float32Array(n).fill(1);
+    this.custo = new Float32Array(nos).fill(1);
     for (let y = 0; y < this.a; y++) for (let x = 0; x < this.l; x++)
       if (VIZ.some(([dx, dy]) => !this.livre(x + dx, y + dy))) this.custo[y * this.l + x] = 1.35;
-    this.g = new Float32Array(n);
-    this.veio = new Int32Array(n);
-    this.marca = new Uint32Array(n);
+    this.g = new Float32Array(nos);
+    this.veio = new Int32Array(nos);
+    this.marca = new Uint32Array(nos);
   }
+
+  /** Célula de um nó, que pode ser do andar de baixo. */
+  private celula(no: number): number { return no < this.n ? no : this.json.real!.baixo!.idx[no - this.n]!; }
+  private no(x: number, y: number, baixo: boolean): number { const i = this.indice(x, y), g = baixo && this.gemea ? this.gemea[i]! : -1; return g < 0 ? i : g; }
+  /** Ao pisar na célula `i` vindo do nó `de`, o andar é o de altura mais próxima. */
+  private pisa(de: number, i: number): number {
+    const g = this.gemea ? this.gemea[i]! : -1;
+    return g < 0 ? i : Math.abs(this.z![g]! - this.z![de]!) < Math.abs(this.z![i]! - this.z![de]!) ? g : i;
+  }
+  /** Quem anda um passo de (ax, ay) para (bx, by) fica no andar de baixo? */
+  desce(ax: number, ay: number, baixo: boolean, bx: number, by: number): boolean {
+    return this.gemea !== undefined && this.pisa(this.no(ax, ay, baixo), this.indice(bx, by)) >= this.n;
+  }
+  /** Altura do chão em metros, só em mapa real. */
+  alturaEm(x: number, y: number, baixo = false): number { return (this.z?.[this.no(x, y, baixo)] ?? 0) * 0.0254; }
 
   indice(x: number, y: number): number {
     return Math.floor(y) * this.l + Math.floor(x);
@@ -114,14 +139,14 @@ export class Mapa {
     x = Math.floor(x); y = Math.floor(y);
     return x >= 0 && y >= 0 && x < this.l && y < this.a && this.celulas[y * this.l + x] === LIVRE;
   }
-  nomeArea(x: number, y: number): string {
+  nomeArea(x: number, y: number, baixo = false): string {
     const real = this.json.real;
-    if (real) { const k = this.linha![this.indice(x, y)] ?? -1; return k < 0 ? '' : real.nomes[real.nome[k]!]!; }
+    if (real) { const k = this.linha![this.no(x, y, baixo)] ?? -1; return k < 0 ? '' : real.nomes[k < real.idx.length ? real.nome[k]! : real.baixo!.nome[k - real.idx.length]!]!; }
     return this.json.areas.find((z) => naArea(z, x, y))?.nome ?? '';
   }
 
   /** Percorre as células da reta; devolve false se `barra` for verdadeira em alguma. */
-  private reta(ax: number, ay: number, bx: number, by: number, barra: (i: number) => boolean, cantos: boolean, passa?: Uint8Array): boolean {
+  private reta(ax: number, ay: number, bx: number, by: number, barra: (i: number) => boolean, cantos: boolean, passa?: Uint8Array, de = false, ate = false): boolean {
     let x = Math.floor(ax), y = Math.floor(ay);
     const fx = Math.floor(bx), fy = Math.floor(by);
     const dx = bx - ax, dy = by - ay;
@@ -129,40 +154,46 @@ export class Mapa {
     const tx = dx === 0 ? Infinity : Math.abs(1 / dx), ty = dy === 0 ? Infinity : Math.abs(1 / dy);
     let mx = dx === 0 ? Infinity : (dx > 0 ? x + 1 - ax : ax - x) * tx;
     let my = dy === 0 ? Infinity : (dy > 0 ? y + 1 - ay : ay - y) * ty;
+    // Com passagens, segue também o andar em que se pisa.
+    let no = passa ? this.no(ax, ay, de) : 0;
     for (let k = 0; k < 400; k++) {
       if (x < 0 || y < 0 || x >= this.l || y >= this.a || barra(y * this.l + x)) return false;
-      if ((x === fx && y === fy) || (mx > 1 && my > 1)) return true;
+      if ((x === fx && y === fy) || (mx > 1 && my > 1)) return !passa || !this.gemea || no === this.no(bx, by, ate);
       if (Math.abs(mx - my) < 1e-9) {
         if (cantos && (barra(y * this.l + x + sx) || barra((y + sy) * this.l + x))) return false;
-        if (passa && !(passa[y * this.l + x]! & (1 << ((sx > 0 ? 4 : 6) + (sy > 0 ? 0 : 1))))) return false;
-        x += sx; y += sy; mx += tx; my += ty;
+        if (passa && !(passa[no]! & (1 << ((sx > 0 ? 4 : 6) + (sy > 0 ? 0 : 1))))) return false;
+        x += sx; y += sy; mx += tx; my += ty; if (passa) no = this.pisa(no, y * this.l + x);
       } else if (mx < my) {
-        if (passa && !(passa[y * this.l + x]! & (sx > 0 ? 1 : 2))) return false;
-        x += sx; mx += tx;
+        if (passa && !(passa[no]! & (sx > 0 ? 1 : 2))) return false;
+        x += sx; mx += tx; if (passa) no = this.pisa(no, y * this.l + x);
       } else {
-        if (passa && !(passa[y * this.l + x]! & (sy > 0 ? 4 : 8))) return false;
-        y += sy; my += ty;
+        if (passa && !(passa[no]! & (sy > 0 ? 4 : 8))) return false;
+        y += sy; my += ty; if (passa) no = this.pisa(no, y * this.l + x);
       }
     }
     return false;
   }
   /** Linha de visão. `fumaca` guarda, por célula, se há smoke ali. */
-  ve(ax: number, ay: number, bx: number, by: number, fumaca?: Uint8Array): boolean {
+  ve(ax: number, ay: number, bx: number, by: number, fumaca?: Uint8Array, aBaixo = false, bBaixo = false): boolean {
     const c = this.celulas;
     if (this.linha) {
-      const p = this.linha[this.indice(ax, ay)] ?? -1, q = this.linha[this.indice(bx, by)] ?? -1;
+      const p = this.linha[this.no(ax, ay, aBaixo)] ?? -1, q = this.linha[this.no(bx, by, bBaixo)] ?? -1;
       if (p >= 0 && q >= 0) {
-        const v = this.json.real!, porLinha = (v.idx.length + 7) >> 3;
+        const v = this.json.real!, porLinha = (this.linhas + 7) >> 3, sob = this.gemea !== undefined && (aBaixo || bBaixo);
         // Quem está na mesma célula sempre se vê.
         if (p !== q && !(v.visao[p * porLinha + (q >> 3)]! & (1 << (q & 7)))) return false;
-        return fumaca === undefined || this.reta(ax, ay, bx, by, (i) => fumaca[i] === 1, false);
+        return fumaca === undefined || this.reta(ax, ay, bx, by, (i) => fumaca[i] === 1 && !(sob && this.gemea![i]! >= 0), false); // A fumaça de cima da ponte não desce.
       }
     }
     return this.reta(ax, ay, bx, by, (i) => c[i] === PAREDE || (fumaca !== undefined && fumaca[i] === 1), false);
   }
-  caminhaReto(ax: number, ay: number, bx: number, by: number): boolean {
+  /** Enxerga o chão daquele ponto, em qualquer dos andares? */
+  veChao(ax: number, ay: number, bx: number, by: number, fumaca?: Uint8Array, aBaixo = false): boolean {
+    return this.ve(ax, ay, bx, by, fumaca, aBaixo) || (this.gemea !== undefined && this.gemea[this.indice(bx, by)]! >= 0 && this.ve(ax, ay, bx, by, fumaca, aBaixo, true));
+  }
+  caminhaReto(ax: number, ay: number, bx: number, by: number, de = false, ate = false): boolean {
     const c = this.celulas;
-    return this.reta(ax, ay, bx, by, (i) => c[i] !== LIVRE, true, this.passa);
+    return this.reta(ax, ay, bx, by, (i) => c[i] !== LIVRE, true, this.passa, de, ate);
   }
   /** Há cobertura baixa protegendo o alvo de um tiro vindo de (ax, ay)? */
   protegido(ax: number, ay: number, bx: number, by: number): boolean {
@@ -194,13 +225,13 @@ export class Mapa {
   }
 
   /** A* com heap binário e suavização. `extra` encarece células (ex.: fogo). */
-  caminho(ax: number, ay: number, bx: number, by: number, extra?: Uint8Array): Ponto[] | null {
+  caminho(ax: number, ay: number, bx: number, by: number, extra?: Uint8Array, de = false, ate = false): Ponto[] | null {
     if (!this.livre(ax, ay) || !this.livre(bx, by)) return null;
-    if (!extra && this.caminhaReto(ax, ay, bx, by)) return [[bx, by]];
-    const ini = this.indice(ax, ay), fim = this.indice(bx, by), L = this.l;
-    const fx = fim % L, fy = Math.floor(fim / L);
+    if (!extra && this.caminhaReto(ax, ay, bx, by, de, ate)) return [[bx, by]];
+    const ini = this.no(ax, ay, de), fim = this.no(bx, by, ate), L = this.l;
+    const fx = Math.floor(bx), fy = Math.floor(by);
     const h = (i: number) => {
-      const dx = Math.abs((i % L) - fx), dy = Math.abs(Math.floor(i / L) - fy);
+      const c = this.celula(i), dx = Math.abs((c % L) - fx), dy = Math.abs(Math.floor(c / L) - fy);
       return dx + dy + (RAIZ2 - 2) * Math.min(dx, dy);
     };
     const r = ++this.rodada;
@@ -235,12 +266,12 @@ export class Mapa {
     while (nos.length) {
       const i = tirar();
       if (i === fim) break;
-      const x = i % L, y = Math.floor(i / L), gi = this.g[i]!;
+      const c = this.celula(i), x = c % L, y = Math.floor(c / L), gi = this.g[i]!;
       for (let v = 0; v < 8; v++) {
         const nx = x + VIZ[v]![0], ny = y + VIZ[v]![1];
         if (!this.livre(nx, ny) || (this.passa && !(this.passa[i]! & (1 << v)))) continue;
         if (v > 3 && (!this.livre(nx, y) || !this.livre(x, ny))) continue;
-        const j = ny * L + nx;
+        const j = this.pisa(i, ny * L + nx);
         const ng = gi + (v > 3 ? RAIZ2 : 1) * (this.custo[j]! + (extra && extra[j] ? 12 : 0));
         if (this.marca[j] === r && this.g[j]! <= ng) continue;
         this.marca[j] = r; this.g[j] = ng; this.veio[j] = i;
@@ -248,17 +279,17 @@ export class Mapa {
       }
     }
     if (this.marca[fim] !== r) return null;
-    const bruto: Ponto[] = [[bx, by]];
-    for (let i = this.veio[fim]!; i !== -1 && i !== ini; i = this.veio[i]!) bruto.push([(i % L) + 0.5, Math.floor(i / L) + 0.5]);
-    bruto.reverse();
+    const bruto: Ponto[] = [[bx, by]], andar = [fim >= this.n];
+    for (let i = this.veio[fim]!; i !== -1 && i !== ini; i = this.veio[i]!) { const c = this.celula(i); bruto.push([(c % L) + 0.5, Math.floor(c / L) + 0.5]); andar.push(i >= this.n); }
+    bruto.reverse(); andar.reverse();
     if (extra) return bruto;
     const liso: Ponto[] = [];
-    let px = ax, py = ay, k = 0;
+    let px = ax, py = ay, k = 0, sob = ini >= this.n;
     while (k < bruto.length) {
       let m = k;
-      while (m + 1 < bruto.length && this.caminhaReto(px, py, bruto[m + 1]![0], bruto[m + 1]![1])) m++;
+      while (m + 1 < bruto.length && this.caminhaReto(px, py, bruto[m + 1]![0], bruto[m + 1]![1], sob, andar[m + 1])) m++;
       liso.push(bruto[m]!);
-      [px, py] = bruto[m]!;
+      [px, py] = bruto[m]!; sob = andar[m]!;
       k = m + 1;
     }
     return liso;

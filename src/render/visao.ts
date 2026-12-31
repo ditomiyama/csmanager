@@ -15,7 +15,7 @@ export function fumacaDe(m: Mapa, q: Quadro): Uint8Array {
   return f;
 }
 /** Contorno do que se enxerga até `alcance` metros: para na parede e na fumaça. */
-export function cone(m: Mapa, x: number, y: number, ang: number, alcance: number, fumaca: Uint8Array, meio = MEIO_CONE, raios = 18): Ponto[] {
+export function cone(m: Mapa, x: number, y: number, ang: number, alcance: number, fumaca: Uint8Array, baixo = false, meio = MEIO_CONE, raios = 18): Ponto[] {
   const p: Ponto[] = [[x, y]];
   for (let k = 0; k <= raios; k++) {
     const w = ang - meio + (2 * meio * k) / raios, dx = Math.cos(w), dy = Math.sin(w);
@@ -23,7 +23,7 @@ export function cone(m: Mapa, x: number, y: number, ang: number, alcance: number
     while (d < alcance) {
       const u = x + dx * (d + PASSO), v = y + dy * (d + PASSO), i = m.indice(u, v);
       if (u < 0 || v < 0 || u >= m.l || v >= m.a || m.celulas[i] === PAREDE || (d > 2.5 && fumaca[i])) break;
-      if (m.json.real && !m.ve(x, y, u, v)) break;
+      if (m.json.real && !m.veChao(x, y, u, v, undefined, baixo)) break;
       d += PASSO;
     }
     p.push([x + dx * d, y + dy * d]);
@@ -38,7 +38,7 @@ export function vistoPor(m: Mapa, q: Quadro, meu: number[], fumaca: Uint8Array):
     const x = (i % m.l) + 0.5, y = Math.floor(i / m.l) + 0.5;
     for (const b of gente) {
       const dx = x - b.x, dy = y - b.y, d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 1.5 || ((dx * b.fx + dy * b.fy) / d > 0.57 && m.ve(b.x, b.y, x, y, temFumaca && d >= 2.5 ? fumaca : undefined))) { v[i] = 1; break; }
+      if (d < 1.5 || ((dx * b.fx + dy * b.fy) / d > 0.57 && m.veChao(b.x, b.y, x, y, temFumaca && d >= 2.5 ? fumaca : undefined, b.baixo))) { v[i] = 1; break; }
     }
   }
   return v;

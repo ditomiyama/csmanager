@@ -9,7 +9,7 @@ for (let mudou = true; mudou;) { mudou = false; const copia = nome.slice(); g.id
 const r = (v) => Math.round(v * 1000) / 1000;
 writeFileSync(P + 'mapa.json', JSON.stringify({
   id, nome: t.nome, largura: g.l, altura: g.h, areas: [], coberturas: [], neutras: t.neutras, ...t.tatica,
-  real: { idx: g.idx, z: g.z, passa: g.passa, baixas: g.baixas, nomes: g.nomes.map((n) => t.lugares[n] ?? ''), nome, radar: { x: r((g.radar.pos_x - g.x0) * M), y: r((g.y1 - g.radar.pos_y) * M), lado: r(1024 * g.radar.scale * M) }, ...(existsSync(P + 'cenario.webp') && { cenario: JSON.parse(readFileSync(P + 'cenario.json')) }) },
+  real: { idx: g.idx, z: g.z, passa: g.passa, ...(g.baixo && { baixo: g.baixo }), baixas: g.baixas, nomes: g.nomes.map((n) => t.lugares[n] ?? ''), nome, radar: { x: r((g.radar.pos_x - g.x0) * M), y: r((g.y1 - g.radar.pos_y) * M), lado: r(1024 * g.radar.scale * M) }, ...(existsSync(P + 'cenario.webp') && { cenario: JSON.parse(readFileSync(P + 'cenario.json')) }) },
 }));
 // Dobro do tamanho: no celular o radar aparece ampliado.
 await sharp(`pacote-cs2/baixado/${id}/${id}.png`).resize(2048, 2048, { kernel: 'lanczos3' }).modulate({ brightness: 1.55, saturation: 1.3 }).webp({ quality: 86, alphaQuality: 90 }).toFile(P + 'radar.webp');

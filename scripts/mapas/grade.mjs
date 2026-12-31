@@ -3,6 +3,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { lerMalha, lerNav } from './nav.mjs';
+/** Mapas em que uma passagem cruza por baixo de outra: a célula guarda os dois chãos. */
+const DOIS_ANDARES = new Set(['de_dust2']);
+/** Janelas por onde se pula: caixa e parapeito estreitos também são chão. Retângulos em metros. */
+const JANELAS = { de_dust2: [[20, 10, 6, 5]] }; // janela do B
 const M = 0.0254, VIZ = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** Árvore de caixas sobre os triângulos; responde se algo tapa o segmento. */
@@ -57,7 +61,7 @@ if (!isMainThread) {
   const lugar = (x, y, z) => nomes.find((c) => c.planes.every(([a, b, k, d]) => a * x + b * y + k * z <= d + 1))?.name ?? '';
   const meio = (p) => [0, 1, 2].map((e) => p.reduce((s, q) => s + q[e], 0) / p.length);
   const areas = new Map(nav.areas.map((a) => [a.id, { ...a, c: meio(a.pol) }]));
-  // A passagem subterrânea cruza por baixo de outra rua; a grade tem um andar só.
+  // Na Mirage, a parte funda do Rato cruza por baixo de outra rua e ficou de fora.
   for (const a of areas.values()) { a.nome = lugar(a.c[0], a.c[1], a.c[2] + 20); if (a.nome === 'Underpass' && a.c[2] < -230) areas.delete(a.id); }
   // Ligações valem nos dois sentidos aqui: de uma janela se desce, mas não se sobe.
   const lig = new Map([...areas.keys()].map((k) => [k, new Set()])); for (const a of areas.values()) for (const o of a.liga) if (areas.has(o)) { lig.get(a.id).add(o); lig.get(o).add(a.id); }
@@ -65,7 +69,8 @@ if (!isMainThread) {
   const vivos = [...areas.values()].filter((a) => maior.has(a.id)), xs = vivos.flatMap((a) => a.pol.map((q) => q[0])), ys = vivos.flatMap((a) => a.pol.map((q) => q[1]));
   const x0 = Math.min(...xs) - 1 / M, y1 = Math.max(...ys) + 1 / M, l = Math.ceil((Math.max(...xs) - x0) * M) + 1, h = Math.ceil((y1 - Math.min(...ys)) * M) + 1;
   const dentro = (p, x, y) => { let d = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const [ax, ay] = p[i], [bx, by] = p[k]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) d = !d; } return d; };
-  const S = 5, cel = new Array(l * h).fill(null), conta = Array.from({ length: l * h }, () => new Map());
+  const janela = (i) => (JANELAS[mapa] ?? []).some(([x, y, w, a]) => i % l >= x && i % l < x + w && Math.floor(i / l) >= y && Math.floor(i / l) < y + a);
+  const S = 5, G = l * h, cel = new Array(G * 2).fill(null), conta = Array.from({ length: l * h }, () => new Map());
   for (const a of vivos) {
     const X = a.pol.map((q) => (q[0] - x0) * M), Y = a.pol.map((q) => (y1 - q[1]) * M);
     for (let gy = Math.floor(Math.min(...Y) * S); gy <= Math.max(...Y) * S; gy++) for (let gx = Math.floor(Math.min(...X) * S); gx <= Math.max(...X) * S; gx++) {
@@ -73,24 +78,34 @@ if (!isMainThread) {
       const m = conta[Math.floor(w) * l + Math.floor(u)]; m.set(a.id, (m.get(a.id) ?? 0) + 1);
     }
   }
-  conta.forEach((m, i) => { let tot = 0, id = 0, q = 0; for (const [k, v] of m) { tot += v; if (v > q) { q = v; id = k; } } if (tot >= 7) cel[i] = id; });
+  // Nós de 0 a G são o chão de cima; de G em diante, o de baixo da mesma célula.
+  if (DOIS_ANDARES.has(mapa)) conta.forEach((m, i) => {
+    const alto = Math.max(...[...m].filter(([, v]) => v >= 3).map(([k]) => areas.get(k).c[2])), sob = [...m].filter(([k]) => areas.get(k).c[2] < alto - 100), soma = (q) => q.reduce((s, [, v]) => s + v, 0);
+    if (soma(sob) < 7) return;
+    if (soma([...m]) - soma(sob) >= 7) { cel[G + i] = sob.sort((p, q) => q[1] - p[1])[0][0]; for (const [k] of sob) m.delete(k); } else for (const [k] of m) if (!sob.some(([q]) => q === k)) m.delete(k);
+  });
+  conta.forEach((m, i) => { let tot = 0, id = 0, q = 0; for (const [k, v] of m) { tot += v; if (v > q) { q = v; id = k; } } if (tot >= (janela(i) ? 3 : 7)) cel[i] = id; });
   /** Altura do chão no centro da célula, pelo plano da área. */
-  const alt = (i) => { const a = areas.get(cel[i]), wx = x0 + ((i % l) + 0.5) / M, wy = y1 - (Math.floor(i / l) + 0.5) / M, [p, q, r] = a.pol, u = [0, 1, 2].map((e) => q[e] - p[e]), w = [0, 1, 2].map((e) => r[e] - p[e]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (Math.abs(n[2]) < 1e-3) return a.c[2]; const zs = a.pol.map((k) => k[2]); return Math.max(Math.min(...zs), Math.min(Math.max(...zs), p[2] - (n[0] * (wx - p[0]) + n[1] * (wy - p[1])) / n[2])); };
+  const alt = (i) => { const a = areas.get(cel[i]), wx = x0 + (((i % G) % l) + 0.5) / M, wy = y1 - (Math.floor((i % G) / l) + 0.5) / M, [p, q, r] = a.pol, u = [0, 1, 2].map((e) => q[e] - p[e]), w = [0, 1, 2].map((e) => r[e] - p[e]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (Math.abs(n[2]) < 1e-3) return a.c[2]; const zs = a.pol.map((k) => k[2]); return Math.max(Math.min(...zs), Math.min(Math.max(...zs), p[2] - (n[0] * (wx - p[0]) + n[1] * (wy - p[1])) / n[2])); };
   // Há passagem entre duas células se a malha liga uma à outra sem sair de um raio curto em volta delas.
   const aDist = (p, x, y) => { if (dentro(p, x, y)) return 0; let m = 1e9; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const dx = p[i][0] - p[k][0], dy = p[i][1] - p[k][1], t = Math.max(0, Math.min(1, ((x - p[k][0]) * dx + (y - p[k][1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(p[k][0] + dx * t - x, p[k][1] + dy * t - y)); } return m; };
-  const liga = (i, j) => { const de = cel[i], ate = cel[j]; if (de === ate) return true; const mx = x0 + ((i % l) + (j % l) + 1) / 2 / M, my = y1 - (Math.floor(i / l) + Math.floor(j / l) + 1) / 2 / M, f = new Set([de]); for (const a of f) for (const o of areas.get(a).liga) { if (o === ate) return true; if (areas.has(o) && !f.has(o) && aDist(areas.get(o).pol, mx, my) < 1.1 / M) f.add(o); } return false; };
-  const passa = new Uint8Array(l * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) { const i = y * l + x; if (!cel[i]) continue; VIZ.forEach(([dx, dy], k) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= l || Y >= h) return; const j = cel[Y * l + X]; if (j && alt(Y * l + X) - alt(i) < 66 && liga(i, Y * l + X)) passa[i] |= 1 << k; }); }
+  const liga = (i, j) => { const de = cel[i], ate = cel[j]; i %= G; j %= G; if (de === ate) return true; const mx = x0 + ((i % l) + (j % l) + 1) / 2 / M, my = y1 - (Math.floor(i / l) + Math.floor(j / l) + 1) / 2 / M, f = new Set([de]); for (const a of f) for (const o of areas.get(a).liga) { if (o === ate) return true; if (areas.has(o) && !f.has(o) && aDist(areas.get(o).pol, mx, my) < 1.1 / M) f.add(o); } return false; };
+  /** Ao entrar na célula `c` vindo do nó `de`, o andar é o de altura mais próxima (a mesma conta de `pisa` no motor). */
+  const pisa = (de, c) => (cel[c + G] && Math.abs(alt(c + G) - alt(de)) < Math.abs(alt(c) - alt(de)) ? c + G : c);
+  const passa = new Uint8Array(G * 2);
+  for (let i = 0; i < G * 2; i++) { if (!cel[i]) continue; const x = (i % G) % l, y = Math.floor((i % G) / l); VIZ.forEach(([dx, dy], k) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= l || Y >= h || !cel[Y * l + X]) return; const j = pisa(i, Y * l + X); if (alt(j) - alt(i) < 66 && liga(i, j)) passa[i] |= 1 << k; }); }
   // Topo de caixa: degrau alto e pequeno no meio do chão vira cobertura, não chão.
   const cob = new Uint8Array(l * h), feito = new Uint8Array(l * h);
-  for (let i = 0; i < l * h; i++) { if (!cel[i] || feito[i]) continue; const f = [i], borda = []; feito[i] = 1; for (let q = 0; q < f.length; q++) for (const d of [1, -1, l, -l]) { const j = f[q] + d; if (!cel[j]) continue; if (Math.abs(alt(j) - alt(f[q])) < 36) { if (!feito[j]) { feito[j] = 1; f.push(j); } } else borda.push(alt(f[q]) - alt(j)); } if (f.length <= 25 && borda.length >= 2 && borda.filter((b) => b > 0).length > borda.length * 0.7) { const b = borda.sort((p, q) => p - q)[borda.length >> 1]; for (const q of f) { cel[q] = null; cob[q] = b < 58 ? 2 : 1; } } }
+  for (let i = 0; i < l * h; i++) { if (!cel[i] || feito[i] || janela(i)) continue; const f = [i], borda = []; feito[i] = 1; for (let q = 0; q < f.length; q++) for (const d of [1, -1, l, -l]) { const j = f[q] + d; if (!cel[j]) continue; if (Math.abs(alt(j) - alt(f[q])) < 36) { if (!feito[j]) { feito[j] = 1; f.push(j); } } else borda.push(alt(f[q]) - alt(j)); } if (f.length <= 25 && borda.length >= 2 && borda.filter((b) => b > 0).length > borda.length * 0.7) { const b = borda.sort((p, q) => p - q)[borda.length >> 1]; for (const q of f) { cel[q] = null; cob[q] = b < 58 ? 2 : 1; } } }
   // Só fica o que os TR alcançam e de onde se chega aos CT.
-  const alcance = (ini, volta) => { const v = new Uint8Array(l * h), f = [ini]; v[ini] = 1; for (let q = 0; q < f.length; q++) { const i = f[q]; VIZ.slice(0, 4).forEach(([dx, dy], k) => { const j = i + dy * l + dx; if (!cel[j] || v[j] || !(volta ? passa[j] & (1 << (k ^ 1)) : passa[i] & (1 << k))) return; v[j] = 1; f.push(j); }); } return [v, f.length]; };
-  const centro = (n) => { const c = [...cel.keys()].filter((i) => cel[i] && areas.get(cel[i]).nome === n), x = c.reduce((q, i) => q + (i % l), 0) / c.length, y = c.reduce((q, i) => q + Math.floor(i / l), 0) / c.length; return c.sort((p, q) => Math.hypot((p % l) - x, p / l - y) - Math.hypot((q % l) - x, q / l - y))[0]; };
+  const alcance = (ini, volta) => { const v = new Uint8Array(G * 2), f = [ini]; v[ini] = 1; for (let q = 0; q < f.length; q++) { const i = f[q]; VIZ.slice(0, 4).forEach(([dx, dy], k) => { const c = (i % G) + dy * l + dx; if (!cel[c]) return; const j = pisa(i, c); if (v[j] || (volta && pisa(j, i % G) !== i) || !(volta ? passa[j] & (1 << (k ^ 1)) : passa[i] & (1 << k))) return; v[j] = 1; f.push(j); }); } return [v, f.length]; };
+  const centro = (n) => { const c = [...cel.keys()].filter((i) => i < G && cel[i] && areas.get(cel[i]).nome === n), x = c.reduce((q, i) => q + (i % l), 0) / c.length, y = c.reduce((q, i) => q + Math.floor(i / l), 0) / c.length; return c.sort((p, q) => Math.hypot((p % l) - x, p / l - y) - Math.hypot((q % l) - x, q / l - y))[0]; };
   const [ida] = alcance(centro('TSpawn'), false), [volta] = alcance(centro('CTSpawn'), true), melhor = [ida.map((q, i) => q & volta[i])];
   const total = cel.filter(Boolean).length; cel.forEach((c, i) => { if (c && !melhor[0][i]) cel[i] = null; });
-  const pts = [], idx = []; cel.forEach((id, i) => { if (!id) return; const x = i % l, y = Math.floor(i / l), _ = idx.push(i); const wx = x0 + (x + 0.5) / M, wy = y1 - (y + 0.5) / M, z = alt(i); pts.push(wx, wy, z); });
-  console.log(`${mapa}: grade ${l}x${h}, ${idx.length} células de chão (${total - idx.length} soltas descartadas)`);
+  // Embaixo só existe com algo em cima: se o de cima caiu, o de baixo vira o chão.
+  for (let i = 0; i < G; i++) if (!cel[i] && cel[G + i]) { cel[i] = cel[G + i]; passa[i] = passa[G + i]; cel[G + i] = null; }
+  const pts = [], idx = []; cel.forEach((id, i) => { if (!id) return; const x = (i % G) % l, y = Math.floor((i % G) / l), _ = idx.push(i); const wx = x0 + (x + 0.5) / M, wy = y1 - (y + 0.5) / M, z = alt(i); pts.push(wx, wy, z); });
+  console.log(`${mapa}: grade ${l}x${h}, ${idx.length} células de chão, ${idx.filter((i) => i >= G).length} delas embaixo de outra (${total - idx.length} soltas descartadas)`);
   // Fora do chão: parede, ou cobertura baixa (tapa o corpo e deixa ver por cima).
   { const tapa = arvore(lerMalha(readFileSync(`${B}${mapa}/${mapa}.mesh`))), z = new Map(idx.map((i, k) => [i, pts[k * 3 + 2]]));
     for (let i = 0; i < l * h; i++) { if (z.has(i) || cob[i]) continue; const x = i % l, y = Math.floor(i / l), v = [1, -1, l, -l].filter((d) => z.has(i + d)); if (!v.length) continue; const b = Math.min(...v.map((d) => z.get(i + d))), X = x0 + (x + 0.5) / M, Y = y1 - (y + 0.5) / M, D = 0.9 / M, corta = (q) => tapa(X - D, Y, b + q, X + D, Y, b + q) || tapa(X, Y - D, b + q, X, Y + D, b + q); if (corta(28) && !corta(60)) cob[i] = 2; } }
@@ -98,8 +113,8 @@ if (!isMainThread) {
   const P = new Float32Array(pts), N = process.argv.includes('--rapido') ? 0 : 3, L = Math.ceil(idx.length / 8), bits = new Uint8Array(L * idx.length);
   await Promise.all(Array.from({ length: N }, (_, parte) => new Promise((ok, erro) => { const w = new Worker(new URL(import.meta.url), { workerData: { mapa, pts: P, parte, partes: N } }); w.on('message', (b) => { b.forEach((q, i) => { bits[i] |= q; }); ok(); }); w.on('error', erro); })));
   mkdirSync(`pacote-cs2/${mapa}`, { recursive: true });
-  const nomeC = idx.map((i) => areas.get(cel[i]).nome), lista = [...new Set(nomeC)];
-  writeFileSync(`pacote-cs2/${mapa}/grade.json`, JSON.stringify({ l, h, x0, y1, radar: md, idx, z: idx.map((_, k) => Math.round(P[k * 3 + 2])), passa: idx.map((i) => passa[i]), baixas, nomes: lista, nome: nomeC.map((n) => lista.indexOf(n)) }));
+  const nomeC = idx.map((i) => areas.get(cel[i]).nome), lista = [...new Set(nomeC)], nc = idx.findIndex((i) => i >= G) < 0 ? idx.length : idx.findIndex((i) => i >= G), zs = idx.map((_, k) => Math.round(P[k * 3 + 2])), ps = idx.map((i) => passa[i]), ns = nomeC.map((n) => lista.indexOf(n));
+  writeFileSync(`pacote-cs2/${mapa}/grade.json`, JSON.stringify({ l, h, x0, y1, radar: md, idx: idx.slice(0, nc), z: zs.slice(0, nc), passa: ps.slice(0, nc), baixas, nomes: lista, nome: ns.slice(0, nc), ...(nc < idx.length && { baixo: { idx: idx.slice(nc).map((i) => i - G), z: zs.slice(nc), passa: ps.slice(nc), nome: ns.slice(nc) } }) }));
   writeFileSync(`pacote-cs2/${mapa}/visao.bin`, bits);
   console.log(`visão: ${(bits.reduce((s, b) => s + (b.toString(2).match(/1/g)?.length ?? 0), 0) / idx.length ** 2 * 100).toFixed(1)}% dos pares se veem, ${(bits.length / 1e6).toFixed(1)} MB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }

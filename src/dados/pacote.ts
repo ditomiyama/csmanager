@@ -13,7 +13,9 @@ function conferirMapa(id: string, j: MapaJson, visao: Uint8Array): void {
   const r = j.real, n = r?.idx?.length ?? 0, total = j.largura * j.altura, ruim = (o: string) => new ErroPacote(`O mapa ${id} do pacote está com defeito (${o}). Gere o pacote de novo.`);
   if (j.id !== id || !r || !n || typeof j.nome !== 'string') throw ruim('dados faltando');
   if (!(total > 0 && total < 1e6) || r.idx.some((i) => !(i >= 0 && i < total)) || [r.z, r.passa, r.nome].some((l) => l?.length !== n) || !Array.isArray(r.nomes) || !Array.isArray(r.baixas)) throw ruim('grade incompleta');
-  if (visao.length !== Math.ceil(n / 8) * n) throw ruim('visão incompleta');
+  const b = r.baixo, t = n + (b?.idx?.length ?? 0);
+  if (b && (!Array.isArray(b.idx) || b.idx.some((i) => !r.idx.includes(i)) || [b.z, b.passa, b.nome].some((l) => l?.length !== b.idx.length))) throw ruim('andar de baixo incompleto');
+  if (visao.length !== Math.ceil(t / 8) * t) throw ruim('visão incompleta');
   if (!j.spawns || !j.bombs || !j.defesa || !j.ataque || !r.radar) throw ruim('posições faltando');
   const m = new Mapa({ ...j, real: { ...r, visao } }), livre = (p: readonly number[]) => m.livre(p[0]!, p[1]!);
   if (j.spawns.TR.length < 5 || j.spawns.CT.length < 5 || ![...j.spawns.TR, ...j.spawns.CT, j.bombs.A.centro, j.bombs.B.centro].every(livre)) throw ruim('nascimentos ou bombs fora do chão');

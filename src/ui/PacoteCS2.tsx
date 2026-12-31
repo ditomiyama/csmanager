@@ -19,7 +19,7 @@ export function PacoteCS2({ mudou }: { mudou(): void }) {
   return (
     <section class="estado">
       <h2>Ajustes</h2>
-      <p>{p ? `Mapas do CS2 neste aparelho: ${nomes}.` : 'Sem o pacote CS2, as partidas são no Poço dos Ventos, um mapa próprio do jogo. Importe o pacote para jogar na Mirage.'}</p>
+      <p>{p ? `Mapas do CS2 neste aparelho: ${nomes}.` : 'Sem o pacote CS2, as partidas são no Poço dos Ventos, um mapa próprio do jogo. Importe o pacote para jogar nos mapas do CS2.'}</p>
       {semCenario() && <p class="nota">Este pacote é anterior ao cenário 3D. Importe o pacote novo para ver o mapa em 3D.</p>}
       <input ref={campo} type="file" accept=".zip,application/zip" hidden aria-label="Arquivo do pacote CS2" onChange={(e) => void escolher(e)} />
       <button class="largo" disabled={estado.tipo === 'lendo'} onClick={() => campo.current?.click()}>{p ? 'Trocar pacote CS2' : 'Importar pacote CS2'}</button>
