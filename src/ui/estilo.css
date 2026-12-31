@@ -172,6 +172,12 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 .tempo .linha i { position: absolute; top: 0; width: 4px; height: 12px; margin-left: -2px; background: var(--suave); pointer-events: none; } .tempo .TR { background: var(--laranja) !important; } .tempo .CT { background: var(--azul) !important; } .tempo i.c4 { height: 16px; width: 6px; }
 .controles { grid-area: controles; display: flex; gap: 4px; } .controles button { flex: 1 1 auto; min-height: 44px; font-size: 16px; padding: 0 6px; background: var(--painel); } .controles button.ativo { background: var(--texto); }
 
+.controles .mudo { flex: 0 0 46px; padding: 0; display: grid; place-items: center; } .mudo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; } .mudo .cheio { fill: currentColor; stroke-linejoin: round; } .mudo[aria-pressed='true'] { color: var(--suave); }
+/* Dicas da primeira partida. */
+.guia { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 10px 10px 8px 14px; background: #f7efe3; color: #15120f; border-radius: 4px; }
+.guia p { grid-column: 1 / 3; margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; } .guia button { min-height: 44px; } .guia .leve, .guia .leve:hover:not(:disabled) { color: #5a4d3e; justify-self: end; }
+.guia.tatica { margin: 10px 0; } .guia.vivo { position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px; max-width: 440px; margin: 0 auto; }
+
 /* Celular baixo em pé: as quatro ordens numa linha só, para o mapa ficar com a altura. */
 @media (orientation: portrait) and (max-height: 760px) {
   .ordens:not(.tempo) { min-height: 0; grid-template-columns: repeat(4, 1fr); gap: 4px; } .ordens:not(.tempo) button { font-size: 16px; line-height: 1; padding: 0 4px; } .ordens:not(.tempo) p { grid-column: 1 / 5; margin: 0; line-height: 1.2; }

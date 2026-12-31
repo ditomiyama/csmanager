@@ -9,6 +9,8 @@ import { atualizacao } from './atualizacao';
 import { imagemDe, mapaDaVez, mapaDe } from './mapas';
 import { Tatica } from './Tatica';
 import { Retrato } from './Retrato';
+import { FIM_GUIA, Guia } from './Guia';
+import { ligarSom } from '../som/som';
 
 /** O auxiliar comanda o mapa inteiro no mesmo motor da partida ao vivo, sem travar a tela. */
 export async function auxiliarJoga(inicial: EstadoPartida, andamento: (p: EstadoPartida) => void): Promise<EstadoPartida> {
@@ -31,7 +33,7 @@ export function criarPartida(meu: TimePartida, rival: TimePartida): EstadoPartid
 interface PropsJogo { inicial: EstadoPartida; sair(p: EstadoPartida): void; /** Onde guardar a cada round. Sem isto, é partida avulsa. */ guardar?(p: EstadoPartida): void; voltarPara?: string }
 export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' }: PropsJogo) {
   const [p, setP] = useState(inicial);
-  const [prefs, setPrefs] = useState<Preferencias>(PREFS);
+  const [prefs, setPrefs] = useState<Preferencias>({ ...PREFS, guia: FIM_GUIA });
   const [prep, setPrep] = useState<RoundPreparado | null>(null);
   const [resumo, setResumo] = useState<Resumo | null>(null);
   /** O último round inteiro, com o placar de antes dele. Fica só na memória. */
@@ -40,6 +42,7 @@ export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' 
 
   // Esconder o rival vale só para a partida aberta: guardado, parecia que o adversário tinha sumido.
   useEffect(() => { void lerPrefs().then((g) => setPrefs({ ...g, soMeuTime: false })); }, []);
+  useEffect(() => ligarSom(prefs.som), [prefs.som]);
   useEffect(() => { atualizacao.definirPartida(true); return () => atualizacao.definirPartida(false); }, []);
   useEffect(() => { if (guardar) guardar(p); else void guardarPartida(p.vencedor === null ? p : null); }, [p]);
   const mudarPrefs = (n: Preferencias) => { setPrefs(n); void guardarPrefs(n); };
@@ -65,6 +68,7 @@ export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' 
       <main class="tela resumo">
         <Cartaz p={p} venci={ult.venci} titulo={resumo.titulo} />
         <Tira p={p} />
+        <Guia tela="resumo" prefs={prefs} mudarPrefs={mudarPrefs} />
         <section class="melhor" style={{ '--cor': tm.cor }}><Retrato id={m.id} cor={tm.cor} /><div><small>Quem decidiu</small><b>{m.nick}</b><span>{resumo.destaque.slice(m.nick.length + 2)}</span></div></section>
         <dl class="motivos">
           <div><dt>Por quê</dt><dd>{resumo.porque}</dd></div>

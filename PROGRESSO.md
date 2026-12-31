@@ -73,7 +73,7 @@ Pendências da Fase 6:
 - As partidas dos outros times usam conta rápida (medida em 150 partidas do motor), não o motor completo.
 - Economia e dificuldade foram ajustadas por simulação; falta gente jogando várias temporadas.
 
-## Fases 7 e 8: não iniciadas
+## Fase 7: não iniciada
 
 Para a Fase 5: medir o rating médio por função em muitas partidas.
 
@@ -94,3 +94,7 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - 40 a 53 quadros por segundo neste PC, em resolução de celular.
 - Equilíbrio da Mirage (`scripts/medir-taticas.ts`): cada tática do TR vence de 38% a 60% entre times iguais (era de 31% a 77%) e cada defesa do CT de 45% a 60% (era de 29% a 63%). Partidas com economia: CT 51,9% e 52,9% em duas medições (era 56,5%). Poço dos Ventos com economia: CT 45,2% e 47,6%, no limite de baixo da meta (47 a 55%).
 - Falta: Stack A no Poço (CT vence 64%), Stack B na Mirage (60%), `CALIBRAGEM.md` e teste em celular de verdade.
+
+## Fase 8, acabamento: em andamento
+- Feito: som com botão de mudo e dicas da primeira partida.
+- Falta: ouvir os sons num celular de verdade, desempenho no aparelho e revisão final das telas.

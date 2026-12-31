@@ -7,6 +7,7 @@ import type { Preferencias } from '../dados/save';
 import { Arma } from './Icones';
 import { QuadroTatico } from './QuadroTatico';
 import { Retrato } from './Retrato';
+import { Guia } from './Guia';
 
 const TR: [TaticaTR, string][] = [
   ['default', 'Espalha e escolhe na hora. Sofre contra avanço.'], ['executeA', 'Smokes e entrada no A. Sofre contra stack A.'], ['executeB', 'Smokes e entrada no B. Sofre contra stack B.'],
@@ -65,6 +66,7 @@ export function Tatica({ p, prefs, mudarPrefs, mudar, jogar, sair }: Props) {
         <QuadroTatico mapa={p.mapa} lado={l} time={time} plano={{ tatica, ritmo, utilitario: util }} cor={p.times[0].cor} nome={NOMES[tatica]!} texto={opcoes.find(([k]) => k === tatica)![1]} />
       </div>
       <div class="painel">
+      <Guia tela="tatica" prefs={prefs} mudarPrefs={mudarPrefs} />
       {leitura.amostra > 0 && <p class="dica">{leitura.texto}</p>}
       <div class={`passos ${l}`} role="tablist" aria-label="Decisões do round">
         {([['tatica', 'Tática', NOMES[tatica]!], ['compra', 'Compra', COMPRAS.find(([k]) => k === compra)![1]], ['ajustes', 'Ajustes', `Ritmo ${['lento', 'normal', 'rápido'][ritmo + 1]}`]] as const).map(([k, n, s]) => <button key={k} role="tab" aria-selected={aba === k} onClick={() => setAba(k)}><b>{n}</b><small>{s}</small></button>)}

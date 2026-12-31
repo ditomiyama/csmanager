@@ -12,6 +12,8 @@ import { Arma, Granadas } from './Icones';
 import { faixa, lances, type Faixa } from './lances';
 import { malhaDe } from './mapas';
 import { Retrato } from './Retrato';
+import { Guia } from './Guia';
+import { trilha } from '../som/som';
 import type { Preferencias } from '../dados/save';
 
 /** Tudo que aconteceu num round, para rever. */
@@ -64,6 +66,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
       quadros.push(...m.data.quadros); eventos.push(...m.data.eventos); fim = m.data.fim ?? fim;
     };
     pedir({ tipo: 'iniciar', mapa, entrada: prep.entrada });
+    const ouvir = trilha(meuLado);
     const cores = comb.map((_, i) => (i < 5 ? corTR : corCT));
     const meu = meuLado === 'TR' ? [0, 1, 2, 3, 4] : [5, 6, 7, 8, 9];
     const passo = (agora: number) => {
@@ -88,6 +91,9 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
         const g = cv.getContext('2d')!;
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         seguirAcao(cam.current, q0, eventos, fundo, dt, l, a);
+        // Com a visão só do time, o lado do som não entrega onde o rival está.
+        const [ox, oy] = fundo.pr.inverso(cam.current.x, cam.current.y);
+        ouvir(eventos, q0, c.vel, { x: ox, y: oy }, c.pular, c.soMeu);
         desenharQuadro(g, l, a, fundo, q0, q1, pos - i, eventos, cam.current, { cores, nicks, ids: comb.map((x) => x.id), meu, soMeuTime: c.soMeu, tapado, malha, fumaca, visto, lembrados: lembra });
       }
       if (agora - ultimoPainel > 120) {
@@ -196,6 +202,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
         <p class={`faixa ${painel?.faixa?.tom ?? ''}`} role="status">{painel?.faixa?.texto}</p>
         <button class="canto esq" onClick={() => { if (auto && segue === null) { setAuto(false); Object.assign(cam.current, cameraInicial(fundo), { auto: false }); } else { setSegue(null); setAuto(true); } }}>{auto && segue === null ? 'Mapa todo' : 'Seguir a ação'}</button>
         <button class={`canto dir${prefs.soMeuTime ? ' ativo' : ''}`} aria-pressed={prefs.soMeuTime} onClick={() => mudarPrefs({ ...prefs, soMeuTime: !prefs.soMeuTime })}>Só o que vemos</button>
+        {!gravacao && <Guia tela="vivo" prefs={prefs} mudarPrefs={mudarPrefs} />}
       </div>
       {equipe(meuTR)}{equipe(!meuTR)}
       {gravacao ? (
@@ -217,6 +224,7 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
       <div class="controles">
         <button onClick={() => setPausado(!pausado)}>{pausado ? 'Continuar' : 'Pausar'}</button>
         {([1, 2, 4] as const).map((v) => <button key={v} class={prefs.velocidade === v ? 'ativo' : ''} aria-pressed={prefs.velocidade === v} onClick={() => mudarPrefs({ ...prefs, velocidade: v })}>{v}x</button>)}
+        <button class="mudo" aria-pressed={!prefs.som} aria-label={prefs.som ? 'Desligar o som' : 'Ligar o som'} onClick={() => mudarPrefs({ ...prefs, som: !prefs.som })}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="cheio" d="M3 9h4l6-5v16l-6-5H3z" /><path d={prefs.som ? 'M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13' : 'M16.5 9l5 6M21.5 9l-5 6'} /></svg></button>
         {gravacao ? <button onClick={fechar}>Fechar</button> : <button onClick={() => { ctl.current.pular = true; setPausado(false); }}>Pular</button>}
       </div>
     </main>

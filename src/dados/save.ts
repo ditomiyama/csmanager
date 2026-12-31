@@ -5,8 +5,8 @@ import { VERSAO_PACOTE, type PacoteCS2 } from './pacote';
 
 /** Formato do save. Ao mudar a estrutura, aumente a versão e acrescente uma migração. */
 export const VERSAO_SAVE = 1;
-export interface Preferencias { tempoTatica: 0 | 15 | 30; velocidade: 1 | 2 | 4; soMeuTime: boolean }
-export const PREFS: Preferencias = { tempoTatica: 0, velocidade: 1, soMeuTime: false };
+export interface Preferencias { tempoTatica: 0 | 15 | 30; velocidade: 1 | 2 | 4; soMeuTime: boolean; som: boolean; /** Próxima dica da primeira partida; 6 é o fim. */ guia: number }
+export const PREFS: Preferencias = { tempoTatica: 0, velocidade: 1, soMeuTime: false, som: true, guia: 0 };
 interface Guardado { versao: number; dados: unknown }
 type Migracao = (dados: unknown) => unknown;
 /** migracoes[n] leva da versão n para a n + 1. */
