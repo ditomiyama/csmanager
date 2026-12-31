@@ -86,3 +86,7 @@
 - **30/12/2026, Inferno do CS2.** Mesma origem e regras dos outros mapas; tudo só no pacote particular. Dois andares na ponte da cozinha, na sacada e no túnel do meio (39 células). O túnel é mais estreito que uma célula e entrou em `ESTREITOS`. A queda da sacada para o Buraco vem da malha, que a liga por um parapeito fino demais para a grade: foi aberta em `QUEDAS`, num sentido só. Da janela do apartamento para o Meio 2 a malha não traz descida, então não há.
 - **Postos da Inferno** escolhidos com `buscar-defesa.ts` e comparados com `scripts/testar-marcas.mjs`: os primeiros deixavam a defesa exposta (CT 38,7%). O TR que vem pelo meio entra no A pela Quadra, não pelo Arco: pelo Arco ninguém o esperava.
 - **Medido e descartado:** um ponto de recuo mais perto do bomb para a tática de retake não mudou nada (30,4% contra 30,8% em 240 rounds).
+- **31/12/2026, Ancient do CS2.** Mesma origem e regras dos outros mapas, só no pacote particular. Não há chão jogável embaixo de outro, então fica com um andar.
+- **Aparência própria da Ancient** (`SELVA` em `real3d.ts`): pedra cinza, musgo, mata no lugar dos telhados e água. Com as cores de deserto a planta estava certa, mas o mapa não parecia a Ancient. As cores e texturas são nossas: a geometria do jogo não traz as dele.
+- **Postos da Ancient** escolhidos por medição entre seis conjuntos. Ficou o mais parelho entre as táticas, não o de maior vitória do CT (55,6%).
+- **`medir-chao.ts`** não conta mais como esquecida a C4 que caiu dentro do fogo: o jogador espera apagar, e isso é o certo.

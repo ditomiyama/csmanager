@@ -6,7 +6,7 @@ Tudo que vem do CS2 fica em `pacote-cs2/` e em `pacote-cs2.zip`. Os dois estão 
 2. Extraia `<mapa>.nav`, `<mapa>.png` e `<mapa>.mesh` em `pacote-cs2/baixado/<mapa>/`.
 3. Marque as posições em `taticas/<mapa>.mjs`. `ver.mjs` mostra o radar com régua em metros.
 4. Rode `node scripts/mapas/gerar.mjs <mapa>` e confira `pacote-cs2/conferir-grade.png`.
-5. No jogo, abra Ajustes, toque em Importar pacote CS2 e escolha o `pacote-cs2.zip`.
+5. No jogo, vá ao fim da tela inicial, toque em Importar pacote CS2 e escolha o `pacote-cs2.zip`.
 
 ## Cenário 3D
 `node scripts/cenario/assar-real.mjs <mapa>` grava `cenario.webp` e `cenario.json` na pasta do mapa (uns 4 minutos; com `rascunho`, cerca de 1). Depois rode `montar.mjs` e `empacotar.mjs`. O `gerar.mjs` já faz tudo na ordem.

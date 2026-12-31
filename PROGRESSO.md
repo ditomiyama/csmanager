@@ -112,3 +112,9 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Feito: planta, dois andares, visão, cenário 3D e táticas.
 - Medido: CT vence 49,5% (2.160 rounds, todas as táticas) e 46,7% com economia (739), pouco abaixo da meta de 47%, dentro da margem. Nenhuma C4 esquecida.
 - Falta: "Recuado para retake" é fraco (25%) e Split B é forte (CT 34%); mancha preta no pátio da Cozinha, fora de onde se anda. Demais mapas: Nuke, Ancient, Anubis e Cache.
+
+## Ancient (31/12/2026)
+- Feito: planta, visão, cenário 3D com aparência própria e táticas.
+- Medido: CT vence 52,3% (2.160 rounds, todas as táticas) e 53,5% com economia (775). Nenhuma C4 esquecida, ninguém do TR parado em vantagem (151 rounds).
+- Testes: 148 de unidade e 23 de tela.
+- Falta: "Controle de meio" é forte (CT 36%); Execute A, Pick e Fake A são fracos (CT 60%). Demais mapas: Anubis, Cache e Nuke.

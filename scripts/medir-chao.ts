@@ -15,9 +15,9 @@ for (let s = 0; s < N; s++) {
   while (p.vencedor === null) {
     const prep = prepararRound(p, decidir(p, 0)), r = new Round(mapa, prep.entrada); let solta = 0, ox = 0, oy = 0;
     while (!r.fim) { r.tick(); const livre = r.c4.com < 0 && !r.c4.plantada && r.vivos('TR') > 0; if (!livre) solta = 0; else if (solta++ % 60 === 0) {
-      // Esquecida: ninguém chega 1 m mais perto dela em 3 s, sem estar trocando tiro nem guardando a arma.
+      // Esquecida: ninguém chega 1 m mais perto dela em 3 s, sem estar trocando tiro, guardando a arma nem esperando o fogo em cima dela apagar.
       const v = r.bonecos.filter((b) => b.vivo && b.lado === 'TR'), antes = ox; ox = Math.min(...v.map((b) => mapa.caminho(b.x, b.y, r.c4.x, r.c4.y, undefined, b.baixo, r.c4.baixo)?.reduce((s, q) => [s[0]! + Math.hypot(q[0] - s[1]!, q[1] - s[2]!), q[0], q[1]], [0, b.x, b.y])[0] ?? 999));
-      if (solta > 1 && oy === v.length && ox > antes - 1 && v.every((b) => b.alvo < 0 && !b.salvando)) t.c4esquecida++;
+      if (solta > 1 && !r['noFogo'](r.c4) && oy === v.length && ox > antes - 1 && v.every((b) => b.alvo < 0 && !b.salvando)) t.c4esquecida++;
       oy = v.length;
     } }
     t.rounds++; if (r.fim.vencedor === 'CT') t.ct++;
