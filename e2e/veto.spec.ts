@@ -24,6 +24,12 @@ const importar = async (page: Page, zip: string | Uint8Array) => {
   await page.getByLabel('Arquivo do pacote CS2').setInputFiles(typeof zip === 'string' ? zip : { name: 'pacote-cs2.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) });
   await expect(page.getByText('Pacote importado:')).toBeVisible({ timeout: 20_000 });
 };
+/** Quantas jogadas do veto já estão gravadas no aparelho. */
+const gravados = (page: Page) => page.evaluate(() => new Promise<number>((ok, erro) => {
+  const a = indexedDB.open('csmanager');
+  a.onerror = () => erro(a.error);
+  a.onsuccess = () => { const r = a.result.transaction('dados').objectStore('dados').get('carreira-1'); r.onsuccess = () => { a.result.close(); ok(r.result?.dados?.serie?.veto?.feitos.length ?? 0); }; r.onerror = () => erro(r.error); };
+}));
 /** Faz o veto à mão até o fim. Devolve quantas vezes foi a minha vez. */
 const vetar = async (page: Page, nome: string) => {
   const joga = page.locator('.rodape .principal'), fim = page.getByRole('heading', { name: 'Mapas definidos' });
@@ -54,6 +60,8 @@ test('veto: do primeiro toque ao mapa escolhido, guarda no meio, e treino de map
   await page.getByRole('button', { name: /Alfa/ }).click();
   await page.getByRole('button', { name: 'Tirar Alfa' }).click();
   await expect(page.getByText('Tirado por Furya')).toHaveCount(1);
+  // Recarregar no mesmo instante do toque interromperia a gravação: espera o veto chegar ao banco.
+  await expect.poll(() => gravados(page)).toBe(1);
   await page.reload();
   await page.locator('.espacos .abrir').first().click();
   await page.getByRole('button', { name: 'Ir para o veto' }).click();
