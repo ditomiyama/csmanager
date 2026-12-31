@@ -37,7 +37,10 @@ export interface Desenho {
    * TR: onde espera, por onde passa, onde entra. CT: o posto e para onde olha.
    */
   rotas: Ponto[][];
+  /** As que caem mais perto do outro bomb são da finta, se houver uma. */
   granadas: [Granada, Ponto][];
+  /** Vagas que fazem barulho no outro bomb antes da entrada. A rota delas termina lá. */
+  finta?: number[];
 }
 export interface MinhaTatica extends Desenho { id: string; nome: string; mapa: string }
 /** Com `desenho`, o time segue o desenho; `tatica` fica com a tática pronta mais parecida. */

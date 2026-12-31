@@ -96,6 +96,7 @@ export class Round {
     this.guiaCT = montarCT(mapa, ent.ct, ent.planoCT, this.rng);
     // Economizar: só metade das granadas desenhadas.
     for (const [g, l] of [[this.guiaTR, 'TR'], [this.guiaCT, 'CT']] as const) if (g.fila && this.util[l] === 0) g.fila = g.fila.slice(0, Math.ceil(g.fila.length / 2));
+    if (this.guiaTR.finta && this.util.TR === 0) this.guiaTR.finta.fila.splice(Math.ceil(this.guiaTR.finta.fila.length / 2));
     const criar = (c: Combatente, lado: Lado, k: number): Boneco => {
       const [x, y] = mapa.json.spawns[lado][k]!;
       const i = this.bonecos.length;
@@ -682,11 +683,15 @@ export class Round {
     }
 
     if (this.faseTR === 'posicionar') {
-      const perto = time.filter((b) => this.chegou(b, g.papeis[b.i]!.espera, 2.5)).length;
+      const ft = g.finta, finge = (b: Boneco) => ft !== undefined && this.t >= ft.seg * TPS && ft.quem.includes(b.i) && b.i !== this.c4.com;
+      const perto = time.filter((b) => finge(b) || this.chegou(b, g.papeis[b.i]!.espera, 2.5)).length;
+      if (ft?.fila.length && this.t >= ft.seg * TPS) this.jogarFila(time.filter(finge), ft.fila, 48);
       const hora = this.t >= g.execSeg * TPS;
       for (const b of time) {
         if (b.i === buscando || b.acao) continue;
         const p = g.papeis[b.i]!;
+        // Finta: corre a rota dele, para ser ouvido.
+        if (finge(b)) { this.ir(b, this.passo(b, p.via, p.entrada), true); b.olhar = this.mapa.json.bombs[g.bomb === 'A' ? 'B' : 'A'].centro; continue; }
         // Corre até perto da linha de contato e então anda em silêncio.
         this.ir(b, p.espera, g.correr || this.dist(b.x, b.y, p.espera[0], p.espera[1]) > 16);
         if (this.chegou(b, p.espera, 1.5)) b.olhar = p.via[0] ?? p.entrada;
@@ -742,7 +747,7 @@ export class Round {
   }
   private trocarBomb(time: Boneco[]): void {
     const g = this.guiaTR;
-    g.bomb = g.bomb === 'A' ? 'B' : 'A'; g.peloMeio = []; g.fila = undefined;
+    g.bomb = g.bomb === 'A' ? 'B' : 'A'; g.peloMeio = []; g.fila = g.finta = undefined;
     const a = this.mapa.json.ataque[g.bomb];
     time.forEach((b, k) => {
       Object.assign(g.papeis[b.i]!, { espera: a.espera[k]!, via: [], entrada: a.entrada[k]!, pos: a.pos[k]! });
@@ -754,6 +759,8 @@ export class Round {
   private preparar(time: Boneco[]): void {
     const g = this.guiaTR;
     this.faseTR = 'preparar';
+    // Barulho feito: quem fingiu larga o outro bomb e vem entrar com o time.
+    g.finta?.quem.forEach((i, k) => { Object.assign(g.papeis[i]!, { via: [], entrada: g.finta!.depois[k]! }); });
     const n = g.fila ? this.jogarFila(time, g.fila, 48) : g.usaUtil ? this.jogarSerie(time, g.bomb, this.util.TR === 0 ? 1 : g.maxGran) : 0;
     this.tEntrar = this.t + seg(n > 0 ? (g.fila?.length ? 3.8 : 2.6) : 0.4);
   }

@@ -9,7 +9,7 @@ import { afastar, CORPO, desenharBoneco, pontaDoCano } from './boneco';
 export const SEM_BOMB: string[] = ['default', 'meio', 'contato', 'pick'];
 export const proporcao = (f: Fundo) => (f.j.real ? f.pr.largura / f.pr.altura : (f.j.largura + 13) / (f.j.altura + 13));
 
-export interface Prancha { ate: Ponto[]; entra: Ponto[]; onde: Ponto; olhar: Ponto | null; i: number }
+export interface Prancha { /** Faz barulho no outro bomb. */ finta?: boolean; ate: Ponto[]; entra: Ponto[]; onde: Ponto; olhar: Ponto | null; i: number }
 export interface Plan { gente: Prancha[]; bomb: Bomb | null; granadas: { g: Granada; p: Ponto; /** O time não tem esta granada na compra atual. */ falta?: boolean }[]; zonas: Bomb[] }
 
 const trechos = new WeakMap<Mapa, Map<string, Ponto[]>>();
@@ -27,7 +27,7 @@ export function planoDoDesenho(mapa: Mapa, d: Desenho, time: Combatente[], compr
     const i = ordem[k]!, s = j.spawns[d.lado][k % j.spawns[d.lado].length]!, p = r[0];
     if (d.lado === 'CT') { if (p) n[zonaDe(mapa, p).zona]++; return { ate: [], entra: [], onde: p ?? s, olhar: p ? r[1] ?? zonaDe(mapa, p).posto.olhar : null, i }; }
     if (!p) return { ate: [], entra: [], onde: s, olhar: null, i };
-    return d.seg === 0 ? { ate: [], entra: rota(mapa, s, ...r), onde: s, olhar: null, i } : { ate: rota(mapa, s, p), entra: rota(mapa, ...r), onde: p, olhar: null, i };
+    return d.seg === 0 ? { ate: [], entra: rota(mapa, s, ...r), onde: s, olhar: null, i } : { ate: rota(mapa, s, p), entra: rota(mapa, ...r), onde: p, olhar: null, i, finta: d.finta?.includes(k) };
   });
   return { gente, bomb: d.lado === 'TR' ? d.bomb : null, granadas: d.granadas.map(([g, p], k) => ({ g, p, falta: falta[k] })), zonas: d.lado === 'TR' ? [d.bomb] : n.A > n.B ? ['A'] : n.B > n.A ? ['B'] : ['A', 'B'] };
 }
@@ -97,8 +97,8 @@ export function desenharPrancha(g: CanvasRenderingContext2D, larg: number, alt: 
   for (const p of pl.gente) { fraco(p); linha(p.ate, 2, 'rgba(255,236,205,.5)', [2 * px, 5 * px]); }
   for (const p of pl.gente) { fraco(p); linha(p.entra, 6, 'rgba(16,12,9,.55)'); }
   for (const p of pl.gente) {
-    fraco(p); linha(p.entra, 3, c0);
-    if (p.entra.length > 1) { const a = P(...p.entra.at(-2)!), b = P(...p.entra.at(-1)!), w = Math.atan2(b.y - a.y, b.x - a.x), t = 9 * px; g.fillStyle = claro; g.beginPath(); g.moveTo(b.x + Math.cos(w) * t, b.y + Math.sin(w) * t); for (const d of [2.5, -2.5]) g.lineTo(b.x + Math.cos(w + d) * t, b.y + Math.sin(w + d) * t); g.fill(); }
+    fraco(p); linha(p.entra, 3, p.finta ? '#fff' : c0, p.finta ? [7 * px, 6 * px] : []);
+    if (p.entra.length > 1) { const a = P(...p.entra.at(-2)!), b = P(...p.entra.at(-1)!), w = Math.atan2(b.y - a.y, b.x - a.x), t = 9 * px; g.fillStyle = p.finta ? '#fff' : claro; g.beginPath(); g.moveTo(b.x + Math.cos(w) * t, b.y + Math.sin(w) * t); for (const d of [2.5, -2.5]) g.lineTo(b.x + Math.cos(w + d) * t, b.y + Math.sin(w + d) * t); g.fill(); }
     if (p.olhar) { const a = P(...p.onde), b = P(...p.olhar), w = Math.atan2(b.y - a.y, b.x - a.x), l = g.createRadialGradient(a.x, a.y, 0, a.x, a.y, 15); l.addColorStop(0, 'rgba(130,195,255,.62)'); l.addColorStop(1, 'rgba(130,195,255,0)'); g.fillStyle = l; g.beginPath(); g.moveTo(a.x, a.y); g.arc(a.x, a.y, 15, w - 0.42, w + 0.42); g.fill(); }
   }
   g.globalAlpha = 1;

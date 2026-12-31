@@ -17,7 +17,7 @@ export const GRANADAS: [Granada, string][] = [['smoke', 'Smoke'], ['fogo', 'Fogo
 
 export function emPalavras(d: Desenho): string {
   const n = d.granadas.length, com = n ? `${n} ${n === 1 ? 'granada' : 'granadas'}` : 'sem granadas';
-  return d.lado === 'CT' ? `Defesa desenhada por você, ${n ? `com ${com}` : com}.` : `${d.seg === 0 ? `Direto para o ${d.bomb}` : `Entrada no ${d.bomb} com ${noRelogio(d.seg)} no relógio`}, ${n ? `com ${com}` : com}.`;
+  return d.lado === 'CT' ? `Defesa desenhada por você, ${n ? `com ${com}` : com}.` : `${d.finta?.length ? `Barulho no ${d.bomb === 'A' ? 'B' : 'A'} e entrada no ${d.bomb} com ${noRelogio(d.seg)} no relógio` : d.seg === 0 ? `Direto para o ${d.bomb}` : `Entrada no ${d.bomb} com ${noRelogio(d.seg)} no relógio`}, ${n ? `com ${com}` : com}.`;
 }
 
 /** As táticas desenhadas neste aparelho. */

@@ -72,6 +72,15 @@ test('Minhas táticas: do branco, com arrastar, zoom e descartar', async ({ page
   await page.getByRole('button', { name: 'Entrar depois' }).click();
   await page.getByRole('button', { name: 'Dar a C4' }).click();
   await expect(page.locator('.vagas button').first()).toContainText('Leva a C4');
+  await expect(page.getByRole('button', { name: 'Finta', exact: true })).toBeDisabled();
+  await page.locator('.vagas button').nth(2).click();
+  await page.getByRole('button', { name: 'Finta', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('faz barulho no A');
+  await expect(page.locator('.vagas button').nth(2)).toContainText('Finta');
+  await expect(page.getByRole('button', { name: 'Dar a C4' })).toBeDisabled();
+  await page.getByLabel('Partir de uma tática pronta').selectOption({ label: 'Fake A, vai B' });
+  await page.locator('.vagas button').filter({ hasText: 'Finta' }).first().click();
+  await conferir(page, 'finta');
   // Arrasta o último ponto da rota de quem está escolhido: a posição guardada muda.
   await page.getByRole('button', { name: 'Salvar tática' }).click();
   await expect.poll(async () => (await guardadas(page)).length).toBe(1);

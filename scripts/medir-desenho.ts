@@ -12,16 +12,18 @@ const time = (lado: Lado): Combatente[] => (['entry', 'awp', 'lurker', 'suporte'
   atrib: { mira: 60, reflexo: 60, entrada: 60, awp: 60, utilitario: 60, clutch: 60, posicionamento: 60, disciplina: 60, comunicacao: 60, lideranca: 60, consistencia: 60 },
   arma: funcao === 'awp' ? 'awp' : lado === 'TR' ? 'ak47' : 'm4a1s', colete: 100, capacete: true, kit: lado === 'CT' && i > 1, granadas: ['smoke', 'flash', 'flash', 'fogo'] as Granada[],
 }));
-const TR: TaticaTR[] = ['rushA', 'rushB', 'splitA', 'splitB', 'executeA', 'executeB'], CT: TaticaCT[] = ['212', '311A', '311B', 'stackA', 'stackB'];
+// SO=fakeAB,fakeBA mede só essas.
+const TR = (process.env.SO?.split(',') ?? ['rushA', 'rushB', 'splitA', 'splitB', 'executeA', 'executeB']) as TaticaTR[], CT: TaticaCT[] = ['212', '311A', '311B', 'stackA', 'stackB'];
 const chao: Ponto[] = []; for (let i = 0; i < mapa.celulas.length; i++) if (mapa.celulas[i] === 0) chao.push([(i % mapa.l) + 0.5, Math.floor(i / mapa.l) + 0.5]);
 const meu = (d: Desenho): MinhaTatica => ({ ...d, id: 'x', nome: 'x', mapa: mapa.json.id });
 const acaso = (r: Rng, lado: Lado): Desenho => {
   const p = (): Ponto => { for (;;) { const q = chao[Math.floor(r.num() * chao.length)]!; if (alcanca(mapa, lado, q)) return q; } };
-  return { lado, bomb: r.chance(0.5) ? 'A' : 'B', seg: Math.floor(r.num() * 7) * 10, c4: Math.floor(r.num() * 5), rotas: [0, 1, 2, 3, 4].map(() => Array.from({ length: 1 + Math.floor(r.num() * 5) }, p)), granadas: Array.from({ length: Math.floor(r.num() * 12) }, () => [(['smoke', 'flash', 'he', 'fogo'] as const)[Math.floor(r.num() * 4)]!, p()]) };
+  const c4 = Math.floor(r.num() * 5);
+  return { lado, bomb: r.chance(0.5) ? 'A' : 'B', seg: Math.floor(r.num() * 7) * 10, c4, finta: [0, 1, 2, 3, 4].filter((k) => k !== c4 && r.chance(0.3)).slice(0, 3), rotas: [0, 1, 2, 3, 4].map(() => Array.from({ length: 1 + Math.floor(r.num() * 5) }, p)), granadas: Array.from({ length: Math.floor(r.num() * 12) }, () => [(['smoke', 'flash', 'he', 'fogo'] as const)[Math.floor(r.num() * 4)]!, p()]) };
 };
 const t: Record<string, number> = {}, soma = (k: string, v: number) => { t[k] = (t[k] ?? 0) + v; };
 for (let s = Number(de); s < Number(ate); s++) {
-  const semente = (Math.floor(s / 3) + BASE) * 7919 + 13, q = Math.floor(s / 3), tr = TR[q % 6]!, ct = CT[Math.floor(q / 6) % 5]!, modo = ['pronta', 'copiada', 'acaso'][s % 3]!, rng = new Rng(semente);
+  const semente = (Math.floor(s / 3) + BASE) * 7919 + 13, q = Math.floor(s / 3), tr = TR[q % TR.length]!, ct = CT[Math.floor(q / TR.length) % 5]!, modo = ['pronta', 'copiada', 'acaso'][s % 3]!, rng = new Rng(semente);
   const dt = modo === 'copiada' ? copiar(mapa, time('TR'), 'TR', tr) : modo === 'acaso' ? acaso(rng, 'TR') : undefined, dc = modo === 'copiada' ? copiar(mapa, time('CT'), 'CT', ct) : modo === 'acaso' ? acaso(rng, 'CT') : undefined;
   for (const d of [dt, dc]) if (d && !serve(mapa, d)) throw new Error(`desenho não serve: ${s}`);
   const x = new Round(mapa, { tr: time('TR'), ct: time('CT'), planoTR: { tatica: dt ? baseDe(mapa, dt) as TaticaTR : tr, desenho: dt && meu(dt) }, planoCT: { tatica: dc ? baseDe(mapa, dc) as TaticaCT : ct, desenho: dc && meu(dc) }, semente });

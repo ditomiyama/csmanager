@@ -113,5 +113,6 @@
 - **31/12/2026, editor de táticas.** O desenho guarda cinco rotas, granadas, alvo, segundo da entrada e quem leva a C4 (`Desenho` em `tipos.ts`). Cada rota é de uma vaga, e a vaga segue a função do jogador: a mesma tática serve para outro elenco.
 - **Sem bônus:** `montarTR` e `montarCT` transformam o desenho no mesmo guia das táticas prontas. O IGL continua lendo o round por `baseDe`, a tática pronta mais parecida.
 - **Quem joga a granada** é o companheiro mais perto que a tem. O que não sai na execução sai no caminho. "Economizar" joga metade.
-- **Copiar uma pronta** é o ponto de partida do editor. A finta dos fakes não é copiada, e no desenho não há como pedir uma.
+- **Copiar uma pronta** é o ponto de partida do editor.
 - **Só o técnico usa os desenhos:** o "Auxiliar decide" e os jogos simulados seguem com as táticas prontas. Ficam no aparelho (`taticas` no IndexedDB), fora do arquivo da carreira.
+- **Finta no desenho:** quem finge corre a rota dele 7 s antes da entrada (`ANTES`) e depois vem entrar com o time. As granadas mais perto do outro bomb são dele, sem outro botão para isso. Quem leva a C4 não pode fingir.

@@ -109,3 +109,19 @@ test('a tática usada fica no histórico e o nome aparece; registro estragado sa
   expect(abrirTaticas(undefined)).toEqual([]); expect(abrirTaticas({ versao: 9, dados: [d] })).toEqual([]);
   expect(alcanca(miragem, 'TR', [0.5, 0.5])).toBe(false);
 });
+
+test('a finta faz barulho no outro bomb, a defesa roda mais e quem fingiu volta para entrar', () => {
+  const d = copiar(miragem, time('TR'), 'TR', 'fakeAB'), sem = { ...copiar(miragem, time('TR'), 'TR', 'executeB'), seg: d.seg };
+  expect(d.bomb).toBe('B'); expect(d.finta?.length).toBeGreaterThan(0); expect(d.finta).not.toContain(d.c4); expect(baseDe(miragem, d)).toBe('fakeAB');
+  const a = miragem.json.ataque.A; d.rotas = d.rotas.map((r, k) => (d.finta!.includes(k) ? [r[0]!, a.entrada[0]!] : r));
+  const quem = d.finta!.map((k) => ordemTR(time('TR'))[k]!); let com = 0, normal = 0, voltou = 0, cedo = 0;
+  for (let s = 0; s < 16; s++) {
+    const enganou = (x: Desenho) => { const r = round(x, null, s); r.rodar(); const entra = r.eventos.find((e) => e.tipo === 'fase' && e.texto.startsWith('entrada'))?.t ?? 1e9; return r.eventos.some((e) => e.tipo === 'fase' && e.texto === 'rotacao:A' && e.t < entra + 60); };
+    if (enganou(d)) com++; if (enganou(sem)) normal++;
+    const r = round(d, null, s, true, 1);
+    while (!r.fim && r.faseTR === 'posicionar') { r.tick(); if (r.t < (d.seg - 8) * 20 && quem.some((i) => dist(r.bonecos[i]!.x, r.bonecos[i]!.y, ...a.entrada[0]!) < 2)) cedo++; }
+    while (!r.fim) { r.tick(); if (quem.some((i) => r.bonecos[i]!.vivo && dist(r.bonecos[i]!.x, r.bonecos[i]!.y, ...miragem.json.bombs.B.centro) < 14)) { voltou++; break; } }
+  }
+  expect(com).toBeGreaterThan(normal); expect(cedo).toBe(0); expect(voltou).toBeGreaterThan(3);
+  expect(pareceTatica(meu({ ...d, finta: [d.c4] }))).toBe(false);
+});

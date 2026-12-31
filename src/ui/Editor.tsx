@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { alcanca, bombDasRotas, chegada, copiar, emBranco, MAX_GRANADAS, MAX_PONTOS, MAX_POR_TIPO, MAX_SEG, noRelogio, serve } from '../motor/desenho';
+import { alcanca, bombDasRotas, chegada, copiar, emBranco, MAX_FINTA, MAX_GRANADAS, MAX_PONTOS, MAX_POR_TIPO, MAX_SEG, MIN_SEG_FINTA, noRelogio, serve } from '../motor/desenho';
 import type { Bomb, Ponto } from '../motor/mapa';
 import { NOMES } from '../motor/partida';
-import { ordemDe } from '../motor/taticas';
+import { ANTES, ordemDe, pertoDe } from '../motor/taticas';
 import type { Combatente, Desenho, Granada, Lado, MinhaTatica, TaticaCT, TaticaTR } from '../motor/tipos';
 import { aproximar, cameraInicial, carregarFundo, escalaBase, prender, type Camera } from '../render/cena';
 import { chaoEm, desenharPrancha, naImagem, naTela, planoDoDesenho } from '../render/quadro-tatico';
@@ -16,7 +16,7 @@ interface Props { mapa: string; lado: Lado; time: Combatente[]; cor: string; /**
 export function Editor({ mapa, lado, time, cor, tatica, partida, nome: nome0, salvar, fechar }: Props) {
   const tela = useRef<HTMLCanvasElement>(null), j = mapaDe(mapa), malha = malhaDe(j), fundo = useMemo(() => carregarFundo(j, imagemDe(mapa)), [j]);
   const ordem = useMemo(() => ordemDe(lado, time), []), prontas = lado === 'TR' ? TR : CT;
-  const [d, setD] = useState<Desenho>(() => (tatica ? { lado, bomb: tatica.bomb, seg: tatica.seg, c4: tatica.c4, rotas: tatica.rotas, granadas: tatica.granadas } : copiar(malha, time, lado, partida)));
+  const [d, setD] = useState<Desenho>(() => (tatica ? { lado, bomb: tatica.bomb, seg: tatica.seg, c4: tatica.c4, finta: tatica.finta, rotas: tatica.rotas, granadas: tatica.granadas } : copiar(malha, time, lado, partida)));
   const [antes, setAntes] = useState<Desenho[]>([]), [nome, setNome] = useState(tatica?.nome ?? nome0);
   const [vaga, setVaga] = useState(0), [ferr, setFerr] = useState<'rota' | Granada>('rota'), [sel, setSel] = useState<Pego | null>(null);
   const [aviso, setAviso] = useState(''), [saindo, setSaindo] = useState(false), [zoom, setZoom] = useState(1);
@@ -106,15 +106,22 @@ export function Editor({ mapa, lado, time, cor, tatica, partida, nome: nome0, sa
   const apagar = () => { if (!sel) return; mudar(sel.tipo === 'ponto' ? comRota(rota.filter((_, k) => k !== sel.k)) : { ...d, granadas: d.granadas.filter((_, k) => k !== sel.k) }); setSel(null); };
   const desfazer = () => { const a = antes.at(-1); if (a) { setD(a); setAntes(antes.slice(0, -1)); setSel(null); setAviso(''); } };
   const partir = (k: string) => { mudar(k === 'branco' ? emBranco(lado) : copiar(malha, time, lado, k as TaticaTR | TaticaCT)); setSel(null); setVaga(0); setFerr('rota'); };
+  const fintas = d.finta ?? [], finge = fintas.includes(vaga), outro: Bomb = d.bomb === 'A' ? 'B' : 'A', minimo = fintas.length ? MIN_SEG_FINTA : 0;
+  const fingir = () => {
+    const l = finge ? fintas.filter((k) => k !== vaga) : [...fintas, vaga];
+    mudar({ ...d, finta: l.length ? l : undefined, seg: l.length ? Math.max(MIN_SEG_FINTA, d.seg) : d.seg }); setFerr('rota'); setSel(null);
+    if (!finge) setAviso(`${nick(vaga)} faz barulho no ${outro} ${ANTES} segundos antes da entrada. Leve a rota até lá.`);
+  };
   const falta = d.rotas.findIndex((r) => !r.length), ok = falta < 0 && nome.trim().length > 0 && serve(malha, d);
-  const atrasado = lado === 'TR' && d.seg > 0 ? d.rotas.map((_, k) => ({ k, t: Math.round(chegada(malha, d, k)) })).filter((x) => x.t > d.seg + 2).sort((a, b) => b.t - a.t)[0] : undefined;
+  const atrasado = lado === 'TR' && d.seg > 0 ? d.rotas.map((_, k) => ({ k, t: Math.round(chegada(malha, d, k)) })).filter((x) => x.t > d.seg + 2 - (fintas.includes(x.k) ? ANTES : 0)).sort((a, b) => b.t - a.t)[0] : undefined;
+  const perdida = fintas.find((k) => d.rotas[k]!.length && pertoDe(malha, d.rotas[k]!.at(-1)!) === d.bomb);
   const fins = lado === 'TR' && falta < 0 ? bombDasRotas(malha, d) : null;
   const passo = sel?.tipo === 'granada' ? `${GRANADAS.find(([k]) => k === d.granadas[sel.k]?.[0])?.[1] ?? 'Granada'}: arraste para mudar de lugar ou apague.`
-    : ferr !== 'rota' ? `Toque onde ${ferr === 'smoke' || ferr === 'flash' || ferr === 'he' ? 'a' : 'o'} ${GRANADAS.find(([k]) => k === ferr)![1]} cai. Joga quem estiver mais perto.`
+    : ferr !== 'rota' ? `Toque onde ${ferr === 'smoke' || ferr === 'flash' || ferr === 'he' ? 'a' : 'o'} ${GRANADAS.find(([k]) => k === ferr)![1]} cai. ${fintas.length ? `No ${outro}, joga quem faz a finta.` : 'Joga quem estiver mais perto.'}`
     : lado === 'CT' ? (rota.length === 0 ? `Toque onde ${nick(vaga)} fica.` : rota.length === 1 ? `Toque para onde ${nick(vaga)} olha.` : `P é o posto de ${nick(vaga)}, V é para onde olha. Arraste para mudar.`)
-    : rota.length === 0 ? (d.seg === 0 ? `Toque por onde ${nick(vaga)} passa.` : `Toque onde ${nick(vaga)} espera a hora.`) : `Toque para continuar a rota de ${nick(vaga)}, ou arraste os pontos.`;
-  const alerta = aviso || (falta >= 0 && falta !== vaga ? `Falta desenhar ${nick(falta)}.` : '') || (fins && fins !== d.bomb ? `O alvo é o ${d.bomb}, mas as rotas terminam mais perto do ${fins}.` : '') || (atrasado ? `${nick(atrasado.k)} só chega na espera com ${noRelogio(atrasado.t)} no relógio.` : '');
-  const seg = (v: number) => mudar({ ...d, seg: Math.max(0, Math.min(MAX_SEG, v)) });
+    : rota.length === 0 ? (d.seg === 0 ? `Toque por onde ${nick(vaga)} passa.` : finge ? `Toque onde ${nick(vaga)} espera para fazer barulho no ${outro}.` : `Toque onde ${nick(vaga)} espera a hora.`) : `Toque para continuar a rota de ${nick(vaga)}, ou arraste os pontos.`;
+  const alerta = aviso || (falta >= 0 && falta !== vaga ? `Falta desenhar ${nick(falta)}.` : '') || (fins && fins !== d.bomb ? `O alvo é o ${d.bomb}, mas as rotas terminam mais perto do ${fins}.` : '') || (perdida !== undefined ? `A finta de ${nick(perdida)} precisa terminar perto do ${outro}.` : '') || (atrasado ? `${nick(atrasado.k)} só chega na espera com ${noRelogio(atrasado.t)} no relógio.` : '');
+  const seg = (v: number) => mudar({ ...d, seg: Math.max(minimo, Math.min(MAX_SEG, v)) });
   return (
     <main class={`tela editor ${lado}`}>
       <header>
@@ -130,7 +137,7 @@ export function Editor({ mapa, lado, time, cor, tatica, partida, nome: nome0, sa
       <div class="ferramentas">
         <p class={`instrucao${alerta ? ' alerta-desenho' : ''}`} role="status">{alerta || passo}</p>
         <div class="vagas" role="group" aria-label="Jogador">
-          {d.rotas.map((r, k) => <button key={k} class={k === vaga ? 'ativo' : ''} aria-pressed={k === vaga} onClick={() => { setVaga(k); setFerr('rota'); setSel(null); setAviso(''); }}><b>{nick(k)}</b><small>{!r.length ? 'Falta' : lado === 'TR' ? (d.c4 === k ? 'Leva a C4' : `${r.length} ${r.length === 1 ? 'ponto' : 'pontos'}`) : r.length > 1 ? 'Pronto' : 'Posto'}</small></button>)}
+          {d.rotas.map((r, k) => <button key={k} class={k === vaga ? 'ativo' : ''} aria-pressed={k === vaga} onClick={() => { setVaga(k); setFerr('rota'); setSel(null); setAviso(''); }}><b>{nick(k)}</b><small>{!r.length ? 'Falta' : lado === 'TR' ? (d.c4 === k ? 'Leva a C4' : fintas.includes(k) ? 'Finta' : `${r.length} ${r.length === 1 ? 'ponto' : 'pontos'}`) : r.length > 1 ? 'Pronto' : 'Posto'}</small></button>)}
         </div>
         <div class="pincel" role="group" aria-label="O que desenhar">
           <button class={ferr === 'rota' ? 'ativo' : ''} aria-pressed={ferr === 'rota'} onClick={() => { setFerr('rota'); setSel(null); }}>{lado === 'TR' ? 'Rota' : 'Posto'}</button>
@@ -138,12 +145,13 @@ export function Editor({ mapa, lado, time, cor, tatica, partida, nome: nome0, sa
         </div>
         <div class="consertar">
           <button disabled={!antes.length} onClick={desfazer}>Desfazer</button>
-          {sel ? <button onClick={apagar}>{sel.tipo === 'ponto' ? 'Apagar ponto' : 'Apagar granada'}</button> : <button disabled={!rota.length} onClick={() => { mudar(comRota([])); setFerr('rota'); }}>Refazer {nick(vaga)}</button>}
-          {lado === 'TR' && <button disabled={d.c4 === vaga} onClick={() => mudar({ ...d, c4: vaga })}>Dar a C4</button>}
+          {sel ? <button aria-label={sel.tipo === 'ponto' ? 'Apagar ponto' : 'Apagar granada'} onClick={apagar}>Apagar</button> : <button aria-label={`Refazer ${nick(vaga)}`} disabled={!rota.length} onClick={() => { mudar(comRota([])); setFerr('rota'); }}>Refazer</button>}
+          {lado === 'TR' && <button disabled={d.c4 === vaga || finge} onClick={() => mudar({ ...d, c4: vaga })}>Dar a C4</button>}
+          {lado === 'TR' && <button class={finge ? 'ativo' : ''} aria-pressed={finge} disabled={!finge && (d.c4 === vaga || fintas.length >= MAX_FINTA)} onClick={fingir}>Finta</button>}
         </div>
         {lado === 'TR' && <div class="plano-desenho">
           <div role="group" aria-label="Alvo"><span>Alvo</span>{(['A', 'B'] as Bomb[]).map((b) => <button key={b} class={d.bomb === b ? 'ativo' : ''} aria-label={`Alvo ${b}`} aria-pressed={d.bomb === b} onClick={() => mudar({ ...d, bomb: b })}>{b}</button>)}</div>
-          <div role="group" aria-label="Hora da entrada"><button aria-label="Entrar antes" disabled={d.seg === 0} onClick={() => seg(d.seg <= 10 ? 0 : Math.ceil(d.seg / 5) * 5 - 5)}>−</button><span>{d.seg === 0 ? 'Entra direto' : <>Entra em <b>{noRelogio(d.seg)}</b></>}</span><button aria-label="Entrar depois" disabled={d.seg >= MAX_SEG} onClick={() => seg(d.seg === 0 ? 10 : Math.floor(d.seg / 5) * 5 + 5)}>+</button></div>
+          <div role="group" aria-label="Hora da entrada"><button aria-label="Entrar antes" disabled={d.seg <= minimo} onClick={() => seg(d.seg <= 10 ? 0 : Math.ceil(d.seg / 5) * 5 - 5)}>−</button><span>{d.seg === 0 ? 'Entra direto' : <>Entra em <b>{noRelogio(d.seg)}</b></>}</span><button aria-label="Entrar depois" disabled={d.seg >= MAX_SEG} onClick={() => seg(d.seg === 0 ? 10 : Math.floor(d.seg / 5) * 5 + 5)}>+</button></div>
         </div>}
       </div>
       <div class="rodape">

@@ -13,7 +13,11 @@ export interface GuiaTR {
   peloMeio: [Granada, Ponto][];
   /** Granadas desenhadas pelo técnico, ainda por jogar. Sem isto, vale a lista do mapa. */
   fila?: [Granada, Ponto][];
+  /** Finta desenhada: quem faz (índice no time), quando, com que granadas e por onde cada um entra depois. */
+  finta?: { quem: number[]; seg: number; fila: [Granada, Ponto][]; depois: Ponto[] };
 }
+/** Quanto antes da entrada começa o barulho: tempo de o CT ouvir e rodar. */
+export const ANTES = 7;
 export interface PapelCT { pos: PosDefesa; zona: Bomb | 'meio'; ancora: boolean; /** Para onde volta depois de avançar. */ volta?: PosDefesa; /** Posto de quem avançou, para recuar no meio do duelo. */ casa?: PosDefesa }
 export interface GuiaCT { papeis: PapelCT[]; recuado: boolean; sensivel: number; fila?: [Granada, Ponto][] }
 
@@ -37,18 +41,22 @@ const VEZ: Record<Granada, number> = { smoke: 0, fogo: 1, he: 2, flash: 3 };
 const emOrdem = (g: [Granada, Ponto][]) => g.slice().sort((a, b) => VEZ[a[0]] - VEZ[b[0]]);
 
 function desenhadaTR(mapa: Mapa, time: Combatente[], d: Desenho, ritmo: number): GuiaTR {
-  const a = mapa.json.ataque[d.bomb], ordem = ordemTR(time), rush = d.seg === 0, papeis: PapelTR[] = new Array(time.length);
+  const a = mapa.json.ataque[d.bomb], ordem = ordemTR(time), rush = d.seg === 0, finge = (k: number) => !rush && !!d.finta?.includes(k), papeis: PapelTR[] = new Array(time.length);
   // Quem tem o caminho curto espera, para todos chegarem juntos. Na saída direta, só um espaço entre eles.
-  const tempos = d.rotas.map((r) => (rush ? 0 : tempoDe(mapa, r))), maior = Math.max(...tempos);
+  const tempos = d.rotas.map((r, k) => (rush || finge(k) ? 0 : tempoDe(mapa, r))), maior = Math.max(...tempos);
   ordem.forEach((i, k) => {
     const r = d.rotas[k]!, via = r.slice(1, -1);
-    papeis[i] = { espera: r[0]!, via: rush ? [r[0]!, ...via] : via, entrada: r.at(-1)!, pos: a.pos[k % a.pos.length]!, atraso: rush ? k * 0.35 : Math.min(12, maior - tempos[k]!) + k * 0.14 };
+    papeis[i] = { espera: r[0]!, via: rush ? [r[0]!, ...via] : via, entrada: r.at(-1)!, pos: a.pos[k % a.pos.length]!, atraso: finge(k) ? 0 : rush ? k * 0.35 : Math.min(12, maior - tempos[k]!) + k * 0.14 };
   });
+  const execSeg = d.seg * (1 - 0.25 * ritmo), quem = ordem.filter((_, k) => finge(k)), daFinta = ([, p]: [Granada, Ponto]) => quem.length > 0 && pertoDe(mapa, p) !== d.bomb;
   return {
-    bomb: d.bomb, papeis, execSeg: d.seg * (1 - 0.25 * ritmo), junto: !rush, correr: rush || ritmo > 0, usaUtil: true, maxGran: 5, fake: null,
-    portador: ordem[d.c4]!, peloMeio: [], fila: emOrdem(d.granadas),
+    bomb: d.bomb, papeis, execSeg, junto: !rush, correr: rush || ritmo > 0, usaUtil: true, maxGran: 5, fake: null,
+    portador: ordem[d.c4]!, peloMeio: [], fila: emOrdem(d.granadas.filter((g) => !daFinta(g))),
+    finta: quem.length ? { quem, seg: Math.max(0, execSeg - ANTES), fila: emOrdem(d.granadas.filter(daFinta)), depois: quem.map((_, k) => a.entrada[k % a.entrada.length]!) } : undefined,
   };
 }
+/** O bomb mais perto de um ponto. */
+export const pertoDe = (mapa: Mapa, p: Ponto): Bomb => { const c = mapa.json.bombs; return mapa.distancia(...p, ...c.A.centro) <= mapa.distancia(...p, ...c.B.centro) ? 'A' : 'B'; };
 function desenhadaCT(mapa: Mapa, time: Combatente[], d: Desenho): GuiaCT {
   const ordem = ordemCT(time), papeis: PapelCT[] = new Array(time.length), conta = { A: 0, B: 0, meio: 0 };
   ordem.forEach((i, k) => {
