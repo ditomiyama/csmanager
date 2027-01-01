@@ -141,6 +141,7 @@ test('tela baixa: cada tela abre do começo e a lista de mortes deixa o mapa à 
   await page.goto('./');
   const rolagem = () => page.evaluate(() => scrollY);
   const entrar = page.getByRole('button', { name: 'Escolher time e jogar' });
+  await expect(entrar).toBeEnabled();
   await page.evaluate(() => scrollTo(0, 9999));
   expect(await rolagem()).toBeGreaterThan(0);
   await entrar.click();
@@ -151,7 +152,7 @@ test('tela baixa: cada tela abre do começo e a lista de mortes deixa o mapa à 
   await page.getByRole('button', { name: 'Sem dicas' }).click();
   await page.getByRole('button', { name: 'Jogar round' }).click();
   await page.getByRole('button', { name: '4x' }).click();
-  await expect(page.locator('.feed li').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.feed li').last()).toBeVisible({ timeout: 30_000 });
   const pular = page.getByRole('button', { name: 'Pular', exact: true }), proximo = page.getByRole('button', { name: 'Próximo round' });
   expect(await page.locator('.feed li:visible').count()).toBeLessThanOrEqual(2);
   if (await pular.isVisible()) await pular.click().catch(() => {});
