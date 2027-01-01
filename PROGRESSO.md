@@ -175,3 +175,8 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Feito: 60 dos jogadores mais conhecidos com pele, cabelo, barba, óculos, olhos e idade próximos dos reais (`scripts/retratos/parecidos.ts`), sem foto de ninguém. Os outros 130 seguem sorteados.
 - As fichas são de memória e não foram conferidas com fotos: pode haver corte de cabelo ou barba diferente do atual. Nariz, boca e queixo continuam sorteados.
 - Nuke: TR no Heaven medido e descartado (ver DECISOES.md).
+## Nomes, logos e fotos reais no pacote (01/01/2027)
+- Feito: o `pacote-cs2.zip` leva os nomes dos 38 times e 190 jogadores, as 38 logos e 20 fotos livres (Wikimedia Commons). Valem em todas as telas e nas carreiras já começadas; remover o pacote desfaz. O site segue com os nomes do jogo.
+- Testes: 197 de unidade e 35 de tela.
+- Falta: foto de 170 jogadores. Sem foto livre, continuam com o retrato 3D; `scripts/reais/LEIAME.md` explica como pôr fotos próprias. Algumas fotos são antigas, com a camisa de outro time. Testar num celular de verdade.
+- O `pacote-cs2.zip` mudou: precisa ser importado de novo.
