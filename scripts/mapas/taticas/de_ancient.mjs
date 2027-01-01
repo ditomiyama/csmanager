@@ -18,7 +18,7 @@ export const tatica = {
   },
   ataque: {
     // Medido em scripts/medir-taticas.ts: ver treino em src/motor/mapa.ts.
-    treino: { executeA: { passo: 0.05 }, executeB: { passo: 0.6 }, pick: { passo: 0.05 } },
+    treino: { executeA: { passo: 0.05 }, executeB: { passo: 0.6 }, pick: { passo: 0.05 }, meio: { meio: 3 } },
     A: {
       espera: [[14.5, 60.5], [13.5, 62.5], [15.5, 62.5], [12.5, 64.5], [14.5, 65.5]], entrada: [[7.5, 37.5], [8.5, 36.5], [6.5, 35.5], [8.5, 34.5], [7.5, 33.5]],
       pos: [[8.5, 31.5], [24.5, 35.5], [14.5, 17.5], [6.5, 26.5], [30.5, 28.5]], smokes: [[36.5, 18.5], [23.5, 17.5]], flashes: [[17.5, 24.5]], molotovs: [[29.5, 22.5], [15.5, 17.5]],

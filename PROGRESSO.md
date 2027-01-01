@@ -141,3 +141,9 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - O arquivo exportado da carreira leva as táticas desenhadas.
 - Falta: testar num celular de verdade.
 - Finta medida contra o 2-1-2, 120 rounds de cada. Mirage: o CT roda para o bomb errado em 97 (alvo B) e 120 (alvo A); sem finta, em nenhum. O TR vence mais no alvo A (CT 59 contra 72 sem finta) e menos no B (68 contra 51). No Poço com alvo A, o CT quase não cai na finta (5).
+## Equilíbrio das táticas, segunda rodada (31/12/2026)
+- Vitória do CT em rounds não usados no ajuste (540 cada): Controle de meio da Ancient de 37% para 56%; Dust II, Rush B de 38% para 49% e Fake B de 66% para 55%.
+- Medidos de novo e já na meta: os fakes da Mirage (53% e 40%) e o Stack A da Inferno (58%).
+- Todas as táticas (2.160 rounds): Ancient 51,7%, Dust II 51,0%. Com economia (cerca de 1.300): 53,5% e 52,6%.
+- Falta: Stack A do Poço (62%); Execute B e Split B da Inferno passam fácil pelo Stack A (10% e 41%), o que é o esperado de uma aposta errada.
+- O `pacote-cs2.zip` mudou: precisa ser importado de novo.
