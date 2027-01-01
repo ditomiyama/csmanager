@@ -2,21 +2,22 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { posicaoDe } from '../carreira/mundo';
 import type { Carreira } from '../carreira/tipos';
 import { ESPACOS, guardarCarreira, guardarTaticas, importarCarreira, juntarTaticas, lerCarreira, lerTaticas, taticasDoArquivo, type Espaco } from '../dados/save';
+import { nomearCarreira } from '../dados/reais';
 import { Escudo } from './Escudo';
 
 /** Os três espaços de carreira na tela inicial. */
-export function Espacos({ podeCriar, abrir, criar }: { podeCriar: boolean; abrir(e: Espaco, c: Carreira): void; criar(e: Espaco): void }) {
+export function Espacos({ podeCriar, pacote, abrir, criar }: { podeCriar: boolean; /** Muda quando o pacote muda: os nomes são outros. */ pacote: number; abrir(e: Espaco, c: Carreira): void; criar(e: Espaco): void }) {
   const [lista, setLista] = useState<(Carreira | 'ruim' | null)[] | null>(null);
   const [apagar, setApagar] = useState<Espaco | null>(null);
   const [aviso, setAviso] = useState('');
   const arq = useRef<HTMLInputElement>(null);
   const ler = () => Promise.all(ESPACOS.map(lerCarreira)).then(setLista, () => setAviso('Não foi possível ler as carreiras deste aparelho.'));
-  useEffect(() => { void ler(); }, []);
+  useEffect(() => { void ler(); }, [pacote]);
   if (!lista) return aviso ? <p role="alert">{aviso}</p> : null;
   const vago = ESPACOS.find((_, i) => lista[i] === null);
   const importar = async (f: File | undefined) => {
     if (!f) return;
-    const texto = await f.text(), c = importarCarreira(texto);
+    const texto = await f.text(), lida = importarCarreira(texto), c = lida && nomearCarreira(lida);
     if (!c) return setAviso('Esse arquivo não é uma carreira do CS Manager, ou veio de uma versão mais nova.');
     if (!vago) return setAviso('Os três espaços estão ocupados. Apague um antes.');
     try {

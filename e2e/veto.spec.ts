@@ -48,7 +48,7 @@ test('veto: do primeiro toque ao mapa escolhido, guarda no meio, e treino de map
   const erros: string[] = []; page.on('pageerror', (e) => erros.push(e.message));
   await importar(page, sete());
   await page.getByRole('button', { name: 'Nova carreira' }).click();
-  await page.getByRole('button', { name: /Furya/ }).click();
+  await page.getByRole('button', { name: /Furya|FURIA/ }).click();
   await page.getByRole('button', { name: 'Conhecer o clube' }).click();
   await page.getByRole('button', { name: 'Mapa', exact: true }).click();
   await page.getByRole('group', { name: 'Mapa do treino' }).getByRole('button', { name: /Gama/ }).click();
@@ -59,13 +59,13 @@ test('veto: do primeiro toque ao mapa escolhido, guarda no meio, e treino de map
   // Líder do ranking começa tirando dois.
   await page.getByRole('button', { name: /Alfa/ }).click();
   await page.getByRole('button', { name: 'Tirar Alfa' }).click();
-  await expect(page.getByText('Tirado por Furya')).toHaveCount(1);
+  await expect(page.getByText(/Tirado por (Furya|FURIA)/)).toHaveCount(1);
   // Recarregar no mesmo instante do toque interromperia a gravação: espera o veto chegar ao banco.
   await expect.poll(() => gravados(page)).toBe(1);
   await page.reload();
   await page.locator('.espacos .abrir').first().click();
   await page.getByRole('button', { name: 'Ir para o veto' }).click();
-  await expect(page.getByText('Tirado por Furya')).toHaveCount(1);
+  await expect(page.getByText(/Tirado por (Furya|FURIA)/)).toHaveCount(1);
   const joga = await vetar(page, 'md1');
   const mapa = (await joga.textContent())!.replace('Jogar em ', '');
   await page.getByRole('button', { name: 'Voltar' }).click();
@@ -80,7 +80,7 @@ test('veto: do primeiro toque ao mapa escolhido, guarda no meio, e treino de map
 test('veto: Começar jogando com os mapas importados continua em 4 toques', async ({ page }) => {
   await importar(page, sete());
   await page.getByRole('button', { name: 'Nova carreira' }).click();
-  await page.getByRole('button', { name: /Furya/ }).click();
+  await page.getByRole('button', { name: /Furya|FURIA/ }).click();
   await page.getByRole('button', { name: 'Começar jogando' }).click();
   await page.getByRole('button', { name: 'Jogar round' }).click();
   await expect(page.getByLabel('Partida vista de cima')).toBeVisible();

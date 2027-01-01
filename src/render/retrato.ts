@@ -1,3 +1,4 @@
+import { fotoReal } from '../dados/reais';
 import rostos from '../dados/rostos.json';
 /** Foto montada em 3D (scripts/retratos), sem foto de ninguém. A camisa é pintada na hora com a cor do time. */
 const POR = 48, COL = 8, L = 224, M = 112, { total, fixos } = rostos, jeito = rostos.jeito as [string, string, number][];
@@ -21,9 +22,9 @@ function folha(nome: string): Promise<HTMLImageElement> {
   return f;
 }
 const prontas = new Map<string, string>(), fazendo = new Map<string, Promise<string>>();
-export const fotoPronta = (id: string, cor: string) => prontas.get(id + cor);
+export const fotoPronta = (id: string, cor: string) => fotoReal(id) ?? prontas.get(id + cor);
 export function foto(id: string, cor: string): Promise<string> {
-  const chave = id + cor, ja = prontas.get(chave); if (ja) return Promise.resolve(ja);
+  const chave = id + cor, ja = fotoPronta(id, cor); if (ja) return Promise.resolve(ja);
   let p = fazendo.get(chave);
   if (!p) {
     fazendo.set(chave, p = (async () => {

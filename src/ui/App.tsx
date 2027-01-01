@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { registerSW } from 'virtual:pwa-register';
 import { lerPartida, type Espaco } from '../dados/save';
 import type { EstadoPartida } from '../motor/partida';
@@ -14,6 +14,7 @@ import { NovaCarreira } from './NovaCarreira';
 import './carreira.css';
 import type { Carreira as EstadoCarreira } from '../carreira/tipos';
 import { carregarAtual } from '../dados/carregar';
+import { nomearAtual } from '../dados/reais';
 import type { Atual } from '../dados/formato';
 
 interface EventoInstalar extends Event {
@@ -39,13 +40,14 @@ export function App() {
   const [nova, setNova] = useState<Espaco | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
   const [taticas, setTaticas] = useState(false);
-  const [dados, setDados] = useState<Atual | null>(null);
+  const [doDia, setDoDia] = useState<Atual | null>(null);
   const [mapas, setMapas] = useState<number | null>(null);
   useEffect(() => { void carregarMapas().then(() => setMapas(0)); }, []);
+  const dados = useMemo(() => doDia && mapas !== null ? nomearAtual(doDia) : null, [doDia, mapas]);
   const [semDados, setSemDados] = useState(false);
-  useEffect(() => { void carregarAtual().then((d) => { setDados(d); setSemDados(!d); }); }, [conectado]);
+  useEffect(() => { void carregarAtual().then((d) => { setDoDia(d); setSemDados(!d); }); }, [conectado]);
 
-  useEffect(() => { if (!partida) void lerPartida().then(setSalva); }, [partida]);
+  useEffect(() => { if (!partida && mapas !== null) void lerPartida().then(setSalva); }, [partida, mapas]);
   useEffect(() => {
     aplicarAtualizacao = registerSW({ onNeedRefresh: () => atualizacao.novaVersao() });
     navigator.serviceWorker?.ready.then(() => setOfflinePronto(true));
@@ -90,7 +92,7 @@ export function App() {
         <h1>CS Manager</h1>
         <p class="lema">Você não atira. Você decide o round.</p>
       </header>
-      <Espacos podeCriar={dados !== null} abrir={(e, c) => setCarreira({ e, c, jogar: false })} criar={(e) => { setNova(e); scrollTo(0, 0); }} />
+      <Espacos podeCriar={dados !== null} pacote={mapas} abrir={(e, c) => setCarreira({ e, c, jogar: false })} criar={(e) => { setNova(e); scrollTo(0, 0); }} />
       <section class="estado">
         <h2>Partida avulsa</h2>
         {salva && <button class="largo" onClick={() => setPartida(salva)}>Continuar: {salva.placar[0]} a {salva.placar[1]}, round {salva.round}</button>}

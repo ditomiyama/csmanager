@@ -5,7 +5,7 @@ import { mapaInventado, zipDe } from '../testes/mapa-real';
 const arquivo = (b: Uint8Array, name = 'pacote-cs2.zip') => ({ name, mimeType: 'application/zip', buffer: Buffer.from(b) });
 const escolher = async (page: import('@playwright/test').Page, mapa: string) => {
   await page.getByRole('button', { name: /Escolher time e jogar|Nova partida/ }).click();
-  await page.getByRole('button', { name: /Furya/ }).click();
+  await page.getByRole('button', { name: /Furya|FURIA/ }).click();
   await page.getByRole('group', { name: 'Mapa' }).getByRole('button', { name: mapa }).click();
   await expect(page.getByRole('button', { name: mapa })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: /^Jogar contra/ }).click();
@@ -56,5 +56,31 @@ for (const [nome, pasta] of [['Mirage', 'mirage'], ['Dust II', 'dust2'], ['Infer
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: '4x' }).click();
   for (const [k, s] of [[1, 1500], [2, 4000], [3, 4000]] as const) { await page.waitForTimeout(s); await page.screenshot({ path: `test-results/${pasta}-${k}.png` }); }
+  expect(erros).toEqual([]);
+});
+
+test('pacote com nomes, logos e fotos reais: trocam em todo lugar e saem junto com ele', async ({ page }) => {
+  const erros: string[] = []; page.on('pageerror', (e) => erros.push(e.message));
+  const webp = Uint8Array.from(Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64'));
+  const nomes = { times: { furia: 'FURIA' }, jogadores: { fallen: 'FalleN' }, creditos: { fallen: { autor: 'Fulano', licenca: 'CC BY 2.0', pagina: '' } } };
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Nova carreira' }).click();
+  await page.getByRole('button', { name: /Furya/ }).click();
+  await page.getByRole('button', { name: 'Começar jogando' }).click();
+  await expect(page.getByRole('button', { name: 'Jogar round' })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /Furya.*Temporada 1/ })).toBeVisible();
+  await page.getByLabel('Arquivo do pacote CS2').setInputFiles(arquivo(zipDe(mapaInventado(), {}, '', { 'reais.json': Buffer.from(JSON.stringify(nomes)), 'reais/logos/furia.webp': webp, 'reais/fotos/fallen.webp': webp })));
+  await expect(page.getByText('logos de times: 1, fotos de jogadores: 1')).toBeVisible();
+  // A carreira que já existia muda na hora, sem recarregar.
+  await expect(page.getByRole('button', { name: /FURIA.*Temporada 1/ })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /Escolher time e jogar/ }).click();
+  await expect(page.getByRole('button', { name: /FURIA.*FalleN/ }).locator('img.logo')).toHaveAttribute('src', /^blob:/);
+  await page.reload();
+  await page.getByRole('button', { name: 'Remover o pacote' }).click();
+  await page.getByRole('button', { name: 'Remover mesmo' }).click();
+  await expect(page.getByRole('button', { name: /Furya.*Temporada 1/ })).toBeVisible();
+  await expect(page.getByText('FURIA')).toHaveCount(0);
   expect(erros).toEqual([]);
 });

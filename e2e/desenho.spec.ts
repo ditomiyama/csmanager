@@ -17,7 +17,7 @@ const guardadas = (page: Page) => page.evaluate(() => new Promise<{ nome: string
 const tocar = async (page: Page, u: number, v: number) => { const c = (await page.locator('.lousa canvas').boundingBox())!; await page.mouse.click(c.x + c.width * u, c.y + c.height * v); };
 const entrar = async (page: Page) => {
   await page.getByRole('button', { name: /Escolher time e jogar|Nova partida/ }).click();
-  await page.getByRole('button', { name: /Furya/ }).click();
+  await page.getByRole('button', { name: /Furya|FURIA/ }).click();
   await page.getByRole('button', { name: /^Jogar contra/ }).click();
 };
 

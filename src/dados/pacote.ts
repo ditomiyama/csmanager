@@ -1,10 +1,11 @@
 import { strFromU8, unzipSync } from 'fflate';
+import type { Credito, Reais } from './reais';
 import { anexosDe, Mapa, type MapaJson } from '../motor/mapa';
 
 /** Formato do pacote com os mapas do CS2. Fica só no aparelho: nunca no repositório nem no site. */
 export const VERSAO_PACOTE = 1;
 export interface MapaDoPacote { json: MapaJson; radar: Uint8Array; /** Pacotes antigos não têm. */ cenario?: Uint8Array }
-export interface PacoteCS2 { versao: number; criado: string; mapas: MapaDoPacote[] }
+export interface PacoteCS2 { versao: number; criado: string; mapas: MapaDoPacote[]; /** Nomes, logos e fotos reais. Pacotes antigos não têm. */ reais?: Reais }
 /** Erro que o jogador entende; a tela mostra a mensagem como está. */
 export class ErroPacote extends Error {}
 const LIMITE = 150e6;
@@ -21,6 +22,14 @@ function conferirMapa(id: string, j: MapaJson, visao: Uint8Array): void {
   if (!j.spawns || !j.bombs || !j.defesa || !j.ataque || !r.radar) throw ruim('posições faltando');
   const m = new Mapa({ ...j, real: { ...r, visao } }), livre = (p: readonly number[]) => m.livre(p[0]!, p[1]!);
   if (j.spawns.TR.length < 5 || j.spawns.CT.length < 5 || ![...j.spawns.TR, ...j.spawns.CT, j.bombs.A.centro, j.bombs.B.centro].every(livre)) throw ruim('nascimentos ou bombs fora do chão');
+}
+
+/** Cada logo ou foto é uma imagem WebP solta; só entra a que tem o começo certo. */
+const ehWebp = (b: Uint8Array | undefined): b is Uint8Array => !!b && b.length > 20 && strFromU8(b.subarray(0, 4)) === 'RIFF' && strFromU8(b.subarray(8, 12)) === 'WEBP';
+function lerReais(a: Record<string, Uint8Array>, j: { times?: unknown; jogadores?: unknown; creditos?: unknown }): Reais {
+  const nomes = (o: unknown) => { if (!o || typeof o !== 'object' || Object.values(o).some((n) => typeof n !== 'string' || !n || n.length > 40)) throw new ErroPacote('A lista de nomes do pacote está com defeito. Gere o pacote de novo.'); return o as Record<string, string>; };
+  const imagens = (p: string) => Object.fromEntries(Object.entries(a).filter(([n, b]) => n.startsWith(`reais/${p}/`) && n.endsWith('.webp') && ehWebp(b)).map(([n, b]) => [n.slice(p.length + 7, -5), b]));
+  return { times: nomes(j.times), jogadores: nomes(j.jogadores), logos: imagens('logos'), fotos: imagens('fotos'), creditos: (j.creditos ?? {}) as Record<string, Credito> };
 }
 
 /** Abre e confere o zip inteiro antes de aceitar qualquer parte dele. */
@@ -43,5 +52,5 @@ export function abrirPacote(zip: Uint8Array): PacoteCS2 {
     const { cenario: medidas, ...real } = j.real!, cenario = a[`${id}/cenario.webp`], ok = cenario && medidas && [medidas.x, medidas.y, medidas.l, medidas.a, medidas.k, medidas.h0].every(Number.isFinite) && medidas.l > 0 && medidas.a > 0;
     return { json: { ...j, real: { ...real, visao, ...(ok ? { cenario: medidas } : {}) } }, radar, ...(ok ? { cenario } : {}) };
   });
-  return { versao: info.versao, criado: String(info.criado ?? ''), mapas };
+  return { versao: info.versao, criado: String(info.criado ?? ''), mapas, ...(a['reais.json'] && { reais: lerReais(a, json('reais.json')) }) };
 }

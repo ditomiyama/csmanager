@@ -1,23 +1,25 @@
 import miragem from '../../mapas/miragem.json';
 import { abrirPacote, type PacoteCS2 } from '../dados/pacote';
-import { guardarPacote, lerPacote } from '../dados/save';
+import { usarReais, type NomesReais } from '../dados/reais';
+import { guardarNomesAntigos, guardarPacote, lerNomesAntigos, lerPacote } from '../dados/save';
 import { Mapa, type MapaJson } from '../motor/mapa';
 import type { Serie } from '../carreira/tipos';
 import { proximoDoVeto } from '../carreira/veto';
 
 const PROPRIO = 'miragem', proprio = miragem as unknown as MapaJson;
 const doPacote = new Map<string, { json: MapaJson; url: string }>();
-let atual: PacoteCS2 | null = null;
+let atual: PacoteCS2 | null = null, antigos: NomesReais | null = null;
 
 function usar(p: PacoteCS2 | null): void {
   for (const m of doPacote.values()) URL.revokeObjectURL(m.url);
   pequenas.clear();
-  doPacote.clear(); atual = p;
+  doPacote.clear(); atual = p; usarReais(p?.reais ?? null, antigos);
   for (const m of p?.mapas ?? []) doPacote.set(m.json.id, { json: m.json, url: URL.createObjectURL(new Blob([(m.cenario ?? m.radar) as Uint8Array<ArrayBuffer>], { type: 'image/webp' })) });
 }
 /** Lê o pacote guardado no aparelho. Sem ele, o jogo usa o mapa próprio. */
 export async function carregarMapas(): Promise<void> {
   try {
+    antigos = await lerNomesAntigos();
     let p = await lerPacote();
     // No desenvolvimento, lê direto da pasta do projeto.
     if (!p && import.meta.env.DEV) { const r = await fetch('/pacote-cs2.zip'); if (r.ok && r.headers.get('content-type')?.includes('zip')) p = abrirPacote(new Uint8Array(await r.arrayBuffer())); }
@@ -27,12 +29,15 @@ export async function carregarMapas(): Promise<void> {
 /** Confere, guarda e passa a usar. Erros de conteúdo vêm como ErroPacote; se falhar, o pacote anterior continua valendo. */
 export async function importarPacote(arquivo: File): Promise<void> {
   const p = abrirPacote(new Uint8Array(await arquivo.arrayBuffer()));
+  await esquecer(atual);
   await guardarPacote(p);
   usar(p);
   // Pede para o navegador não apagar quando faltar espaço.
   await navigator.storage?.persist?.().catch(() => false);
 }
-export async function removerPacote(): Promise<void> { await guardarPacote(null); usar(null); }
+/** Guarda os nomes do pacote que sai: os saves ainda podem ter algum deles. */
+async function esquecer(p: PacoteCS2 | null): Promise<void> { if (p?.reais) { antigos = { times: p.reais.times, jogadores: p.reais.jogadores }; await guardarNomesAntigos(antigos); } }
+export async function removerPacote(): Promise<void> { await esquecer(atual); await guardarPacote(null); usar(null); }
 export const pacoteAtual = () => atual;
 export const nomesDoPacote = () => [...doPacote.values()].map((m) => m.json.nome);
 /** O pacote guardado foi feito antes do cenário 3D? */

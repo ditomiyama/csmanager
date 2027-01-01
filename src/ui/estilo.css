@@ -45,6 +45,7 @@ select, .campo { min-height: 48px; max-width: 100%; background: var(--painel); c
 input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--tr); }
 .retrato { display: block; object-fit: cover; }
 .escudo { flex: none; display: block; }
+.escudo.logo { object-fit: contain; }
 
 /* ---------- início ---------- */
 .inicio { min-height: 100dvh; max-width: 620px; margin: 0 auto; padding: 0 20px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 32px; }
