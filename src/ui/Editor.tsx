@@ -27,7 +27,7 @@ export function Editor({ mapa, lado, time, cor, tatica, partida, nome: nome0, sa
 
   const pintar = useRef(() => {});
   pintar.current = () => {
-    const cv = tela.current; if (!cv?.clientWidth) return;
+    const cv = tela.current; if (!cv?.clientWidth || !cv.clientHeight) return;
     const dpr = Math.min(2, devicePixelRatio || 1), l = cv.clientWidth, a = cv.clientHeight, w = Math.round(l * dpr), h = Math.round(a * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);

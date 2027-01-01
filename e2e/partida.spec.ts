@@ -163,3 +163,15 @@ test('tela baixa: cada tela abre do começo e a lista de mortes deixa o mapa à 
   await expect(page.getByRole('button', { name: 'Jogar round' })).toBeVisible();
   expect(await rolagem()).toBe(0);
 });
+
+test('tela ainda sem tamanho não quebra o desenho', async ({ page }) => {
+  const erros: string[] = []; page.on('pageerror', (e) => erros.push(e.message));
+  await page.goto('./');
+  await entrar(page, /Furya/);
+  // Esconde a tela do round antes de ela existir, como acontece por um instante em aparelho lento.
+  await page.addStyleTag({ content: '.palco canvas { height: 0 !important; }' });
+  await page.getByRole('button', { name: 'Jogar round' }).click();
+  await expect(page.getByTestId('relogio')).toContainText('1:5', { timeout: 15_000 });
+  await page.waitForTimeout(1500);
+  expect(erros).toEqual([]);
+});

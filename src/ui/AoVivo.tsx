@@ -78,7 +78,8 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
       if (!c.soMeu) { visto = undefined; lembra = undefined; tickVisto = -1; }
       else if (Math.floor(i / 4) !== tickVisto) { tickVisto = Math.floor(i / 4); visto = vistoPor(malha, q0, meu, fumaca); lembra = lembrados(quadros, i, meu); }
       const cv = tela.current;
-      if (cv) {
+      // Antes de o layout assentar, a tela pode ter tamanho zero: não há onde desenhar.
+      if (cv?.clientWidth && cv.clientHeight) {
         const dpr = Math.min(2, devicePixelRatio || 1), l = cv.clientWidth, a = cv.clientHeight;
         if (cv.width !== Math.round(l * dpr) || cv.height !== Math.round(a * dpr)) { cv.width = Math.round(l * dpr); cv.height = Math.round(a * dpr); }
         const g = cv.getContext('2d')!;

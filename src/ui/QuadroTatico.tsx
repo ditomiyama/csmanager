@@ -14,7 +14,7 @@ export function QuadroTatico({ mapa, lado, time, plano, cor, nome, texto }: { ma
   useEffect(() => {
     let vivo = true;
     const pintar = () => {
-      const cv = tela.current; if (!vivo || !cv?.clientWidth) return;
+      const cv = tela.current; if (!vivo || !cv?.clientWidth || !cv.clientHeight) return;
       const dpr = Math.min(2, devicePixelRatio || 1), l = cv.clientWidth, a = cv.clientHeight; cv.width = Math.round(l * dpr); cv.height = Math.round(a * dpr);
       const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); desenharPrancha(g, l, a, fundo, pl, lado, time, cor);
     };
