@@ -9,7 +9,7 @@ Tudo que vem do CS2 fica em `pacote-cs2/` e em `pacote-cs2.zip`. Os dois estão 
 5. No jogo, vá ao fim da tela inicial, toque em Importar pacote CS2 e escolha o `pacote-cs2.zip`.
 
 ## Nuke
-O andar de baixo fica ao lado do de cima. Depois da grade é preciso juntar os dois radares com `node scripts/mapas/juntar-radar.mjs de_nuke`; o `gerar.mjs` já faz isso.
+O andar de baixo fica à esquerda do de cima, e o Heaven, acima e à direita do A (`ANEXO` em `grade.mjs`). Depois da grade é preciso juntar os dois radares com `node scripts/mapas/juntar-radar.mjs de_nuke`; o `gerar.mjs` já faz isso.
 
 ## Cenário 3D
 `node scripts/cenario/assar-real.mjs <mapa>` grava `cenario.webp` e `cenario.json` na pasta do mapa (uns 4 minutos; com `rascunho`, cerca de 1). Depois rode `montar.mjs` e `empacotar.mjs`. O `gerar.mjs` já faz tudo na ordem.

@@ -11,4 +11,6 @@ for (let y = Math.max(0, Math.floor(Y0)); y < Math.min(N, Y1); y++) for (let x =
   const gx = Math.floor(x / m + (g.radar.pos_x - g.x0) * M), gy = Math.floor(y / m + (g.y1 - g.radar.pos_y) * M); if (!perto.has(gy * g.l + gx)) { a[i + 3] = 0; continue; }
   // O radar de baixo traz o de cima quase transparente por trás: só vale o que é opaco.
   const forte = b[k + 3] > 150; for (let c = 0; c < 4; c++) a[i + c] = forte ? b[k + c] : 0; }
+// O andar de cima (Heaven) não aparece no radar do CS2: entra como chão liso, só onde se anda.
+for (const e of g.mais ?? []) for (const i of g.idx) { const x = i % g.l, y = Math.floor(i / g.l), [r0, r1, r2, r3] = e.r; if (x < r0 || y < r1 || x >= r0 + r2 || y >= r1 + r3) continue; const [u, v] = px(x, y); for (let q = Math.floor(v); q < v + m; q++) for (let p = Math.floor(u); p < u + m; p++) if (p >= 0 && q >= 0 && p < N && q < N) a.set([112, 116, 120, 255], (q * N + p) * 4); }
 await sharp(a, { raw: { width: N, height: N, channels: 4 } }).png().toFile(P + 'junto.png'); console.log('junto.png', { sx, sy }, [X0, Y0, X1, Y1].map(Math.round));

@@ -92,7 +92,9 @@
 - **`medir-chao.ts`** não conta mais como esquecida a C4 que caiu dentro do fogo: o jogador espera apagar, e isso é o certo.
 - **31/12/2026, Anubis, Cache e Nuke do CS2.** Mesma origem e regras dos outros mapas, só no pacote particular. Anubis e Cache têm trechos com dois chãos, como a Dust II.
 - **Nuke: andar de baixo ao lado.** O bomb B fica inteiro embaixo do A, então o andar de baixo é desenhado à parte, à esquerda, com o aviso "ANDAR DE BAIXO" (`real.anexo`). Rampa, escadas e duto são passagens entre as duas plantas. Distância, tiro, visão, granada e som usam a posição real, não a do desenho.
-- **Nuke, o que ficou de fora:** Heaven, vigas e telhado. Seria um terceiro andar em cima do A, e o desenho visto de cima não o mostraria. O duto do A para o B vem da geometria e só desce.
+- **Nuke, Heaven (31/12/2026).** Heaven, vigas, ponte do guindaste e sacada ficam em cima do A. São desenhados à parte, acima e à direita, com o aviso "HEAVEN" (`real.mais`). Sobe-se só pela escada do Inferno, que leva 1,8 s. Desce-se por ela, pela cabana até o A ou da sacada para a base CT. As posições da grade antiga não mudaram, então táticas já desenhadas continuam valendo.
+- **Fumaça entre andares:** só tapa quando a linha passa por ela na altura certa. Do Heaven se atira por cima de uma smoke distante do alvo. A escada, as passagens e as quedas vêm da malha do jogo; o resto é simplificação nossa: cair não tira vida.
+- **Nuke, o que ficou de fora:** o telhado e o silo. O duto do A para o B vem da geometria e só desce.
 - **Cache, o que ficou de fora:** o duto do meio para o Checkers, que pede a ajuda de um companheiro para subir.
 - **Aparência:** concreto na Cache e na Nuke (`USINA`) e água pela altura do chão na Anubis (`AGUA`), em `real3d.ts`. Cores e texturas são nossas.
 - **Postos dos três** escolhidos por medição. Posições e nascimentos são aproximados.

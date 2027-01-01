@@ -1,4 +1,4 @@
-import { contorno, type Mapa, type MapaJson, type Ponto } from '../motor/mapa';
+import { anexosDe, contorno, type Mapa, type MapaJson, type Ponto } from '../motor/mapa';
 import type { Quadro } from '../motor/quadro';
 import type { Evento } from '../motor/tipos';
 import { projecao, projecaoPlana, type Projecao } from './projecao';
@@ -109,9 +109,8 @@ function areasDoMapa(j: MapaJson) {
 function nomes(g: CanvasRenderingContext2D, f: Fundo, esc: number): void {
   const px = 1 / esc, postos: number[][] = f.j.real ? [] : Object.values(f.j.bombs).map((b) => { const p = f.pr.ponto(...b.centro); return [p.x - 3, p.y - 3, p.x + 3, p.y + 3]; });
   g.font = `700 ${15 * px}px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  // Mapa com um andar embaixo do outro: o de baixo aparece à parte, com aviso.
-  const an = f.j.real?.anexo;
-  if (an) { const t = 'ANDAR DE BAIXO', p = f.pr.ponto(an.r[0] + an.r[2], an.r[1] + an.r[3] * 0.62, 0), l = g.measureText(t).width / 2 + 5 * px; p.x += l; postos.push([p.x - l, p.y - 11 * px, p.x + l, p.y + 11 * px]); g.fillStyle = 'rgba(255,176,80,.9)'; g.fillText(t, p.x, p.y); }
+  // Mapa com um andar embaixo do outro: o outro aparece à parte, com aviso.
+  for (const an of anexosDe(f.j)) { const t = an.nome ?? 'ANDAR DE BAIXO', p = f.pr.ponto(an.r[0] + an.r[2], an.r[1] + an.r[3] * 0.62, 0), l = g.measureText(t).width / 2 + 5 * px; p.x += l; postos.push([p.x - l, p.y - 11 * px, p.x + l, p.y + 11 * px]); g.fillStyle = 'rgba(255,176,80,.9)'; g.fillText(t, p.x, p.y); }
   for (const a of areasDoMapa(f.j)) {
     const p = f.pr.ponto(...a.p), l = g.measureText(a.nome).width / 2 + 5 * px, h = 11 * px, c = [p.x - l, p.y - h, p.x + l, p.y + h];
     // O cenário já tem a letra do bomb pintada no chão.

@@ -61,6 +61,7 @@ describe('abrir o pacote', () => {
     ['sem a visão', () => zipDe(j, {}, 'inventado/visao.bin'), /incompleto/],
     ['visão cortada', () => zipDe({ ...j, real: { ...j.real!, visao: j.real!.visao.slice(9) } }), /visão incompleta/],
     ['spawn na parede', () => zipDe({ ...j, spawns: { ...j.spawns, TR: j.spawns.TR.map(() => [0.5, 0.5]) } }), /fora do chão/],
+    ['Heaven sem passagem', () => zipDe({ ...j, real: { ...j.real!, mais: [{ nome: 'HEAVEN', r: [0, 0, 2, 2], dx: 1, dy: 1, portas: [] }] } }), /andar à parte incompleto/],
     ['mapa sem dados reais', () => zipDe({ ...miragem.json, id: 'inventado', real: { ...j.real!, idx: [] } }), /dados faltando/],
   ])('recusa: %s', (_, zip, erro) => { expect(() => abrirPacote(zip())).toThrow(erro); });
 });

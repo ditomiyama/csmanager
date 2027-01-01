@@ -15,6 +15,13 @@ export interface VisualMapa {
   marcos: { tipo: 'ventos' | 'aqueduto' | 'palacio' | 'tunel' | 'ruina'; r: Ret }[];
   carros?: { p: Ponto; giro: number; cor: string }[]; sol?: [number, number, number]; exposicao?: number;
 }
+/** Andar desenhado à parte, num canto vazio da grade, deslocado de (dx, dy). `portas` são pares de células vizinhas de verdade: a do chão e a deste andar. */
+export interface Anexo {
+  r: Ret; dx: number; dy: number; portas: number[];
+  /** Pares em que só se desce, da primeira para a segunda. */ cai?: number[];
+  /** Como aparece no desenho; sem nome, é o andar de baixo. */ nome?: string;
+  /** Metros de escada em cada passagem: subir leva tempo. */ sobe?: number;
+}
 /** Mapa vindo do pacote do CS2: chão, passagens e visão já calculados da geometria de verdade. */
 export interface DadosReais {
   /** Células de chão, em ordem crescente. As listas abaixo seguem a mesma ordem. */
@@ -22,8 +29,10 @@ export interface DadosReais {
   nomes: string[]; nome: number[]; baixas: number[];
   /** Onde uma passagem cruza por baixo de outra: o segundo chão da mesma célula. `idx` e `baixas` de cima continuam sendo o andar de cima. */
   baixo?: { idx: number[]; z: number[]; passa: number[]; nome: number[] };
-  /** Andar inteiro embaixo de outro (Nuke): fica num canto vazio da grade, deslocado de (dx, dy). `portas` são pares de células vizinhas, uma de cada andar. */
-  anexo?: { r: Ret; dx: number; dy: number; portas: number[]; /** Pares em que só se desce, do andar de cima para o de baixo. */ cai?: number[] };
+  /** Andar inteiro embaixo de outro (Nuke). */
+  anexo?: Anexo;
+  /** Outros andares à parte, como o Heaven da Nuke. Pacotes antigos não têm. */
+  mais?: Anexo[];
   /** Uma linha de bits por célula, as de cima e depois as de baixo: quem ela vê. */
   visao: Uint8Array;
   /** O radar na grade: canto e lado da imagem, em metros. */
@@ -49,6 +58,8 @@ export interface MapaJson {
   ataque: { A: AtaqueBomb; B: AtaqueBomb; /** Rota estreita que pega a defesa de lado: um jogador só. */ flanco?: Record<Bomb, { espera: Ponto; via: Ponto; entrada: Ponto }>; /** Como o time treinou cada tática neste mapa: segundo da execução, granadas, espaço entre um jogador e outro e quantos vão pelo meio (ou, no fake, fazem a finta). */ treino?: Partial<Record<TaticaTR, { seg?: number; gran?: number; passo?: number; meio?: number }>>; meio: { espera: Ponto[]; smokes: Ponto[]; paraA: Ponto; paraB: Ponto; /** Onde quem vem pelo meio entra em cada bomb. */ entraA?: Ponto[]; entraB?: Ponto[] } };
 }
 
+/** Os andares desenhados à parte, na ordem em que `Mapa.andar` os numera a partir de 1. */
+export const anexosDe = (j: MapaJson): Anexo[] => [...(j.real?.anexo ? [j.real.anexo] : []), ...(j.real?.mais ?? [])];
 export const LIVRE = 0, PAREDE = 1, BAIXA = 2;
 const RAIZ2 = Math.SQRT2;
 const VIZ = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
@@ -66,7 +77,13 @@ export const contorno = (a: Area): Ponto[] => a.pol ?? [[a.r[0], a.r[1]], [a.r[0
 const naArea = (a: Area, x: number, y: number) => (a.pol ? dentroPol(a.pol, x, y) : dentro(a.r, x, y));
 /** O centro da célula (x, y) é chão? */
 export const ehChao = (j: MapaJson, x: number, y: number) => j.areas.some((a) => naArea(a, x + 0.5, y + 0.5)) && !j.blocos?.some((b) => dentroPol(b, x + 0.5, y + 0.5));
+const limita = (v: number, max: number) => Math.max(0, Math.min(1, v / max));
 export const dist = (ax: number, ay: number, bx: number, by: number) => Math.sqrt((ax - bx) ** 2 + (ay - by) ** 2);
+
+/** Andando na escada ou caindo, em m/s. */
+const VEL_ESCADA = 4;
+/** Até que altura, em unidades do jogo, uma fumaça tapa a linha entre dois andares. */
+const ALTO_FUMACA = 110;
 
 /** Grade de 1 m: colisão, linha de visão e caminhos (A*). */
 export class Mapa {
@@ -90,9 +107,14 @@ export class Mapa {
   private linhas = 0;
   /** De cada célula de passagem para as do outro andar. */
   private saltos?: Map<number, number[]>;
-  private portas: [number, number, number, number][] = [];
+  /** Passagens de cada andar à parte: o ponto no chão e o ponto nele. */
+  private portas: [number, number, number, number][][] = [];
+  /** Metros a mais de uma passagem: a altura da escada ou o tamanho da queda. */
+  private custoSalto = new Map<number, number>();
+  private anexos: Anexo[];
 
   constructor(readonly json: MapaJson) {
+    this.anexos = anexosDe(json);
     this.l = json.largura;
     this.a = json.altura;
     const n = this.n = this.l * this.a, sob = json.real?.baixo, nos = n + (sob?.idx.length ?? 0);
@@ -112,10 +134,14 @@ export class Mapa {
         sob.idx.forEach((i, k) => { this.gemea![i] = n + k; this.passa![n + k] = sob.passa[k]!; this.linha![n + k] = real.idx.length + k; this.z![n + k] = sob.z[k]!; });
       }
     }
-    if (real?.anexo) {
-      const s = this.saltos = new Map<number, number[]>(), p = real.anexo.portas, por = (de: number, ate: number) => { const q = s.get(de); if (q) q.push(ate); else s.set(de, [ate]); };
-      for (let k = 0, c = real.anexo.cai ?? []; k < c.length; k += 2) por(c[k]!, c[k + 1]!);
-      for (let k = 0; k < p.length; k += 2) { const u = p[k]!, w = p[k + 1]!; por(u, w); por(w, u); this.portas.push([(u % this.l) + 0.5, Math.floor(u / this.l) + 0.5, (w % this.l) + 0.5, Math.floor(w / this.l) + 0.5]); }
+    if (this.anexos.length) {
+      const s = this.saltos = new Map<number, number[]>(), por = (de: number, ate: number) => { const q = s.get(de); if (q) q.push(ate); else s.set(de, [ate]); };
+      for (const { portas: p, cai: c = [], sobe } of this.anexos) {
+        const pts: [number, number, number, number][] = [], meio = (u: number): Ponto => [(u % this.l) + 0.5, Math.floor(u / this.l) + 0.5];
+        for (let k = 0; k < c.length; k += 2) { const u = c[k]!, w = c[k + 1]!; por(u, w); const d = dist(...meio(u), ...this.junto(...meio(u), ...meio(w))); if (d > 1.5) this.custoSalto.set(u * n + w, d - 1); }
+        for (let k = 0; k < p.length; k += 2) { const u = p[k]!, w = p[k + 1]!; por(u, w); por(w, u); if (sobe) { this.custoSalto.set(u * n + w, sobe); this.custoSalto.set(w * n + u, sobe); } pts.push([...meio(u), ...meio(w)]); }
+        this.portas.push(pts);
+      }
     }
     this.neutra = new Uint8Array(n);
     real?.idx.forEach((i, k) => { if (json.neutras.includes(real.nomes[real.nome[k]!]!)) this.neutra[i] = 1; });
@@ -130,23 +156,30 @@ export class Mapa {
     this.marca = new Uint32Array(nos);
   }
 
-  /** O ponto fica no andar desenhado à parte? */
-  noAnexo(x: number, y: number): boolean { const a = this.json.real?.anexo; return a !== undefined && dentro(a.r, x, y); }
+  /** Em que andar o ponto fica: 0 é o do mapa, e os desenhados à parte vêm a partir de 1. */
+  andar(x: number, y: number): number { for (let k = 0; k < this.anexos.length; k++) if (dentro(this.anexos[k]!.r, x, y)) return k + 1; return 0; }
   /** Onde (bx, by) fica de verdade para quem está em (ax, ay): muda só se cada um está num andar. */
   junto(ax: number, ay: number, bx: number, by: number): Ponto {
-    const a = this.json.real?.anexo;
-    if (!a) return [bx, by];
-    const p = dentro(a.r, ax, ay), q = dentro(a.r, bx, by);
-    return p === q ? [bx, by] : q ? [bx - a.dx, by - a.dy] : [bx + a.dx, by + a.dy];
+    if (!this.anexos.length) return [bx, by];
+    const p = this.andar(ax, ay), q = this.andar(bx, by);
+    if (p === q) return [bx, by];
+    const a = this.anexos[p - 1], b = this.anexos[q - 1];
+    return [bx - (b?.dx ?? 0) + (a?.dx ?? 0), by - (b?.dy ?? 0) + (a?.dy ?? 0)];
   }
-  /** Comprimento de um trecho de caminho; na passagem entre andares, o passo de verdade. */
-  trecho(ax: number, ay: number, bx: number, by: number): number { const [x, y] = this.junto(ax, ay, bx, by); return dist(ax, ay, x, y); }
+  /** Comprimento de um trecho de caminho; na passagem entre andares, o passo de verdade mais a escada. */
+  trecho(ax: number, ay: number, bx: number, by: number): number { const [x, y] = this.junto(ax, ay, bx, by); return dist(ax, ay, x, y) + (this.saltos && this.andar(ax, ay) !== this.andar(bx, by) ? this.escada(ax, ay, bx, by) : 0); }
+  private escada(ax: number, ay: number, bx: number, by: number): number { return this.custoSalto.get(this.indice(ax, ay) * this.n + this.indice(bx, by)) ?? 0; }
+  /** Segundos parado na passagem de um andar para outro: subindo a escada ou caindo. */
+  demora(ax: number, ay: number, bx: number, by: number): number { return this.escada(ax, ay, bx, by) / VEL_ESCADA; }
   /** Distância em linha reta; entre andares, passando pela melhor passagem. */
   distancia(ax: number, ay: number, bx: number, by: number): number {
-    if (!this.saltos || this.noAnexo(ax, ay) === this.noAnexo(bx, by)) return dist(ax, ay, bx, by);
+    if (!this.saltos) return dist(ax, ay, bx, by);
+    const p = this.andar(ax, ay), q = this.andar(bx, by);
+    if (p === q) return dist(ax, ay, bx, by);
     let m = Infinity;
-    const sob = this.noAnexo(ax, ay);
-    for (const [ux, uy, wx, wy] of this.portas) m = Math.min(m, sob ? dist(ax, ay, wx, wy) + dist(ux, uy, bx, by) : dist(ax, ay, ux, uy) + dist(wx, wy, bx, by));
+    if (!q) { for (const [ux, uy, wx, wy] of this.portas[p - 1]!) m = Math.min(m, dist(ax, ay, wx, wy) + dist(ux, uy, bx, by)); return m; }
+    // De um andar à parte para outro, passa pelo chão do meio.
+    for (const [ux, uy, wx, wy] of this.portas[q - 1]!) m = Math.min(m, (p ? this.distancia(ax, ay, ux, uy) : dist(ax, ay, ux, uy)) + dist(wx, wy, bx, by));
     return m;
   }
   /** Célula de um nó, que pode ser do andar de baixo. */
@@ -214,15 +247,27 @@ export class Mapa {
         const v = this.json.real!, porLinha = (this.linhas + 7) >> 3, sob = this.gemea !== undefined && (aBaixo || bBaixo);
         // Quem está na mesma célula sempre se vê.
         if (p !== q && !(v.visao[p * porLinha + (q >> 3)]! & (1 << (q & 7)))) return false;
-        if (fumaca && this.saltos && this.noAnexo(ax, ay) !== this.noAnexo(bx, by)) {
-          // Um em cada andar: segue a linha na posição de verdade e olha a fumaça dos dois.
-          const { dx, dy } = v.anexo!, d = dy * this.l + dx, [cx, cy] = this.junto(ax, ay, bx, by), cima = !this.noAnexo(ax, ay);
-          return cima ? this.reta(ax, ay, cx, cy, (i) => fumaca[i] === 1 || fumaca[i + d] === 1, false) : this.reta(ax - dx, ay - dy, bx, by, (i) => fumaca[i] === 1 || fumaca[i + d] === 1, false);
+        if (fumaca && this.saltos) {
+          const de = this.andar(ax, ay), ate = this.andar(bx, by);
+          if (de !== ate) return this.reta(...this.noChao(ax, ay, de), ...this.noChao(bx, by, ate), this.tapaEntre(ax, ay, de, bx, by, ate, fumaca), false);
         }
         return fumaca === undefined || this.reta(ax, ay, bx, by, (i) => fumaca[i] === 1 && !(sob && this.gemea![i]! >= 0), false); // A fumaça de cima da ponte não desce.
       }
     }
     return this.reta(ax, ay, bx, by, (i) => c[i] === PAREDE || (fumaca !== undefined && fumaca[i] === 1), false);
+  }
+  /** Posição de verdade, sem o deslocamento do desenho. */
+  private noChao(x: number, y: number, andar: number): Ponto { const a = this.anexos[andar - 1]; return a ? [x - a.dx, y - a.dy] : [x, y]; }
+  /** Um em cada andar: a linha desce de um para o outro, e só a fumaça que ela atravessa na altura certa tapa. */
+  private tapaEntre(ax: number, ay: number, de: number, bx: number, by: number, ate: number, fumaca: Uint8Array): (i: number) => boolean {
+    const [ux, uy] = this.noChao(ax, ay, de), [wx, wy] = this.noChao(bx, by, ate), dx = wx - ux, dy = wy - uy, q = dx * dx + dy * dy || 1;
+    const za = this.z![this.indice(ax, ay)]!, zb = this.z![this.indice(bx, by)]!, andares = de && ate ? [0, de, ate] : [de, ate];
+    return (i) => andares.some((k) => {
+      const a = this.anexos[k - 1], c = a ? i + a.dy * this.l + a.dx : i;
+      if (fumaca[c] !== 1 || this.andar(c % this.l, Math.floor(c / this.l)) !== k) return false;
+      const t = limita(((i % this.l) + 0.5 - ux) * dx + (Math.floor(i / this.l) + 0.5 - uy) * dy, q), chao = this.linha![c]! >= 0 ? this.z![c]! : k === ate ? zb : za;
+      return Math.abs(za + (zb - za) * t - chao) < ALTO_FUMACA;
+    });
   }
   /** Enxerga o chão daquele ponto, em qualquer dos andares? */
   veChao(ax: number, ay: number, bx: number, by: number, fumaca?: Uint8Array, aBaixo = false): boolean {
@@ -267,9 +312,9 @@ export class Mapa {
     if (!this.livre(ax, ay) || !this.livre(bx, by)) return null;
     if (!extra && this.caminhaReto(ax, ay, bx, by, de, ate)) return [[bx, by]];
     const ini = this.no(ax, ay, de), fim = this.no(bx, by, ate), L = this.l;
-    const an = this.json.real?.anexo, fim2 = an && this.noAnexo(bx, by), fx = Math.floor(bx) - (fim2 ? an.dx : 0), fy = Math.floor(by) - (fim2 ? an.dy : 0);
+    const ans = this.anexos, [fx, fy] = this.noChao(Math.floor(bx), Math.floor(by), this.andar(bx, by));
     const h = (i: number) => {
-      const c = this.celula(i), cx = c % L, cy = Math.floor(c / L), sob = an !== undefined && dentro(an.r, cx, cy), dx = Math.abs(cx - (sob ? an.dx : 0) - fx), dy = Math.abs(cy - (sob ? an.dy : 0) - fy);
+      const c = this.celula(i), cx = c % L, cy = Math.floor(c / L), an = ans.length ? ans[this.andar(cx, cy) - 1] : undefined, dx = Math.abs(cx - (an?.dx ?? 0) - fx), dy = Math.abs(cy - (an?.dy ?? 0) - fy);
       return dx + dy + (RAIZ2 - 2) * Math.min(dx, dy);
     };
     const r = ++this.rodada;
@@ -316,7 +361,7 @@ export class Mapa {
         por(j, ng + h(j));
       }
       for (const j of this.saltos?.get(i) ?? []) {
-        const ng = gi + this.custo[j]! + (extra && extra[j] ? 12 : 0);
+        const ng = gi + this.custo[j]! + (this.custoSalto.get(i * this.n + j) ?? 0) + (extra && extra[j] ? 12 : 0);
         if (this.marca[j] === r && this.g[j]! <= ng) continue;
         this.marca[j] = r; this.g[j] = ng; this.veio[j] = i;
         por(j, ng + h(j));

@@ -1,4 +1,4 @@
-import { dentro, type Bomb, type Mapa, type Ponto } from '../motor/mapa';
+import { anexosDe, dentro, type Bomb, type Mapa, type Ponto } from '../motor/mapa';
 import { faltam, semSorte } from '../motor/desenho';
 import { montarCT, montarTR, ordemDe, zonaDe } from '../motor/taticas';
 import type { Combatente, Desenho, Granada, Lado, Plano, TaticaCT, TaticaTR } from '../motor/tipos';
@@ -25,7 +25,7 @@ export function planoDoDesenho(mapa: Mapa, d: Desenho, time: Combatente[], compr
   const j = mapa.json, ordem = ordemDe(d.lado, time), falta = comprado ? faltam(d, time) : [], n = { A: 0, B: 0, meio: 0 };
   const gente = d.rotas.map((r, k): Prancha => {
     const i = ordem[k]!, s = j.spawns[d.lado][k % j.spawns[d.lado].length]!, p = r[0];
-    if (d.lado === 'CT') { if (p) n[zonaDe(mapa, p).zona]++; return { ate: [], entra: [], onde: p ?? s, olhar: p ? r[1] ?? zonaDe(mapa, p).posto.olhar : null, i }; }
+    if (d.lado === 'CT') { if (p) n[zonaDe(mapa, p).zona]++; return { ate: [], entra: [], onde: p ?? s, olhar: p ? mapa.junto(...p, ...(r[1] ?? zonaDe(mapa, p).posto.olhar)) : null, i }; }
     if (!p) return { ate: [], entra: [], onde: s, olhar: null, i };
     return d.seg === 0 ? { ate: [], entra: rota(mapa, s, ...r), onde: s, olhar: null, i } : { ate: rota(mapa, s, p), entra: rota(mapa, ...r), onde: p, olhar: null, i, finta: d.finta?.includes(k) };
   });
@@ -38,7 +38,7 @@ export function planejar(mapa: Mapa, lado: Lado, time: Combatente[], plano: Plan
   if (lado === 'CT') {
     const g = montarCT(mapa, time, plano as Plano<TaticaCT>, fixo), n = { A: 0, B: 0 };
     for (const p of g.papeis) if (p.zona !== 'meio') n[p.zona]++;
-    return { gente: g.papeis.map((p, i) => ({ ate: [], entra: [], onde: p.pos.p, olhar: p.pos.olhar, i })), bomb: null, granadas: [], zonas: n.A > n.B ? ['A'] : n.B > n.A ? ['B'] : ['A', 'B'] };
+    return { gente: g.papeis.map((p, i) => ({ ate: [], entra: [], onde: p.pos.p, olhar: mapa.junto(...p.pos.p, ...p.pos.olhar), i })), bomb: null, granadas: [], zonas: n.A > n.B ? ['A'] : n.B > n.A ? ['B'] : ['A', 'B'] };
   }
   const g = montarTR(mapa, time, plano as Plano<TaticaTR>, fixo), rush = !g.junto;
   const temSmoke = time.reduce((s, c) => s + c.granadas.filter((x) => x === 'smoke').length, 0);
@@ -80,8 +80,8 @@ export function desenharPrancha(g: CanvasRenderingContext2D, larg: number, alt: 
     g.font = `800 ${26 * px}px 'Saira Condensed', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5 * px; g.strokeStyle = 'rgba(16,12,9,.8)'; g.strokeText(n, p.x, p.y); g.fillStyle = alvo ? '#fff' : 'rgba(255,255,255,.6)'; g.fillText(n, p.x, p.y);
   }
   for (const s of pl.granadas) { const p = P(...s.p), c = GRANADA[s.g]; g.globalAlpha = s.falta ? 0.35 : 1; g.fillStyle = c.f; g.strokeStyle = c.b; g.lineWidth = 1.4 * px; g.setLineDash([3 * px, 3 * px]); g.beginPath(); g.arc(p.x, p.y, c.r, 0, 7); if (!s.falta) g.fill(); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-  const an = f.j.real?.anexo, sob = (p: Ponto) => an !== undefined && dentro(an.r, ...p);
-  if (an) { const p = P(an.r[0] + an.r[2], an.r[1] + an.r[3] * 0.62, 0); g.font = `700 ${14 * px}px 'Saira Condensed', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,176,80,.95)'; g.fillText('ANDAR DE BAIXO', p.x + 4 * px, p.y); }
+  const ans = anexosDe(f.j), sob = (p: Ponto) => ans.findIndex((a) => dentro(a.r, ...p));
+  for (const an of ans) { const p = P(an.r[0] + an.r[2], an.r[1] + an.r[3] * 0.62, 0); g.font = `700 ${14 * px}px 'Saira Condensed', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,176,80,.95)'; g.fillText(an.nome ?? 'ANDAR DE BAIXO', p.x + 4 * px, p.y); }
   const linha = (r: Ponto[], w: number, k: string, traco: number[] = []): void => {
     // A rota que troca de andar vira dois traços, um em cada andar.
     const corte = r.findIndex((p, i) => i > 0 && sob(p) !== sob(r[i - 1]!));

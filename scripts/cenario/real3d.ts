@@ -1,7 +1,7 @@
 // Cenário 3D de um mapa do CS2 a partir da geometria de colisão real, visto de cima e sem tetos.
 // Lê e grava só em pacote-cs2/ (fora do git). Cores e texturas são nossas: a colisão não traz as do jogo.
 import * as T from 'three';
-import type { MapaJson } from '../../src/motor/mapa';
+import { anexosDe, dentro, type MapaJson } from '../../src/motor/mapa';
 
 declare global { var pronto: string | undefined }
 const q = new URLSearchParams(location.search), id = q.get('mapa')!, PX = Number(q.get('px')), PASSES = Number(q.get('passes')), M = 0.0254;
@@ -18,34 +18,39 @@ const entre = (a: number, b: number) => a + rnd() * (b - a);
 
 // ---------- malha real, em metros do mapa ----------
 const buf = await (await ler(`baixado/${id}/${id}.mesh`)).arrayBuffer(), dv = new DataView(buf), nv0 = dv.getUint32(8, true), nt0 = dv.getUint32(12, true);
-// Com um andar à parte, a malha entra duas vezes: no lugar e deslocada. Cada cópia só aparece na sua zona da planta.
-const AN = real.anexo, COP = AN ? 2 : 1, nv = nv0 * COP, nt = nt0 * COP, zona = (x: number, z: number) => (AN && x >= AN.r[0] && z >= AN.r[1] && x < AN.r[0] + AN.r[2] && z < AN.r[1] + AN.r[3] ? 1 : 0);
+// Com andares à parte, a malha entra de novo para cada um, deslocada. Cada cópia só aparece na sua zona da planta.
+const AN = anexosDe(j), COP = AN.length + 1, nv = nv0 * COP, nt = nt0 * COP, zona = (x: number, z: number) => AN.findIndex((a) => dentro(a.r, x, z)) + 1;
 const V0 = new Float32Array(buf, 16, nv0 * 3), I0 = new Uint32Array(buf, 16 + nv0 * 12, nt0 * 3), V = new Float32Array(nv * 3), IX = new Uint32Array(nt * 3);
 for (let c = 0; c < COP; c++) {
-  for (let i = 0; i < nv0; i++) { const k = (c * nv0 + i) * 3; V[k] = (V0[i * 3]! - g.x0) * M + (c ? AN!.dx : 0); V[k + 1] = V0[i * 3 + 2]! * M; V[k + 2] = (g.y1 - V0[i * 3 + 1]!) * M + (c ? AN!.dy : 0); }
+  for (let i = 0; i < nv0; i++) { const k = (c * nv0 + i) * 3; V[k] = (V0[i * 3]! - g.x0) * M + (c ? AN[c - 1]!.dx : 0); V[k + 1] = V0[i * 3 + 2]! * M; V[k + 2] = (g.y1 - V0[i * 3 + 1]!) * M + (c ? AN[c - 1]!.dy : 0); }
   for (let i = 0; i < nt0 * 3; i++) IX[c * nt0 * 3 + i] = I0[i]! + c * nv0;
 }
 
 passo('malha');
 // ---------- campos no tamanho do radar: rua, altura do chão, teto e distância da rua ----------
 const N = 1024, { x: RX, y: RY, lado: RL } = real.radar, MP = RL / N, img = new Image();
-img.src = `/pacote-cs2/baixado/${id}/${AN ? 'junto' : id}.png`; await img.decode();
+img.src = `/pacote-cs2/baixado/${id}/${AN.length ? 'junto' : id}.png`; await img.decode();
 const c2 = document.createElement('canvas'); c2.width = c2.height = N;
 const g2 = c2.getContext('2d', { willReadFrequently: true })!; g2.drawImage(img, 0, 0, N, N);
 const alfa = new Float32Array(N * N); { const d = g2.getImageData(0, 0, N, N).data; for (let i = 0; i < N * N; i++) alfa[i] = d[i * 4 + 3]! / 255; }
 const px = (x: number, y: number) => Math.floor((y - RY) / MP) * N + Math.floor((x - RX) / MP);
 // Só a mancha ligada ao chão de verdade: o radar tem linhas de grade soltas em volta.
 const rua = new Uint8Array(N * N), chao = new Float32Array(N * N).fill(NaN), dist = new Float32Array(N * N).fill(1e9), lugar = new Int16Array(N * N).fill(-1), temCelula = new Uint8Array(N * N);
+/** Andar de cima (Heaven): plataforma solta, sem paredes nem prédios em volta. `fora` é a altura do resto do mapa, como se ele não existisse. */
+const ALTOS = real.mais ?? [], alto = new Uint8Array(N * N), BEIRA = 0.9; let fora: Float32Array = chao;
 { const f: number[] = [];
   real.idx.forEach((i, k) => { const x = i % j.largura, y = Math.floor(i / j.largura); for (let b = 0; b < 1; b += MP * 0.7) for (let a = 0; a < 1; a += MP * 0.7) { const p = px(x + a, y + b); chao[p] = real.z[k]! * M; lugar[p] = real.nome[k]!; } const p = px(x + 0.5, y + 0.5); if (!rua[p]) { rua[p] = 1; f.push(p); } });
   for (let k = 0; k < f.length; k++) for (const d of [1, -1, N, -N]) { const n = f[k]! + d; if (n >= 0 && n < N * N && !rua[n] && alfa[n]! > 0.5) { rua[n] = 1; f.push(n); } }
   // Dentro da rua, quem não é célula de chão (caixa, beirada) herda a altura do vizinho; fora, também, para dar a altura dos prédios.
   for (let i = 0; i < N * N; i++) if (!Number.isNaN(chao[i]!)) temCelula[i] = 1;
-  let onda = [...chao.keys()].filter((i) => !Number.isNaN(chao[i]!));
-  while (onda.length) { const prox: number[] = []; for (const i of onda) for (const d of [1, -1, N, -N]) { const n = i + d; if (n < 0 || n >= N * N || Math.abs((n % N) - (i % N)) > 1 || !Number.isNaN(chao[n]!)) continue; chao[n] = chao[i]!; lugar[n] = lugar[i]!; prox.push(n); } onda = prox; }
+  for (let i = 0; i < N * N; i++) if (ALTOS.length) alto[i] = ALTOS.some((a) => dentro(a.r, RX + ((i % N) + 0.5) * MP, RY + (Math.floor(i / N) + 0.5) * MP)) ? 1 : 0;
+  const espalha = (c: Float32Array, l?: Int16Array): Float32Array => { let onda = [...c.keys()].filter((i) => !Number.isNaN(c[i]!));
+    while (onda.length) { const prox: number[] = []; for (const i of onda) for (const d of [1, -1, N, -N]) { const n = i + d; if (n < 0 || n >= N * N || Math.abs((n % N) - (i % N)) > 1 || !Number.isNaN(c[n]!) || (l && alto[n] !== alto[i])) continue; c[n] = c[i]!; if (l) l[n] = l[i]!; prox.push(n); } onda = prox; } return c; };
+  if (ALTOS.length) fora = espalha(chao.map((v, i) => (alto[i] ? NaN : v)));
+  espalha(chao, lugar);
   // Distância até a rua, em metros (duas varridas).
   for (let i = 0; i < N * N; i++) if (rua[i]) dist[i] = 0;
-  const v = (i: number, o: number, c: number) => { if (o >= 0 && o < N * N) dist[i] = Math.min(dist[i]!, dist[o]! + c * MP); };
+  const v = (i: number, o: number, c: number) => { if (o >= 0 && o < N * N && alto[i] === alto[o]) dist[i] = Math.min(dist[i]!, dist[o]! + c * MP); };
   for (let i = 0; i < N * N; i++) { v(i, i - 1, 1); v(i, i - N, 1); v(i, i - N - 1, 1.414); v(i, i - N + 1, 1.414); }
   for (let i = N * N - 1; i >= 0; i--) { v(i, i + 1, 1); v(i, i + N, 1); v(i, i + N + 1, 1.414); v(i, i + N - 1, 1.414); } }
 passo('distancias');
@@ -58,14 +63,14 @@ for (let t = 0; t < nt; t++) {
   const X0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - RX) / MP)), X1 = Math.min(N - 1, Math.ceil((Math.max(ax, bx, cx) - RX) / MP)), Y0 = Math.max(0, Math.floor((Math.min(az, bz, cz) - RY) / MP)), Y1 = Math.min(N - 1, Math.ceil((Math.max(az, bz, cz) - RY) / MP));
   for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
     const i = y * N + x; if (!rua[i]) continue;
-    const u = RX + (x + 0.5) * MP, w = RY + (y + 0.5) * MP; if (AN && zona(u, w) !== Math.floor(t / nt0)) continue; const p = ((bz - cz) * (u - cx) + (cx - bx) * (w - cz)) / det, r = ((cz - az) * (u - cx) + (ax - cx) * (w - cz)) / det;
+    const u = RX + (x + 0.5) * MP, w = RY + (y + 0.5) * MP; if (AN.length && zona(u, w) !== Math.floor(t / nt0)) continue; const p = ((bz - cz) * (u - cx) + (cx - bx) * (w - cz)) / det, r = ((cz - az) * (u - cx) + (ax - cx) * (w - cz)) / det;
     if (p < 0 || r < 0 || p + r > 1) continue;
     const h = p * V[a + 1]! + r * V[b + 1]! + (1 - p - r) * V[c + 1]!; if (h > chao[i]! + 2.2 && h < teto[i]!) teto[i] = h;
   }
 }
 passo('teto');
 const corte = new Float32Array(N * N); for (let i = 0; i < N * N; i++) corte[i] = Math.min(teto[i]! - 0.1, chao[i]! + 4.6);
-const perto = borra(chao.slice(), 6), longe = borra(chao.slice(), 45), liso = perto.map((v, i) => v + (longe[i]! - v) * Math.min(1, Math.max(0, (dist[i]! - 0.5) / 2.5))), PAREDE = 2.7;
+const perto = borra(fora.slice(), 6), longe = borra(fora.slice(), 45), liso = perto.map((v, i) => v + (longe[i]! - v) * Math.min(1, Math.max(0, (dist[i]! - 0.5) / 2.5))), PAREDE = 2.7;
 const campo = new Float32Array(N * N * 4); for (let i = 0; i < N * N; i++) { campo[i * 4] = chao[i]!; campo[i * 4 + 1] = corte[i]!; campo[i * 4 + 2] = dist[i]!; campo[i * 4 + 3] = rua[i]!; }
 const TC = new T.DataTexture(campo, N, N, T.RGBAFormat, T.FloatType); TC.minFilter = TC.magFilter = T.NearestFilter; TC.needsUpdate = true;
 
@@ -107,7 +112,7 @@ const MATA = `else if(vT>9.5&&vT<10.5&&n.y>.5){float d=k.b,f=fb(vM*vec3(.9,.5,.9
       c*=mix(1.,.55,smoothstep(.42,.55,d)*(1.-smoothstep(.6,1.2,d)));c*=mix(1.,.05,smoothstep(1.6,8.5,d));}`;
 const MUSGO = 'c=mix(c,vec3(.24,.31,.12)*(.8+.5*fi),.62*smoothstep(.52,.68,fb(vM*vec3(.5,.4,.5)+11.)));';
 const MURO = 'else if(vT<.5||vT>8.5){c=pedra(vec3(.50,.51,.44),parede,.62);c=mix(c,vec3(.22,.29,.11),.6*smoothstep(.45,.65,su));}';
-const CORTA = `{${AN ? `if(vC>-.5&&(vC>.5)!=(vM.x>=${AN.r[0]}.&&vM.z>=${AN.r[1]}.&&vM.x<${AN.r[0] + AN.r[2]}.&&vM.z<${AN.r[1] + AN.r[3]}.))discard;` : ''}vec4 k=texture2D(campo,uvC(vM));if(vT<8.5&&(k.a<.5||vM.y>k.g||vM.y<k.r-8.))discard;}`;
+const CORTA = `{${AN.length ? `float zo=0.;${AN.map(({ r }, k) => `if(vM.x>=${r[0]}.&&vM.z>=${r[1]}.&&vM.x<${r[0] + r[2]}.&&vM.z<${r[1] + r[3]}.)zo=${k + 1}.;`).join('')}if(vC>-.5&&abs(vC-zo)>.5)discard;` : ''}vec4 k=texture2D(campo,uvC(vM));if(vT<8.5&&(k.a<.5||vM.y>k.g||vM.y<k.r-8.))discard;}`;
 const uni = { campo: { value: TC }, pinta: { value: TP }, marca: { value: TM } };
 const vert = (v: string) => v.replace('#include <common>', '#include <common>\nattribute float tipo;varying vec3 vM;varying vec3 vNo;varying float vT;attribute float copia;varying float vC;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=position;vT=tipo;vC=copia;\n#ifndef SOMBRA\nvNo=normal;\n#endif');
 // tipo 0: construção; 1 a 8: objeto solto; 10: prédio maciço; 11: enfeite de telhado.
@@ -164,22 +169,25 @@ function peca(v: number[] | Float32Array, t: number[] | Float32Array, copia?: nu
   for (let t = 0; t < nt; t++) {
     const [a, b, c] = [IX[t * 3]! * 3, IX[t * 3 + 1]! * 3, IX[t * 3 + 2]! * 3], lim = (e: number, o: number) => [Math.max(0, Math.floor((Math.min(V[a + e]!, V[b + e]!, V[c + e]!) - o) / MP / B)), Math.min(NB - 1, Math.floor((Math.max(V[a + e]!, V[b + e]!, V[c + e]!) - o) / MP / B))] as const, [x0, x1] = lim(0, RX), [y0, y1] = lim(2, RY), h = Math.min(V[a + 1]!, V[b + 1]!, V[c + 1]!);
     let fica = false; for (let y = y0; y <= y1 && !fica; y++) for (let x = x0; x <= x1; x++) if (toca[y * NB + x]! > h) { fica = true; break; }
-    if (fica) for (const i of [a, b, c]) { v.push(V[i]!, V[i + 1]!, V[i + 2]!); tt.push(tipo.get(f(i / 3))!); cp.push(t < nt0 ? 0 : 1); }
+    if (fica) for (const i of [a, b, c]) { v.push(V[i]!, V[i + 1]!, V[i + 2]!); tt.push(tipo.get(f(i / 3))!); cp.push(Math.floor(t / nt0)); }
   }
   peca(v, tt, cp); console.log(`${tt.length / 3} de ${nt} triângulos, ${cx.size} peças, ${obj} objetos soltos`); }
 
 passo('pecas');
 // ---------- prédios maciços em volta da rua, recortados na linha exata do radar ----------
 { const v: number[] = [], t: number[] = [], P = (x: number, h: number, z: number) => { v.push(x, h, z); t.push(10); }, em = (x: number, y: number) => [RX + (x + 0.5) * MP, RY + (y + 0.5) * MP] as const;
-  const val = (i: number) => (dist[i]! > 0 ? 1 - (dist[i]! < 0.4 ? alfa[i]! : 0) : 1 - Math.max(0.51, alfa[i]!)), topo = (i: number) => liso[i]! + PAREDE;
+  const val = (i: number) => (alto[i] && dist[i]! > BEIRA ? 0 : dist[i]! > 0 ? 1 - (dist[i]! < 0.4 ? alfa[i]! : 0) : 1 - Math.max(0.51, alfa[i]!)), topo = (i: number) => (alto[i] ? chao[i]! + 0.25 : liso[i]! + PAREDE);
   for (let y = 0; y < N - 1; y += 8) for (let x = 0; x < N - 1; x += 8) {
     const L = Math.min(8, N - 1 - x), A = Math.min(8, N - 1 - y); let cheio = true, vazio = true;
     for (let b = 0; b <= A; b++) for (let a = 0; a <= L; a++) if (val((y + b) * N + x + a) >= 0.5) vazio = false; else cheio = false;
     if (vazio) continue;
+    const borda = (u: number, k: number, l: number, a: number) => ALTOS.length > 0 && new Set([alto[k * N + u], alto[k * N + u + l], alto[(k + a) * N + u], alto[(k + a) * N + u + l]]).size > 1;
+    if (cheio && borda(x, y, L, A)) cheio = false;
     const quad = (x: number, y: number, l: number, a: number) => { const [x0, z0] = em(x, y), [x1, z1] = em(x + l, y + a), i = y * N + x, h = [topo(i), topo(i + l), topo(i + a * N + l), topo(i + a * N)]; P(x0, h[0]!, z0); P(x1, h[2]!, z1); P(x1, h[1]!, z0); P(x0, h[0]!, z0); P(x0, h[3]!, z1); P(x1, h[2]!, z1); };
     if (cheio) { quad(x, y, L, A); continue; }
     for (let b = 0; b < A; b++) for (let a = 0; a < L; a++) {
-      const X = x + a, Y = y + b, c = [[X, Y], [X + 1, Y], [X + 1, Y + 1], [X, Y + 1]] as const, w = c.map(([u, k]) => val(k * N + u));
+      const X = x + a, Y = y + b; if (borda(X, Y, 1, 1)) continue;
+      const c = [[X, Y], [X + 1, Y], [X + 1, Y + 1], [X, Y + 1]] as const, w = c.map(([u, k]) => val(k * N + u));
       if (w.every((k) => k < 0.5)) continue; if (w.every((k) => k >= 0.5)) { quad(X, Y, 1, 1); continue; }
       const pol: [number, number, number, boolean][] = [];
       c.forEach(([u, k], m) => { const n = (m + 1) % 4, [u2, k2] = c[n]!, d = w[m]! >= 0.5, e = w[n]! >= 0.5, h = topo(k * N + u); if (d) { const [r, z] = em(u, k); pol.push([r, h, z, false]); } if (d !== e) { const f = (0.5 - w[m]!) / (w[n]! - w[m]!), [r, z] = em(u + (u2 - u) * f, k + (k2 - k) * f); pol.push([r, h, z, d]); } });
@@ -195,7 +203,7 @@ passo('pecas');
   const postos: number[][] = [];
   /** Moita: esferas achatadas de poucos lados. */
   const moita = (x: number, h: number, z: number) => { for (let k = 0, n = 2 + Math.floor(rnd() * 3); k < n; k++) { const r = entre(0.45, 1.05), b = new T.IcosahedronGeometry(r, 1).toNonIndexed().getAttribute('position'), a = x + entre(-0.7, 0.7), c = z + entre(-0.7, 0.7); for (let i = 0; i < b.count; i++) { v.push(b.getX(i) + a, b.getY(i) * 0.6 + h + 0.1, b.getZ(i) + c); t.push(11); } } };
-  for (let k = 0; k < (SELVA ? 4000 : 900); k++) { const i = Math.floor(rnd() * N * N), d = dist[i]!, [x, z] = em(i % N, Math.floor(i / N)); if (d < 1.7 || d > 7 || postos.some((o) => Math.hypot(o[0]! - x, o[1]! - z) < (SELVA ? 1.7 : 2.6))) continue; postos.push([x, z]); const r = rnd(), h = topo(i); if (SELVA) moita(x, h, z); else if (r < 0.45) caixa(x, h, z, entre(0.7, 1.1), entre(0.4, 0.7), entre(0.6, 0.9), 11); else if (r < 0.7) caixa(x, h, z, entre(1, 1.5), 0.18, entre(1, 1.5), 12); else if (r < 0.85) caixa(x, h, z, entre(1.4, 2.2), entre(0.8, 1.2), entre(1.2, 1.8), 11); else caixa(x, h, z, entre(1.2, 1.7), 0.06, entre(0.8, 1.1), 13); }
+  for (let k = 0; k < (SELVA ? 4000 : 900); k++) { const i = Math.floor(rnd() * N * N), d = dist[i]!, [x, z] = em(i % N, Math.floor(i / N)); if (alto[i] || d < 1.7 || d > 7 || postos.some((o) => Math.hypot(o[0]! - x, o[1]! - z) < (SELVA ? 1.7 : 2.6))) continue; postos.push([x, z]); const r = rnd(), h = topo(i); if (SELVA) moita(x, h, z); else if (r < 0.45) caixa(x, h, z, entre(0.7, 1.1), entre(0.4, 0.7), entre(0.6, 0.9), 11); else if (r < 0.7) caixa(x, h, z, entre(1, 1.5), 0.18, entre(1, 1.5), 12); else if (r < 0.85) caixa(x, h, z, entre(1.4, 2.2), entre(0.8, 1.2), entre(1.2, 1.8), 11); else caixa(x, h, z, entre(1.2, 1.7), 0.06, entre(0.8, 1.1), 13); }
   peca(v, t); console.log(`${t.length / 3} triângulos de prédio, ${postos.length} enfeites`); }
 
 passo('predios');

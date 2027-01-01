@@ -125,7 +125,7 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Mapas antigos medidos de novo depois da mudança nos caminhos (2.160 rounds cada): Poço 51,0%, Mirage 52,2%, Dust II 53,0%, Inferno 49,0%, Ancient 51,9%.
 - Testes: 168 de unidade e 26 de tela.
 - Falta, táticas fora do equilíbrio (vitória do CT): Anubis com Stack A 68%, Pick 73%, Meio 39% e retake 43%; Cache com Stack B 70% e Split A 66%; Nuke com Execute B 30%, retake e avanço 38%.
-- Falta, geral: testar num celular de verdade, Heaven da Nuke, veto e editor de táticas (Fase 7).
+- Falta, geral: testar num celular de verdade.
 ## Equilíbrio das táticas (31/12/2026)
 - Vitória do CT com economia, em partidas não usadas no ajuste: Poço 47,6%, Mirage 53,8%, Dust II 52,7%, Inferno 51,0%, Ancient 53,5%, Anubis 48,7%, Cache 53,0%, Nuke 47,7% (cerca de 1.700 rounds cada; Ancient, 3.500). Todos na meta de 47% a 55%, mas o número varia uns 3 pontos entre sorteios.
 - Extremos resolvidos: Execute B da Nuke de 30% para 48%, Pick da Anubis de 71% para 60%, retake da Inferno de 26% para 52%, Rush A da Mirage de 35% para 50%.
@@ -146,4 +146,13 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Medidos de novo e já na meta: os fakes da Mirage (53% e 40%) e o Stack A da Inferno (58%).
 - Todas as táticas (2.160 rounds): Ancient 51,7%, Dust II 51,0%. Com economia (cerca de 1.300): 53,5% e 52,6%.
 - Falta: Stack A do Poço (62%); Execute B e Split B da Inferno passam fácil pelo Stack A (10% e 41%), o que é o esperado de uma aposta errada.
+- O `pacote-cs2.zip` mudou: precisa ser importado de novo.
+## Heaven da Nuke (31/12/2026)
+- Feito: Heaven, vigas, ponte e sacada, desenhados à parte com o aviso "HEAVEN". O CT ganhou dois postos: Heaven, na defesa do A, e Sacada, no meio (no lugar de "Fundo do A").
+- Em 200 rounds de quatro ataques contra quatro defesas: 150 subidas, chegando em 6,2 s em média, 81 mortes feitas de lá e 41 sofridas. Ninguém saiu do chão.
+- Os rounds de Poço e Mirage não mudaram (`scripts/impressao.ts`). No pacote, só a Nuke mudou.
+- O TR não tem posto no Heaven: nos 200 rounds, nenhum subiu.
+- Vitória do CT na Nuke, em rounds não usados no ajuste: 48,6% com todas as táticas (1.620) e 46,5% com economia (967), meio ponto abaixo da meta. Fake no A subiu de 36% para 56% (540).
+- Passam os 191 testes de unidade e os 32 de ponta a ponta, com o pacote novo. Depois deles só mudou o treino do Fake no A, e os testes de mapa foram repetidos.
+- Falta: a dica da primeira partida cobre o Heaven até tocar em "Entendi"; testar num celular de verdade.
 - O `pacote-cs2.zip` mudou: precisa ser importado de novo.

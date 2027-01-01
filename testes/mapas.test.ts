@@ -29,7 +29,7 @@ for (const arq of [...pasta('mapas').filter((a) => a.endsWith('.json')).map((a) 
         let [px, py] = [ox, oy], sob = false;
         for (const [qx, qy] of m.caminho(ox, oy, x, y)!) {
           // Troca de andar pela rampa ou escada: um passo só, para a célula vizinha de verdade.
-          if (m.noAnexo(px, py) !== m.noAnexo(qx, qy)) expect(m.trecho(px, py, qx, qy)).toBeLessThan(3);
+          if (m.andar(px, py) !== m.andar(qx, qy)) { const [vx, vy] = m.junto(px, py, qx, qy); expect(dist(px, py, vx, vy)).toBeLessThan(6.5); }
           else {
             // Segue o andar passo a passo, como o jogador, para saber em qual dos dois ele chega.
             const d = dist(px, py, qx, qy), n = Math.ceil(d / 0.1), antes = sob; let [ax, ay] = [px, py];

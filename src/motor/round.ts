@@ -28,7 +28,7 @@ export interface Boneco {
   /** Item no chão que está indo buscar. */
   pegar: NoChao | null;
   /** Está na passagem que cruza por baixo de outra? E o lugar para onde vai? */
-  baixo: boolean; metaBaixo: boolean;
+  baixo: boolean; metaBaixo: boolean; /** Ticks já gastos na escada ou na queda. */ subindo: number;
 }
 /** O que cai de quem morre, ou a arma velha de quem trocou. */
 export interface NoChao { x: number; y: number; baixo?: boolean; item: ArmaId | Granada | 'kit'; bala: number }
@@ -106,7 +106,7 @@ export class Round {
         alvo: -1, reagir: 0, ocupado: 0, acao: '', granadas: c.granadas.slice(), caminho: [], meta: null, olhar: null, correr: true,
         passou: 0, sabe: new Array(10).fill(null), ve: new Array(10).fill(false),
         // Dia bom ou ruim: quanto menos consistente, mais varia.
-        forma: this.rng.normal() * (0.11 - 0.0008 * c.atrib.consistencia), esperaAte: 0, salvando: false, pegar: null, baixo: false, metaBaixo: false,
+        forma: this.rng.normal() * (0.11 - 0.0008 * c.atrib.consistencia), esperaAte: 0, salvando: false, pegar: null, baixo: false, metaBaixo: false, subindo: 0,
       };
     };
     ent.tr.forEach((c, k) => this.bonecos.push(criar(c, 'TR', k)));
@@ -257,10 +257,14 @@ export class Round {
     const alvo = b.caminho[0];
     if (!alvo) return;
     // Passagem para o outro andar: a célula seguinte é vizinha de verdade, mas fica longe na grade.
-    if (this.mapa.noAnexo(b.x, b.y) !== this.mapa.noAnexo(alvo[0], alvo[1])) {
+    if (this.mapa.andar(b.x, b.y) !== this.mapa.andar(alvo[0], alvo[1])) {
       if (this.temFogo && this.noFogo({ x: alvo[0], y: alvo[1] }) && !this.noFogo(b) && this.restante() > 12) return;
-      [b.x, b.y] = alvo; b.movendo = true; b.correndo = b.correr; b.caminho.shift(); return;
+      // Na escada e na queda, fica exposto onde está até chegar.
+      b.movendo = true;
+      if (++b.subindo < this.mapa.demora(b.x, b.y, alvo[0], alvo[1]) * TPS) return;
+      b.subindo = 0; [b.x, b.y] = alvo; b.correndo = b.correr; b.caminho.shift(); return;
     }
+    b.subindo = 0;
     const dx = alvo[0] - b.x, dy = alvo[1] - b.y, d = Math.sqrt(dx * dx + dy * dy);
     const passo = (ARMAS[b.c.arma].vel * fator * (b.correr ? 1 : 0.52)) / TPS;
     const nx = d <= passo ? alvo[0] : b.x + (dx / d) * passo, ny = d <= passo ? alvo[1] : b.y + (dy / d) * passo;
