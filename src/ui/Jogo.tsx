@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { PREFS, guardarPartida, guardarPrefs, lerPrefs, type Preferencias } from '../dados/save';
 import { Mapa } from '../motor/mapa';
 import { concluirRound, decidir, ehPistola, novaPartida, prepararRound, rating, type Decisao, type EstadoPartida, type RoundPreparado, type TimePartida } from '../motor/partida';
@@ -46,6 +46,7 @@ export function Jogo({ inicial, sair, guardar, voltarPara = 'Voltar ao início' 
   useEffect(() => ligarSom(prefs.som), [prefs.som]);
   useEffect(() => { atualizacao.definirPartida(true); return () => atualizacao.definirPartida(false); }, []);
   useEffect(() => { if (guardar) guardar(p); else void guardarPartida(p.vencedor === null ? p : null); }, [p]);
+  useLayoutEffect(() => scrollTo(0, 0), [prep, resumo, revendo]);
   const mudarPrefs = (n: Preferencias) => { setPrefs(n); void guardarPrefs(n); };
 
   if (prep && !resumo)

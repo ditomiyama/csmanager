@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { registerSW } from 'virtual:pwa-register';
 import { lerPartida, type Espaco } from '../dados/save';
 import type { EstadoPartida } from '../motor/partida';
@@ -65,6 +65,9 @@ export function App() {
       removeEventListener('beforeinstallprompt', antes);
     };
   }, []);
+
+  // Toda tela abre do começo, mesmo que a anterior estivesse rolada.
+  useLayoutEffect(() => scrollTo(0, 0), [!!partida, !!carreira, !!nova, escolhendo, taticas]);
 
   // O mapa precisa estar na mão antes de abrir qualquer jogo.
   if (mapas === null) return <main class="inicio" aria-busy="true" />;

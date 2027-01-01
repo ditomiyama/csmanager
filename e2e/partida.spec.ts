@@ -135,3 +135,30 @@ test('câmera no jogador, visão do time e replay do round', async ({ page }) =>
   await expect(page.getByText('round 2')).toBeVisible();
   expect(erros).toEqual([]);
 });
+
+test('tela baixa: cada tela abre do começo e a lista de mortes deixa o mapa à vista', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('./');
+  const rolagem = () => page.evaluate(() => scrollY);
+  const entrar = page.getByRole('button', { name: 'Escolher time e jogar' });
+  await page.evaluate(() => scrollTo(0, 9999));
+  expect(await rolagem()).toBeGreaterThan(0);
+  await entrar.click();
+  await expect(page.getByRole('button', { name: /Furya/ })).toBeVisible();
+  expect(await rolagem()).toBe(0);
+  await page.getByRole('button', { name: /Furya/ }).click();
+  await page.getByRole('button', { name: /^Jogar contra/ }).click();
+  await page.getByRole('button', { name: 'Sem dicas' }).click();
+  await page.getByRole('button', { name: 'Jogar round' }).click();
+  await page.getByRole('button', { name: '4x' }).click();
+  await expect(page.locator('.feed li').first()).toBeVisible({ timeout: 30_000 });
+  const pular = page.getByRole('button', { name: 'Pular', exact: true }), proximo = page.getByRole('button', { name: 'Próximo round' });
+  expect(await page.locator('.feed li:visible').count()).toBeLessThanOrEqual(2);
+  if (await pular.isVisible()) await pular.click().catch(() => {});
+  await proximo.waitFor({ timeout: 15_000 });
+  await page.evaluate(() => scrollTo(0, 9999));
+  expect(await rolagem()).toBeGreaterThan(0);
+  await proximo.click();
+  await expect(page.getByRole('button', { name: 'Jogar round' })).toBeVisible();
+  expect(await rolagem()).toBe(0);
+});

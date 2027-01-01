@@ -156,3 +156,13 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Passam os 191 testes de unidade e os 32 de ponta a ponta, com o pacote novo. Depois deles só mudou o treino do Fake no A, e os testes de mapa foram repetidos.
 - Falta: a dica da primeira partida cobre o Heaven até tocar em "Entendi"; testar num celular de verdade.
 - O `pacote-cs2.zip` mudou: precisa ser importado de novo.
+## Telas e Nuke, ajustes (01/01/2027)
+- Feito: a dica do round fica sobre a lista do adversário, e não mais sobre o mapa; a da compra aparece só na aba Compra.
+- Feito: toda tela abre do começo. Num celular baixo (360x640), a tática abria já rolada, com o mapa cortado.
+- Feito: em tela com menos de 740 px de altura, a lista de mortes mostra só as duas últimas, para sobrar mapa.
+- Nuke: "Fake B, vai A" com um jogador na finta, em vez de dois; em rounds não usados no ajuste, a vitória do CT foi de 48% para 55% com economia (cerca de 130 rounds de cada).
+- Nuke na versão final: CT vence 47,4% com economia (3.342 rounds de partidas novas), dentro da meta de 47% a 55%, no limite de baixo.
+- `scripts/medir-economia.ts` ignorava `BASE` e repetia sempre as mesmas partidas; agora usa outras.
+- Testes: 191 de unidade e 33 de tela.
+- Falta: na Nuke com economia, Split A (CT 34%) e Rush A (39%, só 84 rounds) ainda favorecem o TR. Medido e descartado: Split A com o time mais junto, menos granadas no Default e no Execute A, e tirar um posto do CT; testar num celular de verdade.
+- O `pacote-cs2.zip` mudou: precisa ser importado de novo.

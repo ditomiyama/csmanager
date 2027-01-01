@@ -194,9 +194,9 @@ export function AoVivo({ p, prep, mapa, imagem, prefs, mudarPrefs, terminou, gra
         <p class={`faixa ${painel?.faixa?.tom ?? ''}`} role="status">{painel?.faixa?.texto}</p>
         <button class="canto esq" onClick={() => { if (auto && segue === null) { setAuto(false); Object.assign(cam.current, cameraInicial(fundo), { auto: false }); } else { setSegue(null); setAuto(true); } }}>{auto && segue === null ? 'Mapa todo' : 'Seguir a ação'}</button>
         <button class={`canto dir${prefs.soMeuTime ? ' ativo' : ''}`} aria-pressed={prefs.soMeuTime} onClick={() => mudarPrefs({ ...prefs, soMeuTime: !prefs.soMeuTime })}>Só o que vemos</button>
-        {!gravacao && <Guia tela="vivo" prefs={prefs} mudarPrefs={mudarPrefs} />}
       </div>
       {equipe(meuTR)}{equipe(!meuTR)}
+      {!gravacao && <Guia tela="vivo" prefs={prefs} mudarPrefs={mudarPrefs} />}
       {gravacao ? (
         <div class="ordens tempo">
           <div class="linha">

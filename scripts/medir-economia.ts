@@ -1,4 +1,4 @@
-// Vitórias da defesa por tipo de compra. Uso: node scripts/rodar.mjs scripts/medir-economia.ts espelho|liga de ate
+// Vitórias da defesa por tipo de compra. Uso: node scripts/rodar.mjs scripts/medir-economia.ts espelho|liga de ate   (BASE=5000 usa outras partidas)
 import { readFileSync } from 'node:fs';
 import { lerMapa } from './ler-mapa';
 import { Mapa } from '../src/motor/mapa';
@@ -14,7 +14,7 @@ const soma = (k: string, v = 1) => { s[k] = (s[k] ?? 0) + v; };
 const time = (p: number, x = ''): TimePartida => ({ id: ts[p]!.id + x, nome: '', cor: '', jogadores: ts[p]!.jogadores.map((j) => ({ id: j.id + x, nick: j.nick, funcao: j.funcao, atrib: j.atrib })) });
 for (let k = Number(de); k < Number(ate); k++) {
   const n = ts.length, i = modo === 'espelho' ? k % 16 : k % n, j = modo === 'espelho' ? i : (i + 1 + (Math.floor(k / n) * 7) % (n - 1)) % n;
-  let p = novaPartida('miragem', time(i), time(j, '#'), k * 104729 + 1000003, k % 2 ? 'TR' : 'CT');
+  let p = novaPartida('miragem', time(i), time(j, '#'), (k + Number(process.env.BASE ?? 0)) * 104729 + 1000003, k % 2 ? 'TR' : 'CT');
   while (p.vencedor === null) {
     const prep = prepararRound(p, decidir(p, 0)), r = new Round(mapa, prep.entrada), f = r.rodar();
     const tr = lado(p, 0) === 'TR' ? 0 : 1, ct = tr === 0 ? 1 : 0, nv = (t: 0 | 1) => (armado(prep.compras[t].mochilas) ? 'cheio' : prep.decisoes[t].compra);

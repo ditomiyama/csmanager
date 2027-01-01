@@ -141,6 +141,8 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 .palco { grid-area: palco; position: relative; min-height: 0; overflow: hidden; margin: -8px -8px 0; } .palco canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
 .feed { position: absolute; top: 8px; right: 8px; list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; justify-items: end; pointer-events: none; }
 .feed li { display: flex; align-items: center; gap: 8px; background: rgba(14, 12, 10, 0.86); padding: 3px 10px; font: 700 16px/1.2 var(--titulo); border-radius: 3px; animation: entra 0.18s ease-out; } @keyframes entra { from { transform: translateX(24px); opacity: 0; } }
+/* Tela baixa: só as duas últimas mortes, para sobrar mapa. */
+@media (max-height: 740px) { .feed li:nth-last-child(n + 3) { display: none; } }
 .feed .TR { color: #ffb163; } .feed .CT { color: #8cc3ff; } .feed .hs { width: 17px; height: 17px; fill: none; stroke: #ff6d58; stroke-width: 2.4; }
 .arma { width: 65px; height: 24px; flex: none; }
 .arma .contorno path { fill: #100d0b; stroke: #100d0b; stroke-width: 4; stroke-linejoin: round; }
@@ -177,7 +179,8 @@ th:first-child, td:first-child { text-align: left; } td:first-child { font-weigh
 /* Dicas da primeira partida. */
 .guia { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 10px 10px 8px 14px; background: #f7efe3; color: #15120f; border-radius: 4px; }
 .guia p { grid-column: 1 / 3; margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; } .guia button { min-height: 44px; } .guia .leve, .guia .leve:hover:not(:disabled) { color: #5a4d3e; justify-self: end; }
-.guia.tatica { margin: 10px 0; } .guia.vivo { position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px; max-width: 440px; margin: 0 auto; }
+.guia.tatica { margin: 10px 0; } /* No round, fica sobre a lista do adversário: o mapa e o seu time continuam à vista. */
+.guia.vivo { grid-area: eles; z-index: 3; align-self: stretch; grid-template: 1fr auto auto / 1fr; } .guia.vivo p { grid-column: 1; align-self: center; } .guia.vivo .leve { justify-self: stretch; }
 
 /* Deitado ou no computador: um time de cada lado, botões embaixo de cada time, e nada por cima do mapa. */
 @media (orientation: landscape) and (min-width: 640px) {
