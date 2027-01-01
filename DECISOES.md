@@ -48,7 +48,7 @@
 - Fonte dos títulos: Saira Condensed (OFL, licença em `public/licencas/`), servida pelo próprio site para funcionar sem internet.
 
 ## Fotos dos jogadores (30/12/2026)
-- Cada jogador tem a foto de uma pessoa inventada, montada em 3D com o material livre do MakeHuman (CC0) em `scripts/retratos/`. O sorteio do rosto só recebe o número da foto, então não imita o jogador real: tom de pele, cabelo e barba são ao acaso.
+- Cada jogador tem a foto de uma pessoa inventada, montada em 3D com o material livre do MakeHuman (CC0) em `scripts/retratos/`. O rosto é sorteado pelo número da foto. Desde 01/01/2027, a pedido do dono do projeto, 60 dos jogadores mais conhecidos têm uma ficha em `scripts/retratos/parecidos.ts` com pele, cabelo, barba, óculos, olhos e idade parecidos com os do jogador real. As fichas foram anotadas de memória, sem usar nem baixar foto de ninguém; os outros 130 continuam ao acaso.
 - São 288 fotos em 6 folhas (1,9 MB, guardadas para uso sem internet): 192 lugares para jogadores dos times, sem repetir, e 96 de reserva para quem surge na carreira. Entre os da reserva pode haver rosto repetido.
 - A camisa é pintada na hora com a cor do time, por uma máscara. O boneco do mapa usa a pele e o cabelo da foto.
 
@@ -122,3 +122,4 @@
 - **Segunda rodada de equilíbrio (31/12/2026).** Só `treino` mudou: Ancient, 3 pelo meio em vez de 4; Dust II, mais espaço no Rush B e menos granadas no Fake B. Ajustado num sorteio e conferido em outros dois com `scripts/testar-treino.mjs`.
 - **Medido e descartado:** outros smokes no A da Dust II consertavam o Fake B e deixavam o Execute A com 30%. No Poço, tirar qualquer posto do A não muda o Stack A (62%): é a aposta, não um posto forte.
 - **Nuke, medido e descartado (01/01/2027):** postos do CT na Rampa encurtam a volta ao A para uns 13 s, mas não mudaram o Split A (43% contra 42%, 540 rounds de cada). O primeiro teste, menor, parecia bom e não se repetiu.
+- **Nuke, TR no Heaven: medido e descartado (01/01/2027).** A parede entre o bomb A e o Inferno é inteira na geometria e na malha do jogo, então o TR só sobe dando a volta pelo pátio. Depois do plante, cerca de 10% dos que tentaram chegaram. No Controle de meio, com um jogador subindo, o TR chegou em 33 e em 60 de 360 rounds, não matou ninguém de lá e o CT passou de 47% para 54%.

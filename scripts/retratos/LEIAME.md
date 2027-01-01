@@ -1,7 +1,8 @@
 # Fotos dos jogadores
 
 Pessoas inventadas, montadas em 3D com o material do [MakeHuman](http://www.makehumancommunity.org) (CC0, uso livre) e fotografadas com three.js.
-Só o número da foto entra no sorteio do rosto: ele não sabe quem é o jogador e não usa foto de ninguém.
+O rosto sai de um sorteio pelo número da foto. Quem tem ficha em `parecidos.ts` recebe os traços gerais do jogador real (pele, cabelo, barba, óculos, idade). Nenhuma foto de pessoa real é usada.
+Para mudar um jogador: edite a ficha, apague as três fotos dele em `<pasta>/fotos/` e repita os passos 4 e 5.
 
 1. Numa pasta fora do projeto, baixe:
    - `makehuman_system_assets_cc0.zip` de `files1.makehumancommunity.org/asset_packs/makehuman_system_assets/` e extraia `hair`, `eyebrows`, `eyelashes`, `eyes`, `skins/*_male` e `clothes/male_casualsuit06` em `pacote/`;

@@ -1,4 +1,4 @@
-/** Sorteia uma pessoa inventada. Nada aqui olha para quem é o jogador: só entra o número da foto. */
+/** Sorteia uma pessoa inventada pelo número da foto. Os jogadores mais conhecidos têm os traços gerais em parecidos.ts. */
 export interface Pessoa {
   tom: string; pele: [string, string, number]; matiz: [number, number, number]; raca: [number, number, number]; ajustes: Record<string, number>;
   cabelo: string; corCabelo: string; raspado: number; sobrancelha: string; olho: string; barba: number; barbaTipo: number; oculos: number; giro: number; inclina: number; sardas: number;
@@ -18,9 +18,9 @@ const DOBRO: [string, string, string, number][] = [
 ];
 const FORMA = ['head-diamond', 'head-oval', 'head-rectangular', 'head-round', 'head-square', 'head-triangular', 'head-invertedtriangular'];
 const PRETO = '#17120f', ESCURO = '#2b1c13', CASTANHO = '#4b301c', CLARO = '#7d5a34', LOIRO = '#b99355', RUIVO = '#64331d';
-export function sortear(n: number): Pessoa {
+export function sortear(n: number, pedido?: string): Pessoa {
   const r = semente(n + 11), um = () => r() * 2 - 1, sino = () => (r() + r() + r()) / 1.5 - 1, de = <T,>(l: T[]) => l[Math.floor(r() * l.length)]!;
-  const k = r(), tom = k < 0.4 ? 'claro' : k < 0.63 ? 'moreno' : k < 0.8 ? 'asiatico' : k < 0.9 ? 'pardo' : 'negro';
+  const k = r(), tom = pedido ?? (k < 0.4 ? 'claro' : k < 0.63 ? 'moreno' : k < 0.8 ? 'asiatico' : k < 0.9 ? 'pardo' : 'negro');
   const raca: Pessoa['raca'] = tom === 'claro' ? [1, 0, 0] : tom === 'moreno' ? [0.75, 0.1, 0.15] : tom === 'asiatico' ? [0.15, 0.85, 0] : tom === 'pardo' ? [0.45, 0.1, 0.45] : [0.12, 0, 0.88];
   const caucasianas = ['young_caucasian_male', 'young_caucasian_male2', 'middleage_caucasian_male'], negras = ['young_african_male', 'middleage_african_male'];
   const asiaticas = ['young_asian_male', 'middleage_asian_male'], x = r();

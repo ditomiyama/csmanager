@@ -171,3 +171,7 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - O mapa todo não mudou: 47,2% com economia (3.211 rounds).
 - Falta: contra o Split A, o 3-1-1 no B é fraco (CT entre 23% e 30%, medido antes deste ajuste), porque a volta do B para o A leva uns 19 s. Testar num celular de verdade.
 - O `pacote-cs2.zip` mudou: precisa ser importado de novo.
+## Rostos parecidos (01/01/2027)
+- Feito: 60 dos jogadores mais conhecidos com pele, cabelo, barba, óculos, olhos e idade próximos dos reais (`scripts/retratos/parecidos.ts`), sem foto de ninguém. Os outros 130 seguem sorteados.
+- As fichas são de memória e não foram conferidas com fotos: pode haver corte de cabelo ou barba diferente do atual. Nariz, boca e queixo continuam sorteados.
+- Nuke: TR no Heaven medido e descartado (ver DECISOES.md).

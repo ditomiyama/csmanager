@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { sortear, type Pessoa } from './pessoa';
+import { PARECIDOS, vestirFicha } from './parecidos';
+import rostos from '../../src/dados/rostos.json';
 
 /** Estúdio de retratos: monta uma pessoa em 3D com as peças do MakeHuman (CC0) e tira a foto. */
 interface Peca { t: string; f: string; ix: string; w: string; ref: Record<string, [number, number, number]> }
@@ -134,7 +136,7 @@ const mOlho = new THREE.MeshPhysicalMaterial({ map: await tex('brown_eye'), colo
 const preto = new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }), branco = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false });
 
 async function fotografar(n: number, muda: Partial<Pessoa> = {}) {
-  const t0 = performance.now(), p: Pessoa = { ...sortear(n), ...muda }, v = new Float32Array(BASE), soma = (nome: string, w: number) => { if (Math.abs(w) < 0.004) return; const [ix, d] = alvo(nome); for (let i = 0; i < ix.length; i++) for (let k = 0; k < 3; k++) v[ix[i]! * 3 + k]! += d[i * 3 + k]! * w; };
+  const t0 = performance.now(), q = PARECIDOS[rostos.fixos[n] ?? ''], p: Pessoa = { ...(q ? vestirFicha(sortear(n, q.tom), q) : sortear(n)), ...muda }, v = new Float32Array(BASE), soma = (nome: string, w: number) => { if (Math.abs(w) < 0.004) return; const [ix, d] = alvo(nome); for (let i = 0; i < ix.length; i++) for (let k = 0; k < 3; k++) v[ix[i]! * 3 + k]! += d[i * 3 + k]! * w; };
   soma('caucasian', p.raca[0]); soma('asian', p.raca[1]); soma('african', p.raca[2]); for (const [k, w] of Object.entries(p.ajustes)) soma(k, w);
   const g = new THREE.Group(), por = (geo: THREE.BufferGeometry, m: THREE.Material, sombra = true) => { const q = new THREE.Mesh(geo, m); q.castShadow = sombra; q.receiveShadow = true; g.add(q); return q; };
   const raspado = p.cabelo === 'raspado', cor = new THREE.Color(p.corCabelo);

@@ -1,5 +1,5 @@
 import rostos from '../dados/rostos.json';
-/** Foto de pessoa inventada (scripts/retratos). A camisa é pintada na hora com a cor do time. */
+/** Foto montada em 3D (scripts/retratos), sem foto de ninguém. A camisa é pintada na hora com a cor do time. */
 const POR = 48, COL = 8, L = 224, M = 112, { total, fixos } = rostos, jeito = rostos.jeito as [string, string, number][];
 const donos = new Map(fixos.map((id, i) => [id, i])), reserva = 96;
 /** Jogador conhecido tem foto só dele; quem surge na carreira pega uma da reserva, sempre a mesma. */
