@@ -76,7 +76,18 @@ export async function lerCarreira(e: Espaco): Promise<Carreira | 'ruim' | null> 
   const g = (await (await banco()).get('dados', `carreira-${e}`)) as Guardado | undefined;
   return g ? (abrirCarreira(g) ?? 'ruim') : null;
 }
-export const exportarCarreira = (c: Carreira) => JSON.stringify({ jogo: 'csmanager', versao: VERSAO_CARREIRA, dados: c });
+/** As táticas vão ao lado da carreira: um arquivo sem elas, ou com elas numa versão antiga do jogo, continua abrindo. */
+export const exportarCarreira = (c: Carreira, taticas: MinhaTatica[] = []) => JSON.stringify({ jogo: 'csmanager', versao: VERSAO_CARREIRA, dados: c, ...(taticas.length && { taticas: { versao: VERSAO_TATICAS, dados: taticas } }) });
+export function taticasDoArquivo(texto: string): MinhaTatica[] {
+  try { const g = JSON.parse(texto) as { jogo?: string; taticas?: unknown } | null; return g?.jogo === 'csmanager' ? abrirTaticas(g.taticas) : []; } catch { return []; }
+}
+const conteudo = ({ nome, mapa, lado, bomb, seg, c4, rotas, granadas, finta }: MinhaTatica) => JSON.stringify([nome, mapa, lado, bomb, seg, c4, rotas, granadas, finta ?? []]);
+/** Só acrescenta: nenhuma tática do aparelho é trocada. Igual não entra de novo; a mesma com outro desenho entra como outra. */
+export function juntarTaticas(minhas: MinhaTatica[], novas: MinhaTatica[], id = () => crypto.randomUUID() as string): { lista: MinhaTatica[]; entraram: number } {
+  const lista = minhas.slice(), ja = new Set(minhas.map(conteudo));
+  for (const t of novas) { const k = conteudo(t); if (ja.has(k)) continue; ja.add(k); lista.push(lista.some((x) => x.id === t.id) ? { ...t, id: id() } : t); }
+  return { lista, entraram: lista.length - minhas.length };
+}
 export function importarCarreira(texto: string): Carreira | null {
   try { const g = JSON.parse(texto) as Guardado & { jogo?: string }; return g?.jogo === 'csmanager' ? abrirCarreira(g) : null; } catch { return null; }
 }

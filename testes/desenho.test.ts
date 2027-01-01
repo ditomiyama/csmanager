@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { lerMapa } from '../scripts/ler-mapa';
-import { abrirTaticas } from '../src/dados/save';
+import { abrirTaticas, exportarCarreira, importarCarreira, juntarTaticas, taticasDoArquivo } from '../src/dados/save';
 import { alcanca, baseDe, copiar, emBranco, faltam, noRelogio, pareceTatica, serve } from '../src/motor/desenho';
 import { Mapa, dist, type Ponto } from '../src/motor/mapa';
 import { concluirRound, decidir, nomeDoPlano, novaPartida, prepararRound } from '../src/motor/partida';
@@ -124,4 +124,14 @@ test('a finta faz barulho no outro bomb, a defesa roda mais e quem fingiu volta 
   }
   expect(com).toBeGreaterThan(normal); expect(cedo).toBe(0); expect(voltou).toBeGreaterThan(3);
   expect(pareceTatica(meu({ ...d, finta: [d.c4] }))).toBe(false);
+});
+
+test('o arquivo da carreira leva as táticas, e importar nunca troca nem repete uma do aparelho', () => {
+  const a = meu(copiar(miragem, time('TR'), 'TR', 'fakeAB'), 'A'), b = { ...meu(copiar(miragem, time('CT'), 'CT', 'stackA'), 'B'), id: 'x2' }, c = {} as Parameters<typeof exportarCarreira>[0];
+  expect(taticasDoArquivo(exportarCarreira(c, [a, b]))).toEqual([a, b]);
+  expect(JSON.parse(exportarCarreira(c))).not.toHaveProperty('taticas');
+  for (const t of ['', 'null', '[]', '{}', '{"jogo":"csmanager"}', '{"jogo":"csmanager","taticas":{"versao":1,"dados":[1]}}', JSON.stringify({ jogo: 'outro', taticas: { versao: 1, dados: [a] } })]) { expect(taticasDoArquivo(t)).toEqual([]); expect(importarCarreira(t)).toBeNull(); }
+  const mudada = { ...a, seg: 55 }, um = juntarTaticas([mudada], [a, b], () => 'novo');
+  expect(um.lista).toEqual([mudada, { ...a, id: 'novo' }, b]); expect(um.entraram).toBe(2);
+  expect(juntarTaticas(um.lista, [a, b], () => 'outro')).toEqual({ lista: um.lista, entraram: 0 });
 });

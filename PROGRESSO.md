@@ -138,5 +138,6 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Medido na Mirage, 480 rounds de cada: tática pronta, CT vence 51,3%; a mesma copiada para desenho, 47,9%; desenho ao acaso, 69,4%. Nenhum round travou (`scripts/medir-desenho.ts`).
 - As táticas prontas não mudaram (`scripts/impressao.ts` igual em Poço, Mirage, Nuke e Ancient).
 - Finta no desenho: até três jogadores fazem barulho no outro bomb antes da entrada. Cópia dos fakes na Mirage, 480 rounds de cada: CT vence 52,7%, contra 46,7% da pronta.
-- Falta: incluir as táticas no arquivo da carreira, testar num celular de verdade.
+- O arquivo exportado da carreira leva as táticas desenhadas.
+- Falta: testar num celular de verdade.
 - Finta medida contra o 2-1-2, 120 rounds de cada. Mirage: o CT roda para o bomb errado em 97 (alvo B) e 120 (alvo A); sem finta, em nenhum. O TR vence mais no alvo A (CT 59 contra 72 sem finta) e menos no B (68 contra 51). No Poço com alvo A, o CT quase não cai na finta (5).

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { posicaoDe } from '../carreira/mundo';
 import type { Carreira } from '../carreira/tipos';
-import { ESPACOS, guardarCarreira, importarCarreira, lerCarreira, type Espaco } from '../dados/save';
+import { ESPACOS, guardarCarreira, guardarTaticas, importarCarreira, juntarTaticas, lerCarreira, lerTaticas, taticasDoArquivo, type Espaco } from '../dados/save';
 import { Escudo } from './Escudo';
 
 /** Os três espaços de carreira na tela inicial. */
@@ -16,10 +16,16 @@ export function Espacos({ podeCriar, abrir, criar }: { podeCriar: boolean; abrir
   const vago = ESPACOS.find((_, i) => lista[i] === null);
   const importar = async (f: File | undefined) => {
     if (!f) return;
-    const c = importarCarreira(await f.text());
+    const texto = await f.text(), c = importarCarreira(texto);
     if (!c) return setAviso('Esse arquivo não é uma carreira do CS Manager, ou veio de uma versão mais nova.');
     if (!vago) return setAviso('Os três espaços estão ocupados. Apague um antes.');
-    await guardarCarreira(vago, c); setAviso(`Carreira importada no espaço ${vago}.`); await ler();
+    try {
+      await guardarCarreira(vago, c);
+      const { lista: todas, entraram } = juntarTaticas(await lerTaticas(), taticasDoArquivo(texto));
+      if (entraram) await guardarTaticas(todas);
+      setAviso(`Carreira importada no espaço ${vago}${entraram ? `, com ${entraram === 1 ? '1 tática sua' : `${entraram} táticas suas`}` : ''}.`);
+    } catch { setAviso('Não foi possível guardar tudo. Veja se há espaço livre no aparelho.'); }
+    await ler();
   };
   return (
     <section class="espacos">

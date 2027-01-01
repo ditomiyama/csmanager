@@ -41,7 +41,7 @@ test('carreira: do início ao primeiro round em 4 toques, guarda no meio do mapa
   expect(erros).toEqual([]);
 });
 
-test('carreira: auxiliar joga, todas as abas, contratação, base e exportação', async ({ page }) => {
+test('carreira: auxiliar joga, todas as abas, contratação, base e exportação', async ({ page, browser, baseURL }) => {
   test.setTimeout(120_000);
   const erros = vigiar(page);
   await page.goto('./');
@@ -79,13 +79,33 @@ test('carreira: auxiliar joga, todas as abas, contratação, base e exportação
   await conferir(page, 'liga');
   await aba('Clube');
   await conferir(page, 'clube');
+  // Uma tática desenhada vai junto no arquivo e volta num aparelho vazio.
+  await page.getByRole('button', { name: 'Sair para o início' }).click();
+  await page.getByRole('button', { name: 'Minhas táticas' }).click();
+  await page.getByRole('button', { name: 'Desenhar ataque' }).click();
+  await page.getByLabel('Nome da tática').fill('Viajante');
+  await page.getByRole('button', { name: 'Salvar tática' }).click();
+  await expect(page.getByText('Viajante')).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await page.locator('.espacos .abrir').first().click();
+  await aba('Clube');
   const baixa = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar carreira' }).click();
   const arq = await (await baixa).path();
   await page.getByRole('button', { name: 'Sair para o início' }).click();
   await page.getByLabel('Arquivo de carreira').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
   await expect(page.getByText(/não é uma carreira/)).toBeVisible();
+  const outro = await (await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } })).newPage();
+  await outro.goto('./');
+  await outro.getByLabel('Arquivo de carreira').setInputFiles(arq);
+  await expect(outro.getByText('Carreira importada no espaço 1, com 1 tática sua.')).toBeVisible();
+  await outro.screenshot({ path: 'test-results/importada.png', fullPage: true });
+  await outro.getByRole('button', { name: 'Minhas táticas' }).click();
+  await expect(outro.getByText('Viajante')).toBeVisible();
+  await outro.context().close();
   await page.getByLabel('Arquivo de carreira').setInputFiles(arq);
+  // No mesmo aparelho, a tática já existe e não repete.
+  await expect(page.getByText('Carreira importada no espaço 2.')).toBeVisible();
   await expect(page.getByRole('button', { name: /Trovão/ })).toHaveCount(2);
   await conferir(page, 'inicio');
   await page.getByRole('button', { name: 'Apagar' }).first().click();

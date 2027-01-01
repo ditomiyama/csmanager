@@ -114,5 +114,6 @@
 - **Sem bônus:** `montarTR` e `montarCT` transformam o desenho no mesmo guia das táticas prontas. O IGL continua lendo o round por `baseDe`, a tática pronta mais parecida.
 - **Quem joga a granada** é o companheiro mais perto que a tem. O que não sai na execução sai no caminho. "Economizar" joga metade.
 - **Copiar uma pronta** é o ponto de partida do editor.
-- **Só o técnico usa os desenhos:** o "Auxiliar decide" e os jogos simulados seguem com as táticas prontas. Ficam no aparelho (`taticas` no IndexedDB), fora do arquivo da carreira.
+- **Só o técnico usa os desenhos:** o "Auxiliar decide" e os jogos simulados seguem com as táticas prontas. Ficam no aparelho (`taticas` no IndexedDB).
 - **Finta no desenho:** quem finge corre a rota dele 7 s antes da entrada (`ANTES`) e depois vem entrar com o time. As granadas mais perto do outro bomb são dele, sem outro botão para isso. Quem leva a C4 não pode fingir.
+- **Táticas no arquivo da carreira:** vão todas, ao lado dos dados da carreira e sem mudar a versão do arquivo. Importar só acrescenta: igual não repete, e a mesma com outro desenho entra como outra.

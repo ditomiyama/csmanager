@@ -4,7 +4,7 @@ import { atualizarMundo, dinheiro, folha, forca, geral, posicaoDe, ranking, sala
 import { abrirMapa, assumir, avancar, CALENDARIO, concluirMapa, custoEstrutura, DIVISOES, EFEITO, melhorar, operacao, precoMelhoria, promover, semanaJogada } from '../carreira/semana';
 import { classificacao } from '../carreira/torneios';
 import { SEMANAS, type Carreira as Estado, type Evento, type Pessoa, type Treino } from '../carreira/tipos';
-import { exportarCarreira, guardarCarreira, type Espaco } from '../dados/save';
+import { exportarCarreira, guardarCarreira, lerTaticas, type Espaco } from '../dados/save';
 import { hash, type Atual } from '../dados/formato';
 import type { Funcao } from '../motor/tipos';
 import { Escudo } from './Escudo';
@@ -283,7 +283,7 @@ function Tabelas({ c }: { c: Estado }) {
 function Clube({ c, agir, sair }: { c: Estado; agir: Agir; sair(): void }) {
   const eu = c.clubes[c.meu]!, d = c.diretoria, r = c.recordes, saldo = eu.patrocinio - folha(c, c.meu) - custoEstrutura(c) - operacao(eu.patrocinio);
   const E: [keyof Estado['estrutura'], string, string][] = [['treino', 'Centro de treino', 'Os jogadores aprendem mais rápido.'], ['base', 'Base', 'Mais jovens por temporada, e melhores.'], ['olheiros', 'Olheiros', 'A nota no mercado fica mais precisa.']];
-  const exportar = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([exportarCarreira(c)], { type: 'application/json' })); a.href = u; a.download = `csmanager-${eu.nome.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-t${c.temporada}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+  const exportar = async () => { const taticas = await lerTaticas().catch(() => []), a = document.createElement('a'), u = URL.createObjectURL(new Blob([exportarCarreira(c, taticas)], { type: 'application/json' })); a.href = u; a.download = `csmanager-${eu.nome.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-t${c.temporada}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
   return (
     <>
       <section><h2>Diretoria</h2><p>Meta: terminar até o {d.metaPosicao}º lugar. Hoje você está em {posicaoDe(c, c.meu)}º.</p><div class="medidor" role="img" aria-label={`Confiança ${num(d.confianca)} de 100`}><i style={{ width: `${d.confianca}%` }} /></div><p class="nota">Confiança: {num(d.confianca)} de 100, {d.confianca < 25 ? 'risco de demissão' : d.confianca < 50 ? 'sob cobrança' : d.confianca < 75 ? 'tranquila' : 'total'}.</p></section>
@@ -295,7 +295,7 @@ function Clube({ c, agir, sair }: { c: Estado; agir: Agir; sair(): void }) {
       <section><h2>Recordes e história</h2><ul class="noticias">
         {r.melhorPosicao < 99 && <li>Melhor posição: {r.melhorPosicao}º</li>}{r.maiorVitoria && <li>Maior vitória: {r.maiorVitoria.placar} no {r.maiorVitoria.rival}</li>}{r.melhorRating && <li>Melhor rating num mapa: {r.melhorRating.nick}, {num(r.melhorRating.rating, 2)}</li>}{r.maiorVenda && <li>Maior venda: {r.maiorVenda.nick}, {dinheiro(r.maiorVenda.valor)}</li>}
         {c.resumoTemporada.map((t) => <li key={t.temporada}><small>Temporada {t.temporada}</small>{t.posicao}º, {t.vitorias} vitórias e {t.derrotas} derrotas, {t.trofeus === 1 ? '1 título' : `${t.trofeus} títulos`}</li>)}</ul></section>
-      <section class="fim"><p class="nota">{c.modo === 'vivo' ? 'Mundo vivo' : 'Mundo congelado'}, dados de {c.dadosDe.split('-').reverse().join('/')}. A carreira é guardada sozinha.</p><button class="largo" onClick={exportar}>Exportar carreira</button><button class="largo" onClick={sair}>Sair para o início</button></section>
+      <section class="fim"><p class="nota">{c.modo === 'vivo' ? 'Mundo vivo' : 'Mundo congelado'}, dados de {c.dadosDe.split('-').reverse().join('/')}. A carreira é guardada sozinha. O arquivo exportado leva também as suas táticas.</p><button class="largo" onClick={() => void exportar()}>Exportar carreira</button><button class="largo" onClick={sair}>Sair para o início</button></section>
     </>
   );
 }
