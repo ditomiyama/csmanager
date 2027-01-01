@@ -166,3 +166,8 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Testes: 191 de unidade e 33 de tela.
 - Falta: na Nuke com economia, Split A (CT 34%) e Rush A (39%, só 84 rounds) ainda favorecem o TR. Medido e descartado: Split A com o time mais junto, menos granadas no Default e no Execute A, e tirar um posto do CT; testar num celular de verdade.
 - O `pacote-cs2.zip` mudou: precisa ser importado de novo.
+## Split A da Nuke (01/01/2027)
+- Feito: o Split A manda um jogador pelo meio, em vez de dois. Vitória do CT em rounds não usados no ajuste: de 42% para 44% e de 39% para 47% (540 rounds de cada, dois sorteios); com economia, de 38% para 42% (cerca de 270 de cada).
+- O mapa todo não mudou: 47,2% com economia (3.211 rounds).
+- Falta: contra o Split A, o 3-1-1 no B é fraco (CT entre 23% e 30%, medido antes deste ajuste), porque a volta do B para o A leva uns 19 s. Testar num celular de verdade.
+- O `pacote-cs2.zip` mudou: precisa ser importado de novo.

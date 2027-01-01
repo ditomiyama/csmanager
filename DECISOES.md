@@ -121,3 +121,4 @@
 - **Táticas no arquivo da carreira:** vão todas, ao lado dos dados da carreira e sem mudar a versão do arquivo. Importar só acrescenta: igual não repete, e a mesma com outro desenho entra como outra.
 - **Segunda rodada de equilíbrio (31/12/2026).** Só `treino` mudou: Ancient, 3 pelo meio em vez de 4; Dust II, mais espaço no Rush B e menos granadas no Fake B. Ajustado num sorteio e conferido em outros dois com `scripts/testar-treino.mjs`.
 - **Medido e descartado:** outros smokes no A da Dust II consertavam o Fake B e deixavam o Execute A com 30%. No Poço, tirar qualquer posto do A não muda o Stack A (62%): é a aposta, não um posto forte.
+- **Nuke, medido e descartado (01/01/2027):** postos do CT na Rampa encurtam a volta ao A para uns 13 s, mas não mudaram o Split A (43% contra 42%, 540 rounds de cada). O primeiro teste, menor, parecia bom e não se repetiu.
