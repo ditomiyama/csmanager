@@ -16,12 +16,22 @@ const url = (f) => { const x = readFileSync(f); return `data:image/${tipo(x)};ba
 const gravar = (f, u) => writeFileSync(f, Buffer.from(u.split(',')[1], 'base64'));
 const minhas = new Map(existsSync(`${D}/fotos-minhas`) ? readdirSync(`${D}/fotos-minhas`).map((f) => [f.replace(/\.\w+$/, ''), f]) : []);
 const fotos = new Map(readdirSync(`${D}/fotos`).filter((f) => f !== 'creditos.json' && recortes[f]).map((f) => [f, `${D}/fotos/${f}`]));
+const cito = new Set(existsSync(`${D}/fotos-cito`) ? readdirSync(`${D}/fotos-cito`).map((f) => f.replace(/\.\w+$/, '')).filter((id) => apelidos.jogadores[id]) : []);
+for (const id of cito) fotos.set(id, `${D}/fotos-cito/${id}.webp`);
 for (const [id, f] of minhas) { if (apelidos.jogadores[id]) fotos.set(id, `${D}/fotos-minhas/${f}`); else console.log(`fotos-minhas/${f}: não há jogador com o id ${id}`); }
 for (const [id, f] of fotos) gravar(`${S}/fotos/${id}.webp`, await p.evaluate(async ([u, r]) => {
   const i = new Image(); i.src = u; await i.decode();
+  if (!r) {
+    // Foto de estúdio com fundo transparente: acha o topo da cabeça e o meio do rosto pelo contorno.
+    const W = i.width, H = i.height, t = document.createElement('canvas'); t.width = W; t.height = H; const q = t.getContext('2d'); q.drawImage(i, 0, 0);
+    const d = q.getImageData(0, 0, W, H).data, opaco = (X, Y) => d[(Y * W + X) * 4 + 3] > 128; let topo = 0, soma = 0, n = 0;
+    for (let c = 0; !c && topo < H; topo++) { for (let X = 0; X < W; X++) c += +opaco(X, topo); if (c < W / 100) c = 0; }
+    for (let Y = topo; Y < Math.min(H, topo + H * 0.18); Y++) for (let X = 0; X < W; X++) if (opaco(X, Y)) { soma += X; n++; }
+    const l = H * 0.48, c = document.createElement('canvas'); c.width = c.height = 288; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, (l / 2 - soma / n) * 288 / l, (H * 0.03 - topo) * 288 / l, W * 288 / l, H * 288 / l); return c.toDataURL('image/webp', 0.86);
+  }
   const l = Math.min(i.width * r[2], i.width, i.height), x = Math.max(0, Math.min(i.width - l, i.width * r[0] - l / 2)), y = Math.max(0, Math.min(i.height - l, i.height * r[1] - l / 2)), c = document.createElement('canvas');
   c.width = c.height = 288; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, x, y, l, l, 0, 0, 288, 288); return c.toDataURL('image/webp', 0.86);
-}, [url(f), minhas.has(id) ? [0.5, 0, 1] : recortes[id]]));
+}, [url(f), minhas.has(id) ? [0.5, 0, 1] : cito.has(id) ? null : recortes[id]]));
 for (const id of readdirSync(`${D}/logos`)) gravar(`${S}/logos/${id}.webp`, await p.evaluate(async ([u, cor]) => {
   const i = new Image(); i.src = u; await i.decode();
   const T = 224, a = i.naturalWidth || 300, h = i.naturalHeight || 300, k = Math.min(T / a, T / h), c = document.createElement('canvas'); c.width = c.height = T;
@@ -32,5 +42,5 @@ for (const id of readdirSync(`${D}/logos`)) gravar(`${S}/logos/${id}.webp`, awai
 }, [url(`${D}/logos/${id}`), clarear[id]]));
 await b.close();
 const cred = existsSync(`${D}/fotos/creditos.json`) ? ler(`${D}/fotos/creditos.json`) : {};
-writeFileSync(`${S}/reais.json`, JSON.stringify({ ...nomes, creditos: Object.fromEntries(Object.entries(cred).filter(([id]) => fotos.has(id) && !minhas.has(id))) }));
+writeFileSync(`${S}/reais.json`, JSON.stringify({ ...nomes, creditos: Object.fromEntries(Object.entries(cred).filter(([id]) => fotos.has(id) && !minhas.has(id) && !cito.has(id))) }));
 console.log(`${Object.keys(nomes.times).length} times, ${Object.keys(nomes.jogadores).length} jogadores, ${readdirSync(`${S}/logos`).length} logos, ${fotos.size} fotos`);
