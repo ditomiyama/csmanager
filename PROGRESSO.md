@@ -180,3 +180,9 @@ Para a Fase 5: medir o rating médio por função em muitas partidas.
 - Testes: 197 de unidade e 35 de tela.
 - Falta: testar num celular de verdade. Alguns jogadores trocaram de time há pouco e podem aparecer com a camisa de outro.
 - O `pacote-cs2.zip` mudou: precisa ser importado de novo.
+
+## Sons do CS2 no pacote (02/01/2027)
+- Feito: 28 sons originais no `pacote-cs2.zip`, com o locutor ("The bomb has been planted", "The bomb has been defused", "Counter-Terrorists win", "Terrorists win"). Conferido numa partida: cada evento toca o som certo, e uma frase espera a outra acabar.
+- Continuam feitos por código: o rádio do IGL e o toque curto que avisa se a morte foi do seu time ou do rival.
+- Falta: ouvir num celular de verdade e acertar o volume entre armas e locutor.
+- O `pacote-cs2.zip` mudou: precisa ser importado de novo.

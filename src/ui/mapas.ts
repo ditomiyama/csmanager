@@ -2,6 +2,7 @@ import miragem from '../../mapas/miragem.json';
 import { abrirPacote, type PacoteCS2 } from '../dados/pacote';
 import { usarReais, type NomesReais } from '../dados/reais';
 import { guardarNomesAntigos, guardarPacote, lerNomesAntigos, lerPacote } from '../dados/save';
+import { usarSons } from '../som/som';
 import { Mapa, type MapaJson } from '../motor/mapa';
 import type { Serie } from '../carreira/tipos';
 import { proximoDoVeto } from '../carreira/veto';
@@ -13,7 +14,7 @@ let atual: PacoteCS2 | null = null, antigos: NomesReais | null = null;
 function usar(p: PacoteCS2 | null): void {
   for (const m of doPacote.values()) URL.revokeObjectURL(m.url);
   pequenas.clear();
-  doPacote.clear(); atual = p; usarReais(p?.reais ?? null, antigos);
+  doPacote.clear(); atual = p; usarReais(p?.reais ?? null, antigos); usarSons(p?.sons ?? null);
   for (const m of p?.mapas ?? []) doPacote.set(m.json.id, { json: m.json, url: URL.createObjectURL(new Blob([(m.cenario ?? m.radar) as Uint8Array<ArrayBuffer>], { type: 'image/webp' })) });
 }
 /** Lê o pacote guardado no aparelho. Sem ele, o jogo usa o mapa próprio. */

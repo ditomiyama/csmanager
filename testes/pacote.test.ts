@@ -65,3 +65,10 @@ describe('abrir o pacote', () => {
     ['mapa sem dados reais', () => zipDe({ ...miragem.json, id: 'inventado', real: { ...j.real!, idx: [] } }), /dados faltando/],
   ])('recusa: %s', (_, zip, erro) => { expect(() => abrirPacote(zip())).toThrow(erro); });
 });
+
+test('sons do CS2 são opcionais, e só entra o que é WAV de verdade', () => {
+  const wav = new Uint8Array(60); wav.set(strToU8('RIFF'), 0); wav.set(strToU8('WAVE'), 8);
+  const j = mapaInventado();
+  expect(abrirPacote(zipDe(j)).sons).toBeUndefined();
+  expect(Object.keys(abrirPacote(zipDe(j, {}, '', { 'sons/voz-plantou.wav': wav, 'sons/arma-awp.wav': new Uint8Array(60), 'sons/nota.txt': wav })).sons!)).toEqual(['voz-plantou']);
+});

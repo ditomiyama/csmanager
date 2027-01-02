@@ -5,7 +5,7 @@ import { anexosDe, Mapa, type MapaJson } from '../motor/mapa';
 /** Formato do pacote com os mapas do CS2. Fica só no aparelho: nunca no repositório nem no site. */
 export const VERSAO_PACOTE = 1;
 export interface MapaDoPacote { json: MapaJson; radar: Uint8Array; /** Pacotes antigos não têm. */ cenario?: Uint8Array }
-export interface PacoteCS2 { versao: number; criado: string; mapas: MapaDoPacote[]; /** Nomes, logos e fotos reais. Pacotes antigos não têm. */ reais?: Reais }
+export interface PacoteCS2 { versao: number; criado: string; mapas: MapaDoPacote[]; /** Nomes, logos e fotos reais. Pacotes antigos não têm. */ reais?: Reais; /** Sons do CS2 em WAV. Pacotes antigos não têm. */ sons?: Record<string, Uint8Array> }
 /** Erro que o jogador entende; a tela mostra a mensagem como está. */
 export class ErroPacote extends Error {}
 const LIMITE = 150e6;
@@ -32,6 +32,11 @@ function lerReais(a: Record<string, Uint8Array>, j: { times?: unknown; jogadores
   return { times: nomes(j.times), jogadores: nomes(j.jogadores), logos: imagens('logos'), fotos: imagens('fotos'), creditos: (j.creditos ?? {}) as Record<string, Credito> };
 }
 
+function lerSons(a: Record<string, Uint8Array>): Record<string, Uint8Array> | undefined {
+  const s = Object.entries(a).filter(([n, b]) => /^sons\/[a-z0-9-]+\.wav$/.test(n) && b.length > 44 && strFromU8(b.subarray(0, 4)) === 'RIFF' && strFromU8(b.subarray(8, 12)) === 'WAVE');
+  return s.length ? Object.fromEntries(s.map(([n, b]) => [n.slice(5, -4), b])) : undefined;
+}
+
 /** Abre e confere o zip inteiro antes de aceitar qualquer parte dele. */
 export function abrirPacote(zip: Uint8Array): PacoteCS2 {
   if (zip.length > LIMITE) throw new ErroPacote('Arquivo grande demais para ser o pacote do CS2.');
@@ -52,5 +57,6 @@ export function abrirPacote(zip: Uint8Array): PacoteCS2 {
     const { cenario: medidas, ...real } = j.real!, cenario = a[`${id}/cenario.webp`], ok = cenario && medidas && [medidas.x, medidas.y, medidas.l, medidas.a, medidas.k, medidas.h0].every(Number.isFinite) && medidas.l > 0 && medidas.a > 0;
     return { json: { ...j, real: { ...real, visao, ...(ok ? { cenario: medidas } : {}) } }, radar, ...(ok ? { cenario } : {}) };
   });
-  return { versao: info.versao, criado: String(info.criado ?? ''), mapas, ...(a['reais.json'] && { reais: lerReais(a, json('reais.json')) }) };
+  const sons = lerSons(a);
+  return { ...(sons && { sons }), versao: info.versao, criado: String(info.criado ?? ''), mapas, ...(a['reais.json'] && { reais: lerReais(a, json('reais.json')) }) };
 }
